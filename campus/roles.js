@@ -143,6 +143,10 @@ function setupDesk(){
       if(!request)el('queue').textContent='Your response is remembered per space until reload.'
     }
     if(guest){
+      let chart=el('guestAir')
+      if(!chart){chart=document.createElement('div');chart.id='guestAir';el('queue').after(chart)}
+      const peak=Math.max(...base.slice(0,31).map(r=>r.co2))
+      chart.innerHTML='<strong>Office · CO₂ trend</strong><svg viewBox="0 0 310 84" style="width:100%;max-height:135px" role="img" aria-label="Simulated CO₂ trend"><path d="M5 60H305" stroke="#afc1ce"/><polyline fill="none" stroke="#007867" stroke-width="3" points="'+base.slice(0,31).map((r,i)=>(5+i*10)+','+(58-52*(r.co2-400)/Math.max(1,peak-400))).join(' ')+'"/><g fill="#214154" font-size="13"><text x="5" y="79">0 min · '+Math.round(base[0].co2)+' ppm</text><text text-anchor="end" x="305" y="79">30 min · '+Math.round(base[30].co2)+' ppm</text></g></svg>'
       el('queue').textContent=request?'Saved locally · '+request.feel:'No personal details needed.'
       el('respond').textContent=request?'Remove feedback':'Save feedback'
     }
