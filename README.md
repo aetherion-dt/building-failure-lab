@@ -1,5 +1,7 @@
 # Building Failure Lab
 
+[**Try the demo ↗**](https://labs.atrn.ai/demo/building-failure-lab/) · [English guide](https://labs.atrn.ai/building-failure-lab/) · [한국어](https://labs.atrn.ai/ko/building-failure-lab/) · [日本語](https://labs.atrn.ai/ja/building-failure-lab/)
+
 **When both ventilation fans fail, which rooms can one standby fan protect, and when will ventilation return to every room?**
 
 This offline HVAC fault simulator lets building engineers and researchers trace a shared intake through two branches to six rooms with 72 occupants. Compare standby fan success and failure side by side, then replay the gap between equipment repair and air reaching each room. The simulation tracks room CO₂ and cumulative fan energy throughout recovery.
