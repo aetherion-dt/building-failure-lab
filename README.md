@@ -1,5 +1,13 @@
 # Building Failure Lab
 
+### Indoor air quality
+
+[Kitchen hood delay simulator](https://labs.atrn.ai/demo/building-failure-lab/air-replay/) · [Air replay model and tests](air-replay/)
+
+![Particle concentration under two hood start times](air-replay/docs/guided.png)
+
+Trace a 60-minute release and recovery scenario. In the school kitchen, compare immediate extraction with a delayed start while holding ventilation and the source constant. The model is intended for exploring assumptions, not exposure or safety assessment.
+
 [**Try the demo ↗**](https://labs.atrn.ai/demo/building-failure-lab/) · [English guide](https://labs.atrn.ai/building-failure-lab/) · [한국어](https://labs.atrn.ai/ko/building-failure-lab/) · [日本語](https://labs.atrn.ai/ja/building-failure-lab/)
 
 **When both ventilation fans fail, which rooms can one standby fan protect, and when will ventilation return to every room?**
