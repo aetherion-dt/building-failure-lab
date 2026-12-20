@@ -97,6 +97,23 @@ footer{border-top:1px solid #bacbd6;margin-top:22px;padding-top:15px;font-size:1
 #desk.visit #recovery h3{margin-top:4px;font-size:16px}
 .visit #trace{margin-top:18px}
 .visit #campusLink{display:inline-block;padding:14px 0}
+#desk.owner{max-width:780px;margin:auto}
+#desk.owner h2{font-size:19px}
+.owner #summaryPanel{border:0;margin-top:16px}
+#desk.owner #summaryPanel>h3{font-size:clamp(24px,4vw,32px);letter-spacing:-.045em;margin-bottom:0}
+.owner #summaryPanel>p{margin:4px 0 18px;color:#465e75}
+#locations{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#locations button{padding:8px 3px;border:0;border-radius:10px;font-size:14px;background:#edf2f6;color:#355069}
+#locations [aria-pressed=true]{background:#085e58;color:white}
+#forecast{background:#f4f7fa;border-radius:16px;padding:18px;margin:12px 0}
+#forecast h4{font-size:19px;margin:6px 0;letter-spacing:-.03em}
+#forecast .metric{display:flex;justify-content:space-between;flex-wrap:wrap;margin:18px 0 6px}
+#forecast .measure{display:grid;grid-template-columns:70px 1fr 54px;align-items:center;gap:6px;font-size:14px;margin:5px 0}
+.measure strong{text-align:right}
+.measure .rail,.measure i{display:block;height:10px;border-radius:4px;background:#dbe4ea}
+#forecast small:last-child{margin-top:18px;display:block}
+#history summary,.owner #campusLink{display:block;padding:13px 0;color:#275471;cursor:pointer}
+#history summary{display:list-item}
 </style>
 <script>
 const demoRole=new URLSearchParams(location.search).get('role')

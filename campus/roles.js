@@ -37,8 +37,46 @@ function setupDesk(){
       el('deskTitle').textContent=titles.owner
       for(const id of ['zones','trace','feedback','deskActions','queue','room','flow'])el(id).remove()
       overview()
+      ownerReview()
       return
     }
+  }
+  function ownerReview(){
+    const panel=el('summaryPanel')
+    const pending=rooms.filter(n=>!requests.get(n)?.done)
+    const tr=(kr,en)=>ko?kr:en
+    el('intro').textContent=tr('30분 시점 · 모의 데이터 · 조회 전용','At minute 30 · Simulated · Read only')
+    const history=document.createElement('details')
+    history.id='history'
+    history.innerHTML='<summary>'+tr('전체 공간 수치와 검토 이력','All readings and review history')+'</summary>'
+    history.append(...panel.childNodes)
+    const names=ko?['사무실','공장','학교 조리실']:rooms
+    panel.innerHTML='<h3>'+tr('검토가 남은 공간 '+pending.length+'곳',pending.length+' spaces awaiting review')+'</h3>'+
+      '<p>'+pending.join(' · ')+'</p><div id="locations"></div><section id="forecast" aria-live="polite"></section>'
+    panel.append(history,el('campusLink'))
+    const buttons=rooms.map((name,i)=>{
+      const b=document.createElement('button')
+      b.textContent=names[i]
+      b.onclick=()=>show(i)
+      el('locations').append(b)
+      return b
+    })
+    function show(i){
+      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+      const {base,restored,start}=runs.get(rooms[i])
+      const metric=(key,title,unit,digits)=>{
+        const fmt=v=>v.toFixed(digits)
+        const a=base[45][key],b=restored[45][key],top=Math.max(1,a,b)
+        const bar=(label,v,color)=>'<div class="measure"><span>'+label+'</span><span class="rail"><i style="width:'+100*v/top+'%;background:'+color+'"></i></span><strong>'+fmt(v)+'</strong></div>'
+        return '<div class="metric"><strong>'+title+' · '+unit+'</strong><span>'+tr('현재 ','Now ')+fmt(base[30][key])+'</span></div>'+
+          bar(tr('저하 유지','Reduced'),a,'#75899c')+bar(tr('환기 복구','Restored'),b,'#00756b')
+      }
+      el('forecast').innerHTML='<small>'+names[i]+' · '+tr(start+'분부터 환기 저하','Reduced ventilation from minute '+start)+'</small>'+
+        '<h4>'+tr('지금 복구하면 15분 뒤에는?','What changes in 15 minutes if restored now?')+'</h4>'+
+        metric('co2','CO₂','ppm',0)+metric('pm','PM₂.₅','µg/m³',1)+
+        '<small>'+tr('같은 오염원 조건에서 비교한 모의 농도입니다. 검토 완료는 설비 복구를 의미하지 않습니다.','Simulated with equal sources. A completed review does not confirm equipment recovery.')+'</small>'
+    }
+    show(rooms.indexOf(pending.reduce((a,b)=>runs.get(a).start<=runs.get(b).start?a:b, pending[0]||rooms[0])))
   }
   function overview(){
     const panel=el('summaryPanel')
