@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Building Failure Lab · Aetherion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101819;color:#eff5ef;font:15px system-ui}main{max-width:1120px;margin:auto;padding:26px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #374344;padding-bottom:20px;font-size:18px;font-weight:650}small,label,button,select{font:12px monospace;letter-spacing:.04em;color:#adbfbd}header small{border:1px solid #506360;padding:7px 10px;border-radius:30px}i{color:#99efbc;font-style:normal}h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.05em;margin:30px 0 6px}p{color:#afbfbe;line-height:1.6;margin:6px 0 22px}nav,section,article{background:#192425;border:1px solid #344243;border-radius:15px;padding:18px}nav{justify-content:flex-start}button,select{background:#101819;border:1px solid #465554;border-radius:8px;padding:12px;color:white;cursor:pointer;font-size:14px}button{background:#a2f5c2;color:#11271b;font-weight:bold;margin-left:auto}select{margin-left:8px}input{accent-color:#a2f5c2;vertical-align:middle;width:120px}output{color:white;display:inline-block;width:60px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}strong{display:block;font-size:clamp(26px,3vw,40px);font-weight:550;letter-spacing:-.04em;margin:7px 0}em{font:13px monospace;color:#a7bbb8}.bad{color:#ff9474}section{background:radial-gradient(#304040 .8px,transparent 1px) 0 0/16px 16px,#152021}h2{font-size:17px;margin:0}svg{display:block;width:100%;max-height:480px;margin:12px auto}text{fill:#f5faf8;font:600 16px system-ui}.meta{font:13px monospace;fill:#c0d4cf}g{cursor:pointer}g:hover rect,g:focus rect{stroke:white;stroke-width:3}footer{margin:18px 0;color:#b7c8c5;line-height:1.6;font-size:13px}@media(max-width:730px){.cards{grid-template-columns:1fr 1fr}article,section,nav{padding:12px}nav label{width:100%}button{width:100%}input{width:42%}svg{max-height:none}small{font-size:11px}}
+</style>
+<main>
+<header><span><i>◩</i> Aetherion</span><small>SYNTHETIC DATA</small></header>
+<h1>Building Failure Lab</h1>
+<p>Trace a ventilation outage through six spaces and 72 occupants.</p>
+<nav><label>Fault <select id="fault"></select></label>
+<label>Duration <input id="duration" type="range" min="15" max="180" step="15" value="60"> <output id="time"></output></label>
+<button id="reset">Restore supply ↺</button></nav>
+<div class="cards" aria-live="polite"></div>
+<section><div class="row"><h2>Supply network</h2><small><i>● Online</i>　<span class="bad">┄ Offline</span></small></div>
+<svg aria-label="Ventilation dependencies"></svg>
+<small>Select a node to inject a fault. Each room shows occupants and final CO₂ in ppm.</small></section>
+<footer id="summary"></footer>
+<footer>Simulation only · Fixed occupancy, ideal mixing, 3 air changes/hour when online. Idle fan energy assumes empty rooms need no airflow. An outage can lower this estimate while interrupting service.</footer>
+</main>
+<script src="model.js"></script>
+<script>
+const get = s => document.querySelector(s)
+const picker = get('#fault'), range = get('#duration'), svg = get('svg')
+for(const id of ['',...Object.keys(feeds)]) picker.add(new Option(id || 'No fault',id))
+picker.value='North'
+function render(){
+  const t=+range.value, base=simulate('',t), run=simulate(picker.value,t)
+  get('#time').textContent=t+' min'
+  get('.cards').innerHTML=[['Spaces offline','count'],['People affected','people'],['Peak CO₂ · ppm','peak'],['Idle fan · kWh','waste']].map(([title,key])=>{
+    const fmt=n=>n.toFixed(key==='waste'?3:0)
+    return '<article><small>'+title+'</small><strong class="'+(run[key]>base[key]?'bad':'')+'">'+fmt(run[key])+'</strong><em>Baseline '+fmt(base[key])+'</em></article>'
+  }).join('')
+  const mobile=innerWidth<=730
+  svg.setAttribute('viewBox',mobile?'0 0 340 490':'0 0 940 360')
+  let lines='', nodes=''
+  const pos={}
+  Object.keys(feeds).forEach((id,i)=>{
+    const j=i-3, side=i<3?i-1:Math.floor(j/3)
+    const x=mobile?(i===0?170:86+168*side):(i===0?470:i<3?236+468*side:80+156*j)
+    const y=mobile?(i===0?40:i<3?148:260+94*(j%3)):(i===0?48:i<3?169:297)
+    const off=run.offline.has(id), color=off?'#ff9474':'#89e8b0'
+    pos[id]=[x,y]
+    if(i){
+      const [a,b]=pos[feeds[id][0]]
+      const d=mobile&&i>=3?'M'+a+' '+(b+32)+' v9 H'+(x-78)+' V'+y+' H'+x:'M'+a+' '+b+' V'+((b+y)/2)+' H'+x+' V'+y
+      lines+='<path d="'+d+'" stroke="'+color+'" stroke-width="2" fill="none" '+(off?'stroke-dasharray="5 4"':'')+'/>'
+    }
+    const z=run.zones[j]
+    const info=z?z.people+' ppl · '+Math.round(z.ppm):off?'OFFLINE':'ONLINE'
+    nodes+='<g tabindex="0" role="button" aria-label="'+id+' '+info+'" data-id="'+id+'" transform="translate('+x+' '+y+')"><rect x="-69" y="-33" width="138" height="66" rx="10" fill="'+(off?'#422924':'#203634')+'" stroke="'+color+'" stroke-width="'+(id===picker.value?3:1)+'"/><circle cx="-54" cy="-10" r="4" fill="'+color+'"/><text text-anchor="middle" y="-5">'+id+'</text><text class="meta" text-anchor="middle" y="18">'+info+'</text></g>'
+  })
+  svg.innerHTML=lines+nodes
+  get('#summary').textContent=run.count?'Supply lost in '+run.zones.filter(z=>z.stopped).map(z=>z.name).join(', ')+'.':'All spaces have supply.'
+}
+function choose(id){picker.value=id;render()}
+svg.onclick=e=>{const g=e.target.closest('g');if(g)choose(g.dataset.id)}
+svg.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose(e.target.dataset.id);svg.querySelector('[data-id="'+picker.value+'"]').focus()}}
+get('#reset').onclick=()=>choose('')
+picker.onchange=range.oninput=window.onresize=render
+render()
+</script></html>
