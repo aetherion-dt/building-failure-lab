@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Air replay · Aetherion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:white;color:#192f43;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:0 4% 30px}
+header,nav,.row,.legend,.transport{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{border-top:5px solid #194f77;padding:14px 0;font:bold 12px monospace;letter-spacing:1px;color:#194f77}
+h1{margin:0;letter-spacing:-.04em;font-size:clamp(26px,4vw,36px)}
+p,small,footer{color:#475d6e;margin:4px 0 12px}small{display:block;font-size:13px}
+nav{border-top:1px solid #b4c6d1;padding-top:10px}
+label{display:flex;align-items:center;gap:5px;min-height:42px}
+button,select,#memo{font:inherit;color:inherit;border:1px solid #94aab9;border-radius:4px;background:white;padding:8px 12px;min-height:42px;max-width:100%}
+button,select,input{cursor:pointer;accent-color:#155e94}
+button{font-weight:600}#play,form button{background:#155e94;color:white;border-color:#155e94}
+input[type=checkbox]{width:19px;height:19px}
+#inputs{font-size:13px}
+.transport{background:#edf3f7;padding:8px;gap:10px}
+#play{width:80px}#seek{flex:1;min-width:120px;height:32px}
+#clock{font:600 16px monospace;margin-left:auto}
+.legend{font-size:13px;gap:6px 16px;padding:12px 0}
+.blue,article strong{color:#115e9b}.rust,b{color:#98430c}.purple{color:#704099}
+article{border-top:1px solid #bacbd6;padding-top:7px}
+article strong{font-size:18px}article .row{gap:3px 14px;justify-content:flex-start}
+article .rust{margin-left:auto;font-size:14px}
+svg{width:100%;display:block}
+#events{font-size:13px;color:#475d6e;padding:8px 0 14px}
+#lower{border-top:2px solid #194f77;padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+section{min-width:0}section>.row{font-weight:650;font-size:17px}
+table{width:100%;text-align:right;font-size:14px;border-collapse:collapse}th,td{padding:7px 2px;border-bottom:1px solid #dae2e7}th:first-child,td:first-child{text-align:left}
+#review{overflow-wrap:anywhere}#memo{cursor:text;width:100%;margin-bottom:10px}
+#history div{border-left:3px solid #704099;padding-left:10px;margin-top:12px}
+footer{border-top:1px solid #bacbd6;margin-top:22px;padding-top:15px;font-size:13px}
+@media(max-width:700px){#lower{grid-template-columns:1fr;gap:18px}#seek{order:4;flex-basis:100%}#place{width:100%}nav{gap:4px 12px}table{font-size:13px}article .rust{width:100%}header{letter-spacing:0}.transport{gap:4px}button,select{min-height:44px}#clock{font-size:14px}.legend{gap:4px 10px}#play{width:68px}}
+#import{border-top:1px solid #bacbd6;padding:8px 0}
+#import .row{justify-content:flex-start;gap:6px}
+#import button,#occupancyFile{font-size:14px;max-width:100%}
+#window,#quality{font-weight:600;margin:6px 0}
+#comparison{margin:18px 0;border-top:2px solid #194f77;padding-top:12px}
+.chosen{background:#e4f1fa;color:#114569;font-weight:600}
+#guidance td{padding:9px 6px}#guidance small{margin:3px 0;font-weight:400}#results td:nth-child(2){text-align:left}
+#uncertain{background:#d9edf9}
+@media(max-width:520px){#comparison table{font-size:12px;table-layout:fixed}#comparison td,#comparison th{overflow-wrap:anywhere}#comparison th:nth-child(4){width:23%}}
+[hidden]{display:none!important}
+#views{display:flex;gap:4px;background:#edf3f7;padding:4px;margin-bottom:16px}
+#views button{border:none;background:transparent;flex:1;min-height:44px;padding:6px}
+#views [aria-pressed=true],#respond{color:white;background:#145781}
+:focus-visible{outline:3px solid #b45412;outline-offset:3px}
+#desk h2{font-size:clamp(24px,3vw,33px);margin:0;letter-spacing:-.03em}
+#zones{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0}
+#zones button{padding:12px 8px;text-align:left;min-height:56px;border-radius:0}
+#zones [aria-pressed=true]{background:#edf6fc;border-color:#155e94;box-shadow:inset 0 -3px #155e94}
+#zones small{margin:3px 0 0;font-weight:400}
+#trace{border-block:1px solid #aec1cf;padding:12px 0;margin:12px 0}
+#trace svg{width:100%;height:auto}
+#trace strong{font-size:19px}
+#desk h3{margin:14px 0 6px}
+#desk button,#desk select{min-height:46px}
+#desk footer{margin:14px 0}
+#desk fieldset{border:0;margin:0;padding:6px 0}
+#comfort{width:100%}
+#deskActions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:white;padding:10px 0}
+#respond{flex:1}
+#message{color:#164a6e;font-weight:600;min-height:24px}
+#desk table{margin:10px 0}
+@media(max-width:600px){#zones button{font-size:13px}#zones small{font-size:12px}#deskActions{position:sticky;bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom));border-top:1px solid #becdd6}#desk .row{gap:5px}#desk table{font-size:13px}#deskActions button{font-size:14px}}
+#links{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0}
+#links a{color:#115e9b;padding:10px 0}
+#summaryPanel{margin:18px 0;border-block:1px solid #bccdd9}
+#summaryPanel p{font-size:16px;margin-top:10px}
+#summaryPanel th,#summaryPanel td{padding:9px 3px}
+#desk.field,#desk.guest,#desk.staff{max-width:680px;margin:auto}
+#desk.field button,#desk.guest button,#desk.field label,#desk.guest select{min-height:58px;font-size:17px}
+#desk.field #zones button{font-size:14px}
+#desk.field input{width:24px;height:24px}
+#desk.field #deskActions,#desk.staff #deskActions{position:sticky;bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#desk.field #trace,#desk.staff #trace{margin:8px 0}
+#desk.field #deskActions button{min-width:110px}
+#desk.guest #feedback{padding:20px 0}
+#desk.guest #room{font-size:20px}
+</style>
+<script>
+const demoRole=new URLSearchParams(location.search).get('role')
+const directDemo=['owner','field','desk','guest','staff'].includes(demoRole)
+if(directDemo)document.documentElement.classList.add('role-only')
+</script>
+<style>.role-only #views,.role-only #lab,.role-only #links{display:none}</style>
+<main>
+<header>AETHERION <span>SYNTHETIC DATA ONLY</span></header>
+<div id="views" role="group" aria-label="Workspace">
+<button id="analysis" aria-pressed="true">Replay</button><button id="occupant" aria-pressed="false">Occupant</button><button id="manager" aria-pressed="false">Manager</button></div>
+<section id="desk" hidden>
+<h2 id="deskTitle"></h2>
+<p id="intro">30-minute synthetic exercise · Local to this tab. No sensors, messages or device commands.</p>
+<a id="campusLink" hidden></a>
+<div id="summaryPanel" hidden></div>
+<div id="zones" role="group" aria-label="Choose a space"></div>
+<div class="row"><strong id="room"></strong><span id="flow"></span></div>
+<div id="trace"></div>
+<div id="queue"></div>
+<fieldset id="feedback"><legend>How does this space feel?</legend>
+<select id="comfort" aria-label="Comfort feedback"><option value="">Choose a response</option><option>Stuffy</option><option>Odor noticeable</option><option>Comfortable</option><option>Unsure</option></select></fieldset>
+<label id="checkLine" hidden><input id="checkedRoom" type="checkbox"> I reviewed this space and its trend</label>
+<div id="outcome"></div>
+<div id="message" role="status"></div>
+<div id="deskActions"><button id="respond"></button><button id="cancel" hidden>Cancel</button><button id="undo" hidden>Undo review</button></div>
+<footer>Separate exercise using preset occupancy and hood capture. Comfort is self-reported. Concentrations are simulated, with no health rating. Reload clears requests.</footer>
+</section>
+<div id="links" aria-label="Open a separate local demo">
+<a href="campus.html">Campus impact</a>
+<a href="?role=desk" target="_blank" rel="noopener">Control room</a>
+<a href="?role=field" target="_blank" rel="noopener">Field check</a>
+<a href="?role=owner" target="_blank" rel="noopener">Owner</a>
+<a href="?role=staff" target="_blank" rel="noopener">Staff</a>
+<a href="?role=guest" target="_blank" rel="noopener">Visitor</a></div>
+<div id="lab">
+<h1>Air quality replay</h1>
+<p>Compare simulated air quality with a fixed synthetic log. No live sensor data.</p>
+<nav><select id="place" aria-label="Space"></select>
+<label><input id="hood" type="checkbox" checked> Source hood</label>
+<label><input id="vent" type="checkbox" checked> Ventilation</label></nav>
+<p id="inputs"></p>
+<div id="import">
+<div class="row"><label>Occupancy <input id="occupancyFile" type="file" accept=".json,application/json" style="width:185px"></label>
+<button id="example">Use example</button><button id="json">Example JSON</button><button id="preset">Reset occupancy</button></div>
+<div id="error" role="alert" class="rust"></div><div id="window"></div>
+<small>Local synthetic JSON only · Counts affect simulated CO₂. The preset log stays fixed.</small></div>
+<div class="transport"><button id="play">Play</button><button id="reset">Rewind</button><strong id="clock"></strong>
+<input id="seek" aria-label="Elapsed minutes" type="range" min="0" max="60" value="17">
+</div>
+<div class="legend"><span class="blue">━ Simulation</span><span class="rust">● Synthetic sample</span><span class="rust">◇ Late</span><span>× Missing</span><span>… Pending</span><span class="purple">▼ Action note</span><span>▧ Particle release</span></div>
+<small id="uncertain" hidden>Blue band · CO₂ lower and upper bounds with 0 and 40 people in unknown blocks</small><div id="charts"></div>
+<div id="events"></div>
+<div id="quality"></div><small id="gaps"></small><small id="trend"></small>
+<section id="comparison"><div class="row">60-minute simulation · selected pair shaded<button id="csv">Export CSV</button></div>
+<small>CO₂ in ppm · PM₂.₅ in µg/m³ · Integral in concentration × minutes · Low / high use 0 / 40 for unknowns.</small>
+<table><thead><tr><th>Vent / hood</th><th>Series</th><th>Peak</th><th>Integral</th><th>Recov. min</th></tr></thead><tbody id="results"></tbody><tfoot id="guidance"></tfoot></table>
+<small id="method" hidden>Peak gap = upper peak minus lower peak. We rank unknown blocks by the mean gap reduction if one count is learned, weighting 0–40 equally. Ties share priority. The hood affects particles only.</small>
+<small>Recovery is additional time after minute 60 to reach 10% of peak excess above background (420 ppm, 6 µg/m³). Sources stop and air exchange stays fixed. Zero means already reached. Recovery times describe each run separately.</small></section>
+<section id="trial">
+<div class="row">Cooking particles · hood start experiment
+<label>Delay <input id="delay" type="range" min="0" max="25" value="5"><output id="lag"></output></label></div>
+<small id="trialInfo"></small>
+<table><thead><tr><th>Start minute</th><th>Peak<br>µg/m³</th><th>Integral<br>µg·min/m³</th></tr></thead><tbody id="trialRows"></tbody></table>
+<small>Synthetic PM₂.₅ only. Capture jumps from 0 to 75% at startup. The 60-minute integral includes background and represents room concentration over time, not personal dose. This comparison leaves the replay, hood switch and CSV unchanged.</small>
+</section>
+<div id="lower">
+<section id="review">
+<div class="row">Record review <select id="event" aria-label="Record anomaly"></select></div>
+<small id="detail"></small>
+<form id="action" autocomplete="off">
+<input id="memo" required maxlength="180" placeholder="Action note · synthetic exercise" aria-label="Action note">
+<div class="row"><button>Confirm &amp; log note</button><small>In memory · cleared on reload</small></div>
+</form>
+<div id="history" aria-live="polite"></div>
+</section>
+<section><div class="row">Synthetic log <b id="state"></b></div>
+<small>Sample time and arrival in minutes · Hood off, ventilation on</small>
+<table><thead><tr><th>Sample</th><th>Arrival</th><th>Status</th><th>ppm</th><th>µg/m³</th></tr></thead><tbody id="samples"></tbody></table></section>
+</div><footer>Shading marks particle release from minute 10 to 35. The hood captures 75% of particles at the source. Ventilation dilutes both pollutants. The log samples every five minutes and stays fixed when you change the simulation. Late readings appear at their sample time only after receipt. Missing readings are never filled. Repeat deliveries are ignored. The chart header shows the newest sample by collection time. Notes compare the last available sample at confirmation with the first later sample received. Differences do not establish cause. No equipment connection or safety assessment.</footer>
+</div></main>
+<script src="air.js"></script><script src="window-ui.js"></script><script>
+const el=id=>document.getElementById(id)
+for(const name of Object.keys(presets)) el('place').add(new Option(name,name))
+el('place').value='School kitchen'
+const notes=[]
+const logs=Object.fromEntries(Object.keys(presets).map(name=>[name,Object.freeze(records(name).map(Object.freeze))]))
+const scenario=()=>JSON.stringify(occupancy)+JSON.stringify(['place','hood','vent'].map(id=>id==='place'?el(id).value:el(id).checked))
+let context=''
+function review(log,t){
+  const key=scenario()
+  const cases=reviews(log,notes,key,t)
+  const picker=el('event')
+  const selected=context===key?picker.value:''
+  context=key
+  picker.replaceChildren()
+  for(const {event:r} of cases)picker.add(new Option(r.at+' min · '+r.state,r.at))
+  if(cases.some(c=>String(c.event.at)===selected))picker.value=selected
+  else picker.selectedIndex=cases.length-1
+  picker.hidden=el('action').hidden=!cases.length
+  el('memo').value=''
+  el('history').replaceChildren()
+  const entry=cases[picker.selectedIndex]
+  if(!entry){
+    el('detail').textContent='No record anomalies at this time.'
+    return
+  }
+  const r=entry.event
+  el('detail').textContent=r.state==='Late'?'Received at '+r.arrival+' min · '+(r.arrival-r.at)+' min late':
+    r.state==='Pending'?'Awaiting arrival. No reading available.':'Missing sample. No value substituted.'
+  for(const {note,before,after} of entry.history){
+    const item=document.createElement('div')
+    item.textContent=note.time+' min · '+note.text
+    const result=document.createElement('small')
+    const signed=n=>(n>0?'+':'')+n
+    result.textContent=!before?'No baseline available':!after?
+      'Reference '+before.at+' min · No later sample received yet':
+      'Samples '+before.at+' → '+after.at+' min · CO₂ '+before.co2+' → '+after.co2+' ppm ('+signed(after.co2-before.co2)+') · PM₂.₅ '+before.pm+' → '+after.pm+' µg/m³ ('+signed(+(after.pm-before.pm).toFixed(1))+')'
+    item.append(result)
+    el('history').append(item)
+  }
+}
+el('event').onchange=()=>{pause();render()}
+el('memo').onfocus=pause
+el('action').onsubmit=e=>{
+  e.preventDefault()
+  pause()
+  const text=el('memo').value.trim()
+  if(!text || el('event').selectedIndex<0)return
+  notes.push({scenario:scenario(),event:+el('event').value,time:+el('seek').value,text})
+  render()
+}
+function plot(sim,log,t,place){
+  const width=Math.max(120,el('charts').clientWidth)
+  const x=m=>42+(width-60)*m/60
+  const received=log.filter(r=>r.arrival!=null).at(-1)
+  const actions=[...new Set(notes.filter(n=>n.scenario===scenario() && n.time<=t).map(n=>n.time))].sort((a,b)=>a-b)
+  const events=log.filter(r=>r.state!=='On time').map(r=>r.at+'′ '+(r.state==='Late'?'late (arrived '+r.arrival+'′)':r.state.toLowerCase()))
+  for(const r of log)if(r.retries?.length)events.push(r.at+'′ duplicate at '+r.retries.join(', ')+'′ ignored')
+  el('events').textContent=['Time in minutes',...events,...actions.map(m=>m+'′ action note')].join('  ·  ')
+  el('charts').innerHTML=['co2','pm'].map(key=>{
+    const gas=key==='co2', unit=gas?'ppm':'µg/m³'
+    const max=gas?Math.max(1500,Math.ceil(Math.max(...sim.map(r=>r.upper))/500)*500):({'Office':100,'Factory':700,'School kitchen':1700})[place]
+    const y=a=>142-120*a/max
+    const path=sim.slice(0,t+1).map((r,i)=>x(i)+','+y(r[key])).join(' ')
+    const range=gas && sim[t].upper>sim[t].co2
+    const edge=range?sim.slice(0,t+1).map((r,i)=>x(i)+','+y(r.upper)).reverse().join(' '):''
+    const ticks=Array.from({length:13},(_,i)=>i*5).map(m=>
+      `<path d="M${x(m)} 22V142" stroke="#dae4ea"/>`+
+      (m%(width<510?15:5)===0?`<text x="${x(m)}" y="161" text-anchor="middle">${m}</text>`:'')).join('')
+    const grid=[0,max/2,max].map(a=>`<path d="M42 ${y(a)}H${width-18}" stroke="#c1d0da"/><text x="36" y="${y(a)+4}" text-anchor="end">${a}</text>`).join('')
+    const dots=log.map(r=>{
+      const left=x(r.at)
+      if(r[key]===undefined)return `<text x="${left}" y="17" font-size="18" font-weight="bold" text-anchor="middle">${r.state==='Missing'?'×':'…'}</text>`
+      const top=y(r[key])
+      return r.state==='Late'?`<path data-sample="${r.at}" d="M${left} ${top}m0 -6l6 6 -6 6 -6 -6z" stroke="#a74809" fill="white" stroke-width="2"/>`:`<circle data-sample="${r.at}" cx="${left}" cy="${top}" r="4.5" fill="#a74809" stroke="white"/>`
+    }).join('')
+    const flags=actions.map(m=>`<g class="flag"><title>Action at minute ${m}</title><path d="M${x(m)} 23V142" stroke="#704099" stroke-dasharray="5 3"/><path d="M${x(m)} 30l-5 -8h10z" fill="#704099"/></g>`).join('')
+    return `<article><div class="row"><span>${gas?'CO₂':'PM₂.₅'}</span><strong id="${key}">${sim[t][key].toFixed(gas?0:1)}${range?'–'+sim[t].upper.toFixed(0):''} ${unit}</strong><span class="rust">Sample at ${received.at} min · ${received[key]} ${unit}</span></div>
+    <svg viewBox="0 0 ${width} 170" fill="#374f61" font-size="12" aria-label="${key} over elapsed minutes">
+    ${gas?'':`<rect x="${x(10)}" y="22" width="${x(35)-x(10)}" height="120" fill="#f3eee1"/>`}${grid}${ticks}
+    ${range?`<polygon class="band" points="${path} ${edge}" fill="#badff5" opacity=".65"/><polyline points="${edge}" fill="none" stroke="#115e9b" stroke-dasharray="4 3"/>`:''}
+    <path class="cursor" d="M${x(t)} 22V142" stroke="#52697c" stroke-width="1.5"/>
+    ${flags}<polyline points="${path}" fill="none" stroke="#115e9b" stroke-width="2.6"/>
+    <circle cx="${x(t)}" cy="${y(sim[t][key])}" r="5" fill="#115e9b"/>${dots}</svg></article>`
+  }).join('')
+}
+let lastWidth=-1
+new ResizeObserver(([entry])=>{
+  if(!entry.contentRect.width || entry.contentRect.width===lastWidth)return
+  lastWidth=entry.contentRect.width
+  requestAnimationFrame(()=>{
+  const place=el('place').value,t=+el('seek').value
+  plot(bounds(place,el('hood').checked,el('vent').checked,occupancy),replay(logs[place],t),t,place)
+  })
+}).observe(el('charts'))
+let timer
+function render(){
+  const place=el('place').value, t=+el('seek').value
+  const [v,n,release,ach]=presets[place]
+  const sim=bounds(place,el('hood').checked,el('vent').checked,occupancy)
+  const log=replay(logs[place],t)
+  summary(place,log)
+  review(logs[place],t)
+  el('clock').textContent=t+' / 60 min'
+  el('inputs').textContent=v+' m³ · '+(el('vent').checked?ach:0.3)+' air changes/h · '+release/1000+' mg/min source'
+  plot(sim,log,t,place)
+  el('state').textContent=log.at(-1).state
+  el('samples').innerHTML=log.reverse().map(r=>`<tr><td>${r.at}</td><td>${r.arrival??'—'}</td><td>${r.state}${r.retries?.length?'<small>Repeat '+r.retries.join(', ')+'′</small>':''}</td><td>${r.co2??'—'}</td><td>${r.pm??'—'}</td></tr>`).join('')
+}
+function pause(){clearInterval(timer);timer=null;el('play').textContent='Play'}
+el('play').onclick=()=>{
+  if(timer)return pause()
+  if(+el('seek').value===60)el('seek').value=0
+  el('play').textContent='Pause'
+  render()
+  timer=setInterval(()=>{el('seek').value=+el('seek').value+1;render();if(+el('seek').value===60)pause()},500)
+}
+el('reset').onclick=()=>{pause();el('seek').value=0;render()}
+for(const id of ['place','vent','hood','seek'])el(id).oninput=()=>{pause();render()}
+el('delay').oninput=showTrial
+bindWindow()
+render()
+</script><script src="roles.js"></script></html>

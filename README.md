@@ -20,6 +20,14 @@ This offline HVAC fault simulator lets building engineers and researchers trace 
 
 **One minute before full recovery.** The South fan started moving air at minute 48. At minute 49, Office still has the highest CO₂ concentration (1,826 ppm). Air reaches South at minute 50, when Office reaches 1,856 ppm. Restoring airflow takes the affected count to zero immediately, while CO₂ takes time to fall.
 
+## [Ventilation across 100 floors](https://labs.atrn.ai/demo/building-failure-lab/campus/campus.html)
+
+Find an air handling unit, simulate recovery and inspect the affected zones. The model illustrates operational dependencies and cannot certify indoor air quality.
+
+This interactive example uses simulated operations. It sends no commands to building equipment. · 100층 환기 장애 대응
+
+[![Ventilation across 100 floors](docs/campus.jpg)](https://labs.atrn.ai/demo/building-failure-lab/campus/campus.html)
+
 ## Quick start
 
 Open [index.html](index.html) in a browser with scripting enabled. Keep [building.js](building.js) and [model.js](model.js) beside it. The demo needs no server, build step or network connection.
