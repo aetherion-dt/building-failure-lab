@@ -47,3 +47,91 @@ for(let mask=0;mask<512;mask++){
 close(simulate(['South','North','North'],30,true).energy,.3375)
 assert.throws(()=>simulate(['North','Missing']))
 console.log('512 combinations × 2 transfer outcomes passed')
+
+const {timeline} = simulate
+const both = ['North','South']
+for (const [minute,start,people,peak,energy,idle] of [
+  [0,true,0,420,0,0],
+  [10,true,72,735,1.4875/6,.525/6],
+  [20,true,32,1135,1.4875/6,.525/6],
+  [44,true,32,1676,1.4875/6+.675*.4,.525/6+.15*.4],
+  [45,true,0,1706,1.4875/6+.675*25/60,.15],
+  [60,true,0,1344,1.4875*25/60+.675*25/60,.28125],
+  [45,false,0,2135,1.4875/6,.525/6],
+  [90,false,0,1316,1.4875*55/60,.525*55/60]
+]){
+  const r=timeline(both,minute,start)
+  assert.equal(r.people,people)
+  assert.equal(Math.round(r.peak),peak)
+  close(r.energy,energy)
+  close(r.waste,idle)
+}
+for(const t of [10,20,45]){
+  const before=timeline(both,t-1e-8,true)
+  timeline(both,t,true).zones.forEach((z,i)=>assert.ok(Math.abs(z.ppm-before.zones[i].ppm)<1e-6))
+}
+assert.equal(timeline(['North','Intake'],30,true).people,72)
+assert.equal(timeline(['North','Forum'],30,true).people,24)
+assert.throws(()=>timeline(both,91,true))
+console.log('Timeline checkpoints, continuity and blocked paths passed')
+
+const delayed = (minute,ok=true)=>timeline(both,minute,ok,3,2)
+assert.equal(delayed(0).spareArrival,25)
+assert.equal(delayed(0).restored,50)
+assert.equal(delayed(24).people,72)
+assert.equal(delayed(25).people,32)
+assert.equal(delayed(49).people,32)
+assert.equal(delayed(50).people,0)
+assert.equal(delayed(49,false).people,72)
+assert.equal(delayed(50,false).people,0)
+assert.equal(delayed(25,false).spareArrival,null)
+close(delayed(25).energy,1.4875/6+.675*2/60)
+close(delayed(50).energy,1.4875*12/60+.675*25/60)
+assert.equal(Math.round(delayed(50).peak),1856)
+for(const ok of [true,false]) for(const fan of [0,3,10]) for(const duct of [0,2,10]){
+  const run=t=>timeline(both,t,ok,fan,duct)
+  assert.equal(run(0).restored,45+fan+duct)
+  for(const t of [20,20+fan,20+fan+duct,45,45+fan,45+fan+duct]){
+    const middle=run(t)
+    for(const side of [run(t-1e-8),run(t+1e-8)]){
+      middle.zones.forEach((z,i)=>{
+        for(const k of ['ppm','energy','waste'])
+          assert.ok(Math.abs(z[k]-side.zones[i][k])<1e-6)
+      })
+    }
+  }
+}
+assert.equal(timeline(['North'],25,true,3,2).restored,25)
+assert.equal(timeline(['Forum'],47,true,3,2).restored,47)
+assert.equal(timeline(['Intake'],49,true,3,2).people,72)
+assert.equal(timeline([],45,true,3,2).restored,null)
+assert.throws(()=>timeline(both,20,true,-1,0))
+assert.throws(()=>timeline(both,20,true,0,11))
+console.log('Delayed start, transit energy, restoration and continuity passed')
+
+// Both primaries return at operating flow during a 5-minute standby start.
+// A cancelled start must never reappear at 25 or deliver a second flow at 27.
+for (const ready of [20,23,24.999,25]) {
+  const at=t=>timeline(both,t,true,5,2,ready)
+  const arrival=ready+2
+  assert.equal(at(ready).spareArrival,null)
+  assert.equal(at(ready).restored,arrival)
+  if(ready>20) assert.equal(at(ready-1e-8).status,'Starting')
+  assert.equal(at(arrival-1e-8).people,72)
+  for(const t of [ready,arrival,25,27,45,90]){
+    const r=at(t)
+    assert.equal(r.backup,undefined)
+    assert.equal(r.status,'Idle')
+    assert.equal(r.people,t<arrival?72:0)
+    const powered=10+t-ready
+    close(r.energy,1.4875*powered/60)
+    close(r.waste,.525*powered/60)
+    // Forum receives exactly 3 ACH after arrival.
+    const initial=1220-800*Math.exp(-.5)
+    const peakAtArrival=initial+40*(arrival-10)
+    close(r.zones[1].ppm,t<arrival?initial+40*(t-10):
+      1220+(peakAtArrival-1220)*Math.exp(-(t-arrival)/20))
+  }
+}
+assert.throws(()=>timeline(both,30,true,5,2,26))
+console.log('Primary recovery during standby startup and ties passed')

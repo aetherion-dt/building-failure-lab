@@ -13,29 +13,90 @@ td:first-child,th:first-child{text-align:left;width:31%}
 td{vertical-align:top}td.active{background:#223838;color:#a2f5c2}
 #status{color:#a2f5c2;margin:14px 0}
 @media(max-width:530px){table{font-size:12px}td,th{padding:9px 2px}#faults button,.switch button{padding:11px 8px}}
+[hidden]{display:none!important}
+#building{max-width:780px;height:auto;max-height:none}
+#building g{cursor:default}
+#scene{margin-top:14px}
+#seek{width:100%;margin:12px 0}
+#events button{flex:1;padding:10px 5px}
+#arrivals button{margin:0;font-size:13px;padding:10px;background:#233a38;color:#a2f5c2}
+#arrivals button:disabled{opacity:.65;cursor:default}
+#clock{font:600 16px monospace;color:#a2f5c2;margin:12px 0}
+#metrics{font:15px monospace;color:#ebfaf3;line-height:1.7}
+#depth{width:85px}
+#scene .row{margin:10px 0}
+#controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+#controls .switch{width:auto}
 </style>
 <main>
 <header><span><i>◩</i> Aetherion</span><small>SYNTHETIC DATA</small></header>
 <h1>Building Failure Lab</h1>
 <p>Toggle multiple faults. One shared standby fan covers one branch, with North first.</p>
 <nav><small>INJECT FAULTS · SELECT ALL THAT APPLY</small><div id="faults"></div>
-<label>Duration <input id="duration" type="range" min="15" max="180" step="15" value="60"> <output id="time"></output></label>
+<label id="instantTime">Duration <input id="duration" type="range" min="15" max="180" step="15" value="60"> <output id="time"></output></label>
 <button id="reset">Restore supply ↺</button></nav>
-<article><h2>Transfer comparison</h2><div id="comparison" aria-live="polite"></div></article>
-<section><div class="switch"><button id="success">Start succeeds</button><button id="failure">Start fails</button></div>
-<div id="status"></div>
-<div class="row"><h2>Supply network</h2><small><i>● Online</i>　<span class="bad">┄ Offline</span></small></div>
+<section id="scene">
+<div id="controls">
+<div class="switch"><button id="instant">Instant transfer</button><button id="timed">Timeline</button></div>
+<div class="switch"><button id="success">Start succeeds</button><button id="failure">Start fails</button></div></div>
+<div id="transport" hidden>
+<div class="row">
+<label>Fan start <input type="range" id="fan" min="0" max="10" value="0"> <output id="fanOut"></output></label>
+<label>Duct transit <input type="range" id="duct" min="0" max="10" value="0"> <output id="ductOut"></output></label>
+</div>
+<div class="row" id="arrivals"></div>
+<div id="clock"></div>
+<input type="range" id="seek" aria-label="Elapsed minutes" min="0" max="90" value="0">
+<div class="switch" id="events"><button id="play">Play</button><button data-at="0">0′ Base</button><button data-at="10">10′ Fault</button><button data-at="20">20′ Start</button><button data-at="45">45′ Repair</button><button data-at="90">90′ End</button></div>
+</div>
+<div class="row"><h2>Building cutaway</h2><label>View angle <input id="depth" type="range" min="12" max="76" value="54"></label></div>
+<div id="status"></div><div id="metrics"></div>
+<svg id="building" viewBox="0 0 640 365" role="img" aria-label="Two floors with room carbon dioxide concentrations and supply paths"></svg>
+<small><i>● Primary</i>　<span style="color:#86cfff">● Standby</span>　<span class="bad">┄ Offline</span>　CO₂ in ppm</small>
+</section>
+<article><h2 id="heading">Transfer comparison</h2><div id="comparison" aria-live="polite"></div></article>
+<section><div class="row"><h2>Supply network</h2><small><i>● Online</i>　<span class="bad">┄ Offline</span></small></div>
 <svg aria-label="Ventilation dependencies"></svg>
-<small>Select nodes to toggle faults. Thick borders mark injected faults. Each room shows occupants and final CO₂ in ppm.</small></section>
+<small>Select nodes to toggle faults. Thick borders mark injected faults. Each room shows occupants and current CO₂ in ppm.</small></section>
 <footer id="summary"></footer>
 <footer>Simulation only · Fixed occupancy, ideal mixing, 3 air changes/hour when online. Idle fan energy assumes empty rooms need no airflow. An outage can lower this estimate while interrupting service.</footer>
 </main>
 <script src="model.js"></script>
+<script src="building.js"></script>
 <script>
 const get = s => document.querySelector(s)
-const range = get('#duration'), svg = get('svg')
+const range = get('#duration'), svg = get('section:last-of-type svg')
 const faults = new Set(['North','South'])
-let transfer = true
+let transfer = true, timed = false, timer = null
+const seek = get('#seek')
+function pause(){
+  clearInterval(timer)
+  timer=null
+  get('#play').textContent='Play'
+}
+function jump(minute){
+  pause()
+  seek.value=minute
+  render()
+}
+for(const button of document.querySelectorAll('[data-at]'))
+  button.onclick=()=>jump(+button.dataset.at)
+get('#play').onclick=()=>{
+  if(timer) return pause()
+  if(+seek.value===90) seek.value=0
+  get('#play').textContent='Pause'
+  render()
+  timer=setInterval(()=>{
+    seek.value=+seek.value+1
+    render()
+    if(+seek.value===90) pause()
+  },400)
+}
+get('#fan').oninput=get('#duct').oninput=()=>jump(+seek.value)
+seek.oninput=()=>jump(+seek.value)
+get('#depth').oninput=()=>render()
+get('#instant').onclick=()=>{pause();timed=false;render()}
+get('#timed').onclick=()=>{timed=true;render()}
 for(const id of Object.keys(feeds)){
   const button = document.createElement('button')
   button.textContent = id
@@ -43,15 +104,41 @@ for(const id of Object.keys(feeds)){
   get('#faults').append(button)
 }
 function render(){
-  const t=+range.value
-  const runs=[simulate('',t),simulate([...faults],t,true),simulate([...faults],t,false)]
+  const t=timed?+seek.value:+range.value
+  const fan=+get('#fan').value, duct=+get('#duct').value
+  get('#fanOut').textContent=fan+' min'
+  get('#ductOut').textContent=duct+' min'
+  const calculate=timed?((ids,m,ok)=>timeline(ids,m,ok,fan,duct)):simulate
+  const active=!timed || (t>=10 && t<45)
+  get('#transport').hidden=!timed
+  get('#instantTime').hidden=timed
+  get('#instant').setAttribute('aria-pressed',!timed)
+  get('#timed').setAttribute('aria-pressed',timed)
+  get('#heading').textContent=(timed?'Elapsed comparison':'Instant transfer')+' · '+t+' min'
+  get('#reset').textContent=timed?'Clear faults ↺':'Restore supply ↺'
+
+  const runs=[calculate('',t),calculate([...faults],t,true),calculate([...faults],t,false)]
   const selected=transfer?1:2, run=runs[selected]
+  if(timed){
+    const arrivals=get('#arrivals')
+    arrivals.replaceChildren()
+    for(const [name,at] of [['Standby air',run.spareArrival],['All rooms online',run.restored]]){
+      const button=document.createElement('button')
+      button.textContent=name+' · '+(at===null?'N/A':at+' min')
+      button.disabled=at===null
+      button.onclick=()=>jump(at)
+      arrivals.append(button)
+    }
+  }
   get('#time').textContent=t+' min'
   for(const button of get('#faults').children)
     button.setAttribute('aria-pressed',faults.has(button.textContent))
   get('#success').setAttribute('aria-pressed',transfer)
   get('#failure').setAttribute('aria-pressed',!transfer)
   get('#status').textContent='Standby fan · '+run.status
+  get('#clock').textContent=t+' / 90 min · '+run.event
+  get('#metrics').textContent=run.count+' offline · '+run.people+' affected · '+Math.round(run.peak)+' ppm max · '+run.energy.toFixed(4)+' kWh'
+  drawBuilding(run,+get('#depth').value/100)
   const rows=[
     ['Offline rooms',r=>r.count],['People affected',r=>r.people],
     ['Peak CO₂ (ppm)',r=>Math.round(r.peak)],
@@ -79,15 +166,15 @@ function render(){
     }
     const z=run.zones[j]
     const info=z?z.people+' ppl · '+Math.round(z.ppm):off?'OFFLINE':run.backup===id?'ON SPARE':'ONLINE'
-    nodes+='<g tabindex="0" role="button" aria-label="'+id+' '+info+'" data-id="'+id+'" transform="translate('+x+' '+y+')"><rect x="-69" y="-33" width="138" height="66" rx="10" fill="'+(off?'#422924':'#203634')+'" stroke="'+color+'" stroke-width="'+(faults.has(id)?3:1)+'"/><circle cx="-54" cy="-10" r="4" fill="'+color+'"/><text text-anchor="middle" y="-5">'+id+'</text><text class="meta" text-anchor="middle" y="18">'+info+'</text></g>'
+    nodes+='<g tabindex="0" role="button" aria-label="'+id+' '+info+'" data-id="'+id+'" transform="translate('+x+' '+y+')"><rect x="-69" y="-33" width="138" height="66" rx="10" fill="'+(off?'#422924':'#203634')+'" stroke="'+color+'" stroke-width="'+(active && faults.has(id)?3:1)+'"/><circle cx="-54" cy="-10" r="4" fill="'+color+'"/><text text-anchor="middle" y="-5">'+id+'</text><text class="meta" text-anchor="middle" y="18">'+info+'</text></g>'
   })
   svg.innerHTML=lines+nodes
   get('#summary').textContent=run.count?'Supply lost in '+run.zones.filter(z=>z.stopped).map(z=>z.name).join(', ')+'.':'All spaces have supply.'
 }
-function choose(id){faults.has(id)?faults.delete(id):faults.add(id);render()}
+function choose(id){pause();faults.has(id)?faults.delete(id):faults.add(id);render()}
 svg.onclick=e=>{const g=e.target.closest('g');if(g)choose(g.dataset.id)}
-svg.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose(e.target.dataset.id);svg.querySelector('[data-id="'+picker.value+'"]').focus()}}
-get('#reset').onclick=()=>{faults.clear();render()}
+svg.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose(e.target.dataset.id);svg.querySelector('[data-id="'+e.target.dataset.id+'"]').focus()}}
+get('#reset').onclick=()=>{pause();faults.clear();render()}
 get('#success').onclick=()=>{transfer=true;render()}
 get('#failure').onclick=()=>{transfer=false;render()}
 range.oninput=window.onresize=render
