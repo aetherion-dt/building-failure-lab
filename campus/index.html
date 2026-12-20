@@ -79,6 +79,24 @@ footer{border-top:1px solid #bacbd6;margin-top:22px;padding-top:15px;font-size:1
 #desk.field #deskActions button{min-width:110px}
 #desk.guest #feedback{padding:20px 0}
 #desk.guest #room{font-size:20px}
+#visitStatus{margin:14px 0 5px}
+.visit #room,.visit #flow{font-size:14px;color:#52677b;font-weight:400}
+.readings{font-weight:600;margin-top:4px}
+#visitStatus strong{display:block;font-size:clamp(23px,4vw,31px);letter-spacing:-.04em;line-height:1.4}
+#desk.visit h2{font-size:19px}
+.visit #message:empty{display:none}
+.visit #checkLine:not([hidden]){display:flex;align-items:center;gap:8px;padding:10px;background:#e6f6f1;border-radius:10px;margin:10px 0;cursor:pointer}
+.visit #checkLine input{flex:none;accent-color:#076854}
+#desk.visit #zones button{border-radius:10px;border-color:#d7e2ea;padding:8px}
+#desk.visit #zones{margin:10px 0}
+#desk.visit #deskActions{gap:6px;flex-wrap:nowrap}
+#desk.visit #deskActions button{min-width:0;padding:8px;font-size:15px;overflow-wrap:anywhere}
+#nextVisit,.visit #respond{background:#076654;color:white;border:0;flex:1}
+.visit #undo,.visit #cancel,.visit #respond:disabled{background:#eef3f6;color:#425969;border:0}
+.visit #recovery{padding:8px 14px 14px;background:#f3f7f9;border-radius:14px;margin:10px 0}
+#desk.visit #recovery h3{margin-top:4px;font-size:16px}
+.visit #trace{margin-top:18px}
+.visit #campusLink{display:inline-block;padding:14px 0}
 </style>
 <script>
 const demoRole=new URLSearchParams(location.search).get('role')

@@ -102,6 +102,41 @@ function setupDesk(){
     }
     el('trace').innerHTML=graph
   }
+  function fieldVisit(request,pending){
+    if(!el('visitStatus')){
+      const panel=document.createElement('div')
+      panel.id='visitStatus'
+      el('zones').after(panel)
+      panel.after(el('checkLine'),el('message'))
+      el('desk').querySelector('footer').before(el('campusLink'))
+      const next=document.createElement('button')
+      next.id='nextVisit'
+      el('deskActions').prepend(next)
+      el('desk').classList.add('visit')
+    }
+    const next=rooms.find(n=>n!==room&&!requests.get(n)?.done)
+    const jump=el('nextVisit')
+    jump.hidden=!request.done||!next
+    jump.textContent=(ko?'다음 점검 · ':'Next · ')+(next||'')
+    jump.onclick=()=>{
+      if(!next)return
+      room=next
+      draw()
+      el('zones').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+      el('desk').scrollIntoView({block:'start'})
+    }
+    const sample=runs.get(room).base[30]
+    el('room').textContent=(ko?'30분 시점':'At 30 min')
+    el('queue').hidden=true
+    el('visitStatus').innerHTML='<small>'+(ko?'남은 점검 '+pending+'곳':pending+' remaining')+'</small><strong>'+room+' · '+(request.done?(ko?'점검 완료':'Reviewed'):request.feel)+'</strong>'
+    el('visitStatus').insertAdjacentHTML('beforeend','<div class="readings">CO₂ '+Math.round(sample.co2)+' ppm · PM₂.₅ '+sample.pm.toFixed(1)+' µg/m³</div>')
+    el('intro').textContent=ko?'모의 점검 · 실제 설비는 바뀌지 않습니다.':'Practice only · No equipment changes.'
+    el('respond').textContent=checking?(ko?'점검 완료':'Finish check'):(ko?'이 공간 점검하기':'Start check')
+    el('respond').disabled=checking
+    el('checkedRoom').onchange=()=>{el('respond').disabled=!el('checkedRoom').checked}
+    el('checkLine').lastChild.textContent=ko?' 공간과 농도 추이를 확인했습니다':' I checked the space and its readings'
+    el('undo').textContent=ko?'점검 되돌리기':'Undo review'
+  }
   function compareAir(){
     const {base,restored}=runs.get(room)
     let box=el('recovery')
@@ -176,7 +211,7 @@ function setupDesk(){
         row('Before · 30′',base[30])+row('Reduced · 45′',base[45])+row('Restored · 45′',restored[45])+'</tbody></table>'
     }
     if(field){
-      el('respond').textContent=checking?'Finish check':'Start check'
+      fieldVisit(request,pending)
       if(checking)el('queue').textContent='Checking '+room+' · '+request.feel
     }
     if(staff){
@@ -194,7 +229,7 @@ function setupDesk(){
       el('queue').textContent=request?'Saved locally · '+request.feel:'No personal details needed.'
       el('respond').textContent=request?'Remove feedback':'Save feedback'
     }
-    el('message').textContent=message
+    el('message').textContent=field&&checking?'':message
   }
   el('comfort').onchange=()=>{drafts.set(room,el('comfort').value);el('comfort').removeAttribute('aria-invalid');el('message').textContent=''}
   el('respond').onclick=()=>{
@@ -214,8 +249,12 @@ function setupDesk(){
       }
       checking=false
       r.done=true
-      draw('Simulation complete. No device was changed.')
-      el('undo').focus()
+      draw(field?(ko?'점검을 기록했습니다. 실제 설비는 바뀌지 않습니다.':'Review recorded. Equipment unchanged.'):'Simulation complete. No device was changed.')
+      if(field){
+        const target=el('nextVisit').hidden?el('undo'):el('nextVisit')
+        target.focus({preventScroll:true})
+        el('desk').scrollIntoView({block:'start'})
+      }else el('undo').focus()
     }else if(r){
       requests.delete(room)
       draw(guest?'Feedback removed.':r.done?'Ready for another check-in.':'Request withdrawn.')
