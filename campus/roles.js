@@ -1,5 +1,6 @@
 if(typeof document!=='undefined')setupDesk()
 function setupDesk(){
+  const ko=directDemo&&((new URLSearchParams(location.search).get('lang')||navigator.language).startsWith('ko'))
   const rooms=Object.keys(presets)
   const runs=new Map(rooms.map(name=>[name,incident(name)]))
   const requests=new Map()
@@ -31,6 +32,7 @@ function setupDesk(){
       el('zones').hidden=el('trace').hidden=el('flow').hidden=true
       el('intro').textContent='Synthetic visit · No sign-in or installation. Your choice stays in this tab.'
     }
+    if(ko)localizeDesk()
     if(role==='owner'){
       el('deskTitle').textContent=titles.owner
       for(const id of ['zones','trace','feedback','deskActions','queue','room','flow'])el(id).remove()
@@ -100,22 +102,64 @@ function setupDesk(){
     }
     el('trace').innerHTML=graph
   }
+  function compareAir(){
+    const {base,restored}=runs.get(room)
+    let box=el('recovery')
+    if(!box){
+      box=document.createElement('section')
+      box.id='recovery'
+      el('trace').before(box)
+    }
+    const lastKey=el('pollutant')?.value||'co2',lastMinute=el('minute')?.value||45
+    box.innerHTML='<h3>'+(ko?'30분에 환기를 복구한다면?':'What if ventilation resumes at 30 min?')+'</h3>'+
+      '<div class="row"><select id="pollutant" aria-label="'+(ko?'오염물질':'Pollutant')+'"><option value="co2">CO₂</option><option value="pm">PM₂.₅</option></select><strong id="difference"></strong></div>'+
+      '<div id="paths"></div><input id="minute" type="range" min="30" max="60" value="45" style="width:100%;height:36px" aria-label="'+(ko?'경과 시간(분)':'Elapsed minutes')+'"><div class="row"><span>30′</span><b id="at"></b><span>60′</span></div><div id="values" class="row"></div>'
+    function paint(){
+      const key=el('pollutant').value, m=+el('minute').value
+      const format=v=>v.toFixed(key==='pm'?1:0)+(key==='pm'?' µg/m³':' ppm')
+      const series=[base,restored].map(a=>a.slice(30,61).map(v=>v[key]))
+      const lo=Math.min(...series.flat()),range=Math.max(...series.flat())-lo||1
+      const colors=['#9c4b16','#006e69'], x=i=>8+10*i,y=v=>102-92*(v-lo)/range
+      const labels=ko?['환기 저하 유지','환기 복구']:['Reduced','Restored']
+      const rounded=v=>Number(v.toFixed(key==='pm'?1:0))
+      const diff=rounded(base[m][key])-rounded(restored[m][key])
+      el('at').textContent=m+'′'
+      el('difference').textContent=format(Math.abs(diff))+(diff>0?(ko?' 감소':' lower'):diff<0?(ko?' 증가':' higher'):(ko?' 차이':' difference'))
+      el('paths').innerHTML='<svg viewBox="0 0 316 114" style="width:100%;max-height:180px;display:block" aria-hidden="true"><path d="M8 10H308M8 56H308M8 102H308M'+x(m-30)+' 4V110" stroke="#c6d4dc"/>'+
+        series.map((a,i)=>'<polyline fill="none" stroke="'+colors[i]+'" stroke-width="2.5" stroke-dasharray="'+(i?'none':'6 4')+'" points="'+a.map((v,j)=>x(j)+','+y(v)).join(' ')+'"/><circle cx="'+x(m-30)+'" cy="'+y(a[m-30])+'" r="4" fill="'+colors[i]+'"/>').join('')+'</svg>'
+      el('values').innerHTML=series.map((a,i)=>'<b style="color:'+colors[i]+'">'+(i?'━ ':'┄ ')+labels[i]+' '+format(a[m-30])+'</b>').join('')
+    }
+    el('minute').value=lastMinute
+    el('pollutant').value=lastKey
+    el('minute').oninput=el('pollutant').onchange=paint
+    paint()
+  }
   function draw(message=''){
     const request=requests.get(room)
     const {base,restored,start}=runs.get(room)
     el('deskTitle').textContent=direct?titles[role]:manager?'Ventilation review':'Space comfort'
     el('room').textContent=guest?room:room+' · Minute 30'
-    if(role==='desk')overview()
+    if(role==='desk'){
+      overview()
+      if(!el('allRooms')){
+        const list=document.createElement('details')
+        list.id='allRooms'
+        list.innerHTML='<summary style="cursor:pointer;padding:12px 0;font-weight:700">'+(ko?'전체 공간 비교':'Compare all spaces')+'</summary>'
+        el('summaryPanel').before(list)
+        list.append(el('summaryPanel'))
+      }
+    }
     el('checkLine').hidden=el('cancel').hidden=!checking
     el('checkedRoom').checked=false
     el('zones').hidden=guest||checking
-    el('flow').textContent=presets[room][3]+' → 0.3 air changes/h at '+start+'′'
+    el('flow').textContent=ko?start+'분부터 '+presets[room][3]+' → 0.3회/h':presets[room][3]+' → 0.3 air changes/h at '+start+'′'
     rooms.forEach((name,i)=>{
       const button=el('zones').children[i],r=requests.get(name)
       button.setAttribute('aria-pressed',room===name)
       button.innerHTML=name+'<small>'+(r?(r.done?'Reviewed':'Requested'):manager?'No request':'No feedback')+'</small>'
     })
     trace()
+    if(direct&&manager)compareAir()
     const pending=[...requests.values()].filter(r=>!r.done).length
     el('queue').textContent=(manager?pending+' pending · ':'')+(request?
       request.feel+' · '+(request.done?'Review complete':'Ventilation requested'):'No request for this space.')
@@ -202,4 +246,44 @@ function setupDesk(){
   new ResizeObserver(([e])=>{
     if(e.contentRect.width && width!==e.contentRect.width){width=e.contentRect.width;trace()}
   }).observe(el('trace'))
+}
+
+function localizeDesk(){
+  document.documentElement.lang='ko'
+  const terms={
+    'Control room':'공기질 관제실','Field inspection':'환기 현장 점검','Building overview':'건물 공기질 요약','My spaces':'내 공간','Visitor feedback':'방문 공간 의견',
+    'SYNTHETIC DATA ONLY':'모의 데이터','Synthetic demo · This tab only. No live devices or messages.':'모의 실험입니다. 실제 설비를 제어하거나 메시지를 보내지 않습니다.',
+    'Synthetic visit · No sign-in or installation. Your choice stays in this tab.':'로그인이나 설치 없이 체험하세요. 응답은 이 탭에만 남습니다.',
+    'Simulated view only. No identity or access checks. Reload resets this exercise.':'인증 없는 모의 화면입니다. 새로고침하면 초기화됩니다.',
+    'Find a unit to inspect':'점검할 설비 찾기','Compare campus faults':'건물 전체 장애 비교','View campus impact':'건물 전체 영향 보기',
+    'Read-only':'조회 전용','unresolved':'건 미검토',' of ':' / ','All reviewed':'모두 검토함',
+    'Minutes 0 → 30 · CO₂ in ppm · PM₂.₅ in µg/m³. Review status is separate from modeled air conditions.':'0분 → 30분 · CO₂ (ppm) · PM₂.₅ (µg/m³). 검토 완료는 공기질 회복을 뜻하지 않습니다.',
+    'Space':'공간','Review complete':'검토 완료','Reviewed':'검토함','Review undone. The request is pending.':'검토를 취소해 다시 대기 중입니다.','Review':'검토','Done':'완료','Open reviews over time':'미검토 요청 추이','Open':'대기',
+    'Three synthetic requests opened at 10′, 12′ and 18′. Factory reviewed at 30′.':'10분, 12분, 18분에 접수된 모의 요청 중 공장은 30분에 검토했습니다.',
+    'Office':'사무실','Factory':'공장','School kitchen':'학교 조리실','Requested':'요청함','No request for this space.':'이 공간에 요청이 없습니다.','No request':'요청 없음','No feedback':'의견 없음',
+    'Minute 30':'30분 시점',' air changes/h at ':'회/h · 시점 ','Reduced at ':'환기 저하 ','Minutes 0–30 · Shading marks reduced ventilation from minute ':'0~30분 · 음영은 환기 저하 구간입니다. 시작 시점(분) ',
+    ' since ':' · 기준 시점 ','pending':'건 대기','Stuffy':'답답해요','Odor noticeable':'냄새가 나요','Comfortable':'쾌적해요','Unsure':'잘 모르겠어요',
+    'Ventilation requested':'환기 요청함','How does this space feel?':'공간이 어떻게 느껴지나요?','Choose a response':'응답 선택','I reviewed this space and its trend':'공간과 변화 추이를 확인했습니다',
+    'Compare simulated recovery':'복구 결과 검토 완료','Withdraw request':'요청 철회','Request ventilation':'환기 요청','Undo review':'검토 되돌리기','Cancel':'취소',
+    'Simulated follow-up':'모의 복구 결과','Restore ':'복구 환기량 ','. Same sources in both paths.':'. 오염원 조건은 동일합니다.','Scenario':'조건','Before':'복구 직전','Reduced':'저하 유지','Restored':'복구',
+    'Finish check':'점검 완료','Start check':'점검 시작','Checking ':'점검 중 ','New check-in':'새 의견 남기기','Your response is remembered per space until reload.':'응답은 새로고침 전까지 공간별로 저장됩니다.',
+    'CO₂ trend':'CO₂ 추이',' min · ':'분 · ','Saved locally':'이 탭에 저장함','No personal details needed.':'개인정보는 필요하지 않습니다.','Remove feedback':'의견 삭제','Save feedback':'의견 저장',
+    'Check the selected room before finishing.':'완료 전에 선택한 공간을 확인하세요.','Confirm the room review or cancel.':'점검 확인란을 선택하거나 취소하세요.','Simulation complete. No device was changed.':'모의 실험 완료. 실제 설비는 변경되지 않았습니다.',
+    'Feedback removed.':'의견을 삭제했습니다.','Ready for another check-in.':'새 의견을 남겨 주세요.','Request withdrawn.':'요청을 철회했습니다.','Choose a comfort response first.':'먼저 응답을 선택하세요.','Saved in this demo only.':'이 데모에만 저장했습니다.','Check cancelled. Request still pending.':'점검 취소. 요청은 대기 중입니다.'
+  }
+  for(const o of el('comfort').options)o.value=o.value
+  const pairs=Object.entries(terms).sort((a,b)=>b[0].length-a[0].length)
+  function translate(node){
+    if(node.nodeType===3){
+      const before=node.data
+      if(!/[a-z]/i.test(before))return
+      let after=before
+      for(const [a,b] of pairs)after=after.replaceAll(a,b)
+      if(after!==before)node.data=after
+    }else for(const child of node.childNodes)translate(child)
+  }
+  for(const node of [document.querySelector('header'),document.querySelector('title'),el('desk')]){
+    translate(node)
+    new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(translate))).observe(node,{childList:true,subtree:true})
+  }
 }
