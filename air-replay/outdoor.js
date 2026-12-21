@@ -66,7 +66,15 @@ function changesSince(previous,current,required=2){
   const gained=impacts.filter(h=>h.to==='Run').length
   const lost=impacts.filter(h=>h.from==='Run').length
   const runtime=shared.length?{gained,lost,net:gained-lost,paused:impacts.length-gained-lost}:null
-  return {overlap:shared.length,changes,impacts,runtime}
+  let longestLoss=null,span=null
+  for(const {from,index,after} of impacts){
+    if(from!=='Run')continue
+    span=span && after.at-span.last===3600000
+      ? {...span,last:after.at,hours:span.hours+1}
+      : {index,last:after.at,hours:1}
+    if(!longestLoss || span.hours>longestLoss.hours)longestLoss=span
+  }
+  return {overlap:shared.length,changes,impacts,runtime,longestLoss}
 }
 function quality(r){
   if(r.conflict)return 'Conflict'
@@ -136,7 +144,7 @@ function initOutdoor(){
       $('changeCount').textContent='Baseline saved in this tab. Fetch again to compare.'
     }else{
       const required=+$('confirm').value
-      const {overlap,changes,impacts,runtime}=changesSince(baseline.rows,next,required)
+      const {overlap,changes,impacts,runtime,longestLoss}=changesSince(baseline.rows,next,required)
       if(overlap)$('impact').textContent=impacts.length+' hrs with different modes · '+required+' normal hours to restart. Both runs start in Run before the first shared hour.'
       if(runtime){
         const {gained,lost,net,paused}=runtime
@@ -144,6 +152,13 @@ function initOutdoor(){
         summary.textContent='Simulated Run · '+gained+' h gained · '+lost+' h lost · net '+
           (net>0?'+':'')+net+' h. Hold ↔ Wait only · '+paused+' h.'
         $('impact').append(summary)
+      }
+      if(longestLoss){
+        const {hours,index}=longestLoss
+        const jump=document.createElement('button')
+        jump.textContent='Inspect longest Run loss · '+hours+' h from '+local(next[index].at)
+        jump.onclick=()=>inspect(index)
+        $('impact').append(jump)
       }
       const modes=new Map(impacts.map(h=>[h.index,h]))
       const revised=new Set(changes.map(h=>h.index))

@@ -70,6 +70,11 @@ assert.deepEqual(changesSince(gap,laterGap,3).runtime,{gained:3,lost:3,net:0,pau
 assert.deepEqual(changesSince(saved,gap,2).runtime,{gained:0,lost:2,net:-2,paused:0})
 assert.equal(changesSince([],saved).runtime,null)
 assert.deepEqual(changesSince(gap,saved.slice(2)).runtime,{gained:0,lost:0,net:0,paused:0})
+const outages=indices=>saved.map((r,i)=>indices.includes(i)?{...r,pm:null}:r)
+assert.deepEqual(changesSince(saved,outages([1,8,9])).longestLoss,{index:8,last:saved[10].at,hours:3})
+assert.equal(changesSince(saved,outages([1,8])).longestLoss.index,1)
+assert.equal(changesSince(gap,saved).longestLoss,null)
+assert.equal(changesSince(saved,outages([1,3]).filter((_,i)=>i!==2)).longestLoss.hours,2)
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -218,6 +223,20 @@ async function check(){
     await reset.click()
     assert.equal(await p.inputValue('#seek'),'22')
     assert.match(await p.innerText('#auditRows'),/Accepted/)
+    await p.evaluate(()=>{
+      const timestamp=new Date(Math.floor(Date.now()/3600000)*3600000).toISOString()
+      const items=[{timestamp,updatedTimestamp:timestamp,readings:{pm25_one_hourly:{central:0}}}]
+      window.fetch=async()=>new Response(JSON.stringify({code:0,data:{items}}))
+    })
+    await p.click('#latest')
+    const loss=p.getByRole('button',{name:/Inspect longest Run loss/})
+    await loss.waitFor({timeout:3000})
+    assert.match(await loss.innerText(),/1 h from/)
+    await p.fill('#seek','5')
+    await loss.click()
+    assert.equal(await p.inputValue('#seek'),'23')
+    await p.selectOption('#confirm','3')
+    assert.equal(await loss.count(),0)
     assert.deepEqual(errors,[])
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     console.log(width,'offline and motion checks passed')
