@@ -33,6 +33,19 @@ for(const [n,switches,wait,starts] of [[1,8,0,[9,11,13,17]],[2,4,4,[14,18]],[3,4
   assert.equal(recovery(example(),n).switches,4)
 }
 assert.deepEqual(recovery([{updated:null},normal,{updated:null},normal,normal],2).states,['Hold','Wait','Hold','Wait','Run'])
+const revised={...normal,updated:normal.updated+1000,pm:0}
+const disputed={...revised,pm:9}
+for(const order of [x=>x,x=>x.reverse()]){
+  const resolve=rows=>window24(order(rows),0).at(-1)
+  assert.deepEqual(resolve([normal,revised,revised]),revised)
+  const conflict=resolve([normal,revised,disputed,revised])
+  assert.equal(quality(conflict),'Conflict')
+  assert.equal(conflict.pm,null)
+  assert.equal(compare([conflict])[0].n,0)
+  assert.deepEqual(recovery([normal,conflict,normal],2).states,['Run','Hold','Wait'])
+  const corrected={...disputed,updated:disputed.updated+1}
+  assert.deepEqual(resolve([revised,disputed,corrected]),corrected)
+}
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -113,6 +126,19 @@ async function check(){
     await p.click('#play')
     await p.waitForFunction(()=>+document.querySelector('#seek').value===1,null,{timeout:3000})
     await p.click('#play')
+    // Reproduce conflicting responses without sending a network request.
+    await p.evaluate(()=>{
+      const timestamp=new Date(Math.floor(Date.now()/3600000)*3600000).toISOString()
+      window.fetch=async url=>new Response(JSON.stringify({code:0,data:{items:[
+        {timestamp,updatedTimestamp:timestamp,readings:{pm25_one_hourly:{central:url.includes('?')?9:0}}}
+      ]}}))
+    })
+    await p.click('#latest')
+    await p.waitForSelector('[data-quality="Conflict"]',{timeout:3000})
+    assert.match(await p.innerText('#delta'),/Conflict/)
+    assert.equal(await p.innerText('#out'),'—')
+    assert.equal(await p.innerText('#inside'),'—')
+    assert.match(await p.innerText('#coverage'),/0 of 24/)
     assert.deepEqual(errors,[])
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     console.log(width,'offline and motion checks passed')

@@ -14,13 +14,24 @@ function parse(data){
     .filter(r=>Number.isFinite(r.at)&&Number.isFinite(r.pm)&&r.pm>=0)
 }
 function window24(rows,last){
-  const map=new Map(rows.map(r=>[r.at,r]))
+  // The latest and date queries overlap. Only the newest revision can win.
+  const map=new Map()
+  const rank=r=>Number.isFinite(r.updated)&&r.updated>=r.at?r.updated:-Infinity
+  for(const row of rows){
+    const prior=map.get(row.at)
+    if(!prior||rank(row)>rank(prior)){
+      map.set(row.at,row)
+    }else if(rank(row)===rank(prior)&&row.pm!==prior.pm){
+      map.set(row.at,{at:row.at,updated:rank(row)===-Infinity?null:row.updated,pm:null,conflict:true})
+    }
+  }
   return Array.from({length:24},(_,i)=>{
     const at=last-(23-i)*hour
     return map.get(at)??{at,pm:null}
   })
 }
 function quality(r){
+  if(r.conflict)return 'Conflict'
   if(!Number.isFinite(r.pm)||r.pm<0)return 'Missing'
   if(!Number.isFinite(r.updated)||r.updated<r.at)return 'Unknown'
   return r.updated-r.at>hour?'Delayed':'Normal'
@@ -165,7 +176,7 @@ function initOutdoor(){
     const markers=slice.map((r,j)=>{
       const q=quality(r)
       if(q==='Normal')return ''
-      return '<g data-quality="'+q+'"><path d="M'+x(j)+' 21V176" stroke="#896139" stroke-dasharray="2 3"/><text x="'+x(j)+'" y="15" text-anchor="middle">'+({Missing:'×',Delayed:'D',Unknown:'?'})[q]+'</text></g>'
+      return '<g data-quality="'+q+'"><path d="M'+x(j)+' 21V176" stroke="#896139" stroke-dasharray="2 3"/><text x="'+x(j)+'" y="15" text-anchor="middle">'+({Missing:'×',Delayed:'D',Unknown:'?',Conflict:'!'})[q]+'</text></g>'
     }).join('')
     const line=(values,key,color,dash)=>values.slice(0,i+1).map((v,j)=>{
       if(!Number.isFinite(v))return ''
@@ -205,12 +216,13 @@ function initOutdoor(){
     $('latest').disabled=true
     $('status').textContent='Fetching public readings… Showing '+source
     try{
-      const [latest]=await read(endpoint,controller.signal)
+      const recent=await read(endpoint,controller.signal)
+      const latest=recent.sort((a,b)=>b.at-a.at)[0]
       if(!latest||latest.at>Date.now()+60000)throw Error('Invalid timestamp')
       const dates=[...new Set([latest.at,latest.at-23*hour].map(t=>local(t).slice(0,10)))]
       const parts=await Promise.all(dates.map(date=>read(endpoint+'?date='+date,controller.signal)))
       if(request!==controller)return
-      const next=window24([...parts.flat(),latest],latest.at)
+      const next=window24([...parts.flat(),...recent],latest.at)
       display(next,'API snapshot'+(Date.now()-latest.at>2*hour?' · stale (>2 h)':''),local(Date.now())+' SGT')
     }catch{
       if(request===controller){

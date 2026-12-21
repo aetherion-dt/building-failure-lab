@@ -22,6 +22,8 @@ Run `node test.js` for closed-form and replay checks. Run `node browser-test.js`
 
 ## Outdoor observations and restart rules
 
+When API responses overlap, each observation hour counts once. The newest valid provider update takes precedence, even if an older response arrives last. Identical repeats collapse into one reading. If the newest updates disagree, **! Conflict** marks the hour and both readings are withheld. This breaks the indoor series and resets restart confirmation. A newer unambiguous revision can resolve the conflict on the next fetch.
+
 Open [outdoor.html](outdoor.html) locally with [air.js](air.js) and [outdoor.js](outdoor.js) in the same directory. The saved day works offline. **Fetch latest** requests the latest Central Singapore reading and public date queries on demand. No key or location input is needed. A failed request leaves the previous series visible.
 
 1. Select **Intermittent loss** to remove the 08:00, 10:00 and 12:00 slots and simulate a 90-minute update delay at 16:00 on 20 December 2026. These interruptions are synthetic.
