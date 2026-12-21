@@ -81,3 +81,9 @@ Expand Reading history at the replay cursor to inspect candidate PM₂.₅ value
 ### Compare successive API snapshots
 
 Select **Fetch latest** twice in the same tab. The first successful fetch establishes a baseline. The next compares outdoor values and quality labels at matching observation timestamps across the full window. Select a changed hour to pause playback and inspect the current candidates. Newly entered slots are counted separately. Timestamp-only edits that leave the value and quality unchanged are ignored. Failed requests and saved examples leave the baseline intact. Reload clears it. A revision identifies a change in the feed, not its physical cause.
+
+### Which revisions affected restart decisions?
+
+Fetch twice in the same tab. The comparison lists hours with different simulated ventilation modes first. **Follow-on** marks an unchanged observation affected by an earlier correction. **Same mode** marks a revised reading or quality flag with no mode difference that hour. Select an hour to inspect its current evidence.
+
+Both simulations begin in Run immediately before the first shared hour and use the selected restart rule. Changing the rule recalculates both snapshots without another request. The count measures differing hourly states, not switches. New and expired hours are excluded, so the full replay may have a different starting history. This comparison does not control equipment.

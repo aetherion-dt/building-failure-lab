@@ -55,6 +55,13 @@ assert.equal(rolled.changes.length,0)
 assert.equal(changesSince(saved,[{...saved[0],updated:saved[0].at+7200000}]).changes.length,1)
 assert.equal(changesSince(saved,[{...saved[0],updated:saved[0].updated+1}]).changes.length,0)
 assert.equal(changesSince(saved,[{...saved[0],pm:0}]).changes.length,1)
+const gap=saved.map((r,i)=>i===1?{...r,pm:null}:r)
+assert.deepEqual(changesSince(saved,gap,3).impacts.map(h=>[h.index,h.from,h.to]),
+  [[1,'Run','Hold'],[2,'Run','Wait'],[3,'Run','Wait']])
+assert.equal(changesSince(gap,saved,2).impacts.length,2)
+assert.equal(changesSince(gap,saved.slice(2),3).impacts.length,0)
+assert.equal(changesSince(saved,[{...saved[0],pm:0}]).impacts.length,0)
+assert.equal(changesSince([],saved).impacts.length,0)
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -172,6 +179,9 @@ async function check(){
     await p.click('#latest')
     await p.waitForSelector('#changedHours button',{timeout:3000})
     assert.match(await p.innerText('#changedHours'),/Conflict → Normal 0/)
+    assert.match(await p.innerText('#changedHours'),/Hold → Wait/)
+    await p.selectOption('#confirm','2')
+    assert.match(await p.innerText('#impact'),/^1 hrs with different modes · 2 normal/)
     await p.fill('#seek','3')
     await p.click('#changedHours button')
     assert.equal(await p.inputValue('#seek'),'23')

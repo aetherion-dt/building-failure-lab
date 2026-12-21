@@ -41,18 +41,22 @@ function window24(rows,last){
   })
 }
 // Compare collection times, not array positions in rolling windows.
-function changesSince(previous,current){
+function changesSince(previous,current,required=2){
   const old=new Map(previous.map(r=>[r.at,r]))
   const changes=[]
-  let overlap=0
+  const shared=[]
   current.forEach((r,index)=>{
     const before=old.get(r.at)
     if(!before)return
-    overlap++
+    shared.push({index,before,after:r})
     if(before.pm!==r.pm||quality(before)!==quality(r))
       changes.push({index,before,after:r})
   })
-  return {overlap,changes}
+  // Start both replays at the same hour so expired history cannot bias the comparison.
+  const from=recovery(shared.map(h=>h.before),required).states
+  const to=recovery(shared.map(h=>h.after),required).states
+  const impacts=shared.flatMap((h,i)=>from[i]===to[i]?[]:[{...h,from:from[i],to:to[i]}])
+  return {overlap:shared.length,changes,impacts}
 }
 function quality(r){
   if(r.conflict)return 'Conflict'
@@ -106,23 +110,37 @@ if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
-  let previousFetch=null
+  let previousFetch=null,baseline=null
   function showChanges(next,when){
-    const panel=$('refresh')
-    panel.hidden=false
+    baseline=previousFetch
+    previousFetch={rows:next,when}
+    $('refresh').hidden=false
+    drawChanges()
+  }
+  function drawChanges(){
+    if($('refresh').hidden||!previousFetch)return
+    const next=previousFetch.rows
+    $('impact').textContent=''
     $('changedHours').replaceChildren()
-    if(!previousFetch){
+    if(!baseline){
       $('changeCount').textContent='Baseline saved in this tab. Fetch again to compare.'
     }else{
-      const {overlap,changes}=changesSince(previousFetch.rows,next)
+      const required=+$('confirm').value
+      const {overlap,changes,impacts}=changesSince(baseline.rows,next,required)
+      if(overlap)$('impact').textContent=impacts.length+' hrs with different modes · '+required+' normal hours to restart. Both runs start in Run before the first shared hour.'
+      const modes=new Map(impacts.map(h=>[h.index,h]))
+      const revised=new Set(changes.map(h=>h.index))
       $('changeCount').textContent=overlap?
-        changes.length+' changed of '+overlap+' shared hours since '+previousFetch.when+
+        changes.length+' changed of '+overlap+' shared hours since '+baseline.when+
         ' · '+(next.length-overlap)+' new slots':
         'No shared hours with the previous snapshot.'
       const label=r=>quality(r)+(Number.isFinite(r.pm)?' '+r.pm:'')
-      for(const {index,before,after} of changes){
+      for(const {index,before,after} of [...impacts,...changes.filter(h=>!modes.has(h.index))]){
+        const mode=modes.get(index)
         const button=document.createElement('button')
-        button.textContent=local(after.at)+' · '+label(before)+' → '+label(after)
+        button.textContent=local(after.at)+' · '+
+          (revised.has(index)?label(before)+' → '+label(after):'Follow-on')+
+          (mode?' · '+mode.from+' → '+mode.to:' · Same mode')
         button.onclick=()=>{
           pause()
           $('seek').value=index
@@ -134,7 +152,6 @@ function initOutdoor(){
         $('changedHours').append(button)
       }
     }
-    previousFetch={rows:next,when}
   }
   let raw=saved
   let rows=saved,source='Saved observations',access='2026-12-21',timer,request
@@ -322,7 +339,7 @@ function initOutdoor(){
   }
   $('seek').oninput=()=>{pause();render()}
   $('end').onclick=()=>{pause();$('seek').value=rows.length-1;render()}
-  $('confirm').onchange=render
+  $('confirm').onchange=()=>{drawChanges();render()}
   $('rate').onchange=render
   $('motion').checked=motion.matches
   $('motion').onchange=pause
