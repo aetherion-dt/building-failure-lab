@@ -32,7 +32,7 @@ for(const [n,switches,wait,starts] of [[1,8,0,[9,11,13,17]],[2,4,4,[14,18]],[3,4
   assert.equal(recovery(saved,n).switches,0)
   assert.equal(recovery(example(),n).switches,4)
 }
-assert.deepEqual(recovery([{updated:null},normal,{updated:null},normal,normal],2).states,['Hold','Wait','Hold','Wait','Run'])
+assert.deepEqual(recovery([{updated:null},normal,{updated:null},normal,{...normal,at:3600000}],2).states,['Hold','Wait','Hold','Wait','Run'])
 const revised={...normal,updated:normal.updated+1000,pm:0}
 const disputed={...revised,pm:9}
 for(const order of [x=>x,x=>x.reverse()]){
@@ -74,13 +74,19 @@ const outages=indices=>saved.map((r,i)=>indices.includes(i)?{...r,pm:null}:r)
 assert.deepEqual(changesSince(saved,outages([1,8,9])).longestLoss,{index:8,last:saved[10].at,hours:3})
 assert.equal(changesSince(saved,outages([1,8])).longestLoss.index,1)
 assert.equal(changesSince(gap,saved).longestLoss,null)
-assert.equal(changesSince(saved,outages([1,3]).filter((_,i)=>i!==2)).longestLoss.hours,2)
+assert.equal(changesSince(saved,outages([1,3]).filter((_,i)=>i!==2)).longestLoss.hours,1)
 const uncertain=Object.freeze(example().map(r=>Object.freeze({...r})))
 assert.deepEqual(verification(uncertain,2).map(t=>[t.index,t.gained]),[[8,2],[16,2]])
 assert.deepEqual(verification(uncertain.slice(0,9),3),[{index:8,gained:1,before:'Hold',after:'Run'}])
 assert.deepEqual(verification(saved,3),[])
 assert.deepEqual(verification(outages([2,3,8]),2).map(t=>[t.index,t.gained]),[[8,2],[2,1],[3,1]])
-assert.deepEqual(verification([{...saved[0],conflict:true},{...saved[1],updated:null}],2).map(t=>t.gained),[1,0])
+assert.deepEqual(verification([{...saved[0],conflict:true},{...saved[1],updated:null}],2),[])
+const sparse=[{...saved[0],pm:null},saved[1],saved[3],saved[4]]
+assert.deepEqual(recovery(sparse,2).states,['Hold','Wait','Wait','Run'])
+assert.deepEqual(recovery([saved[0],saved[3]],2).states,['Run','Wait'])
+assert.equal(indoors(sparse,1)[2],indoors([saved[3]],1)[0])
+assert.deepEqual(verification(sparse.slice(0,1),2),[])
+assert.equal(verification([{...normal,pm:0},{at:3600000,pm:null}],2).length,1)
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -178,6 +184,8 @@ async function check(){
     await p.click('#latest')
     await p.waitForSelector('[data-quality="Conflict"]',{timeout:3000})
     assert.match(await p.innerText('#delta'),/Conflict/)
+    assert.equal(await p.isDisabled('#verifyHour'),true)
+    assert.match(await p.innerText('#verifyResult'),/No valid observations/)
     assert.equal(await p.innerText('#out'),'—')
     assert.equal(await p.innerText('#inside'),'—')
     assert.match(await p.innerText('#coverage'),/0 of 24/)

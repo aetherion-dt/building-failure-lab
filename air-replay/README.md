@@ -99,3 +99,9 @@ When a mode difference carries forward, **Inspect reset** jumps to the latest ea
 Under **Ventilation restart**, choose a missing, late, conflicting or untimed hour. Each trial treats just that hour as a valid confirmation and replays the selected rule through the cursor. The list ranks trials by additional simulated Run hours, earliest first on ties. The result also compares the two modes at the cursor. In the two-gap example, verifying the first gap adds two Run hours under the two-sample rule and three under the three-sample rule at the end of the replay.
 
 This is a sensitivity check. Other uncertain hours still interrupt confirmation. Effects can overlap and should not be summed. The trial supplies no concentration, changes no evidence or indoor estimate, and makes no prediction about whether verification will succeed.
+
+### Gaps in the hourly record
+
+A timestamp gap breaks the restart streak even when no explicit missing row is present. The next valid hour starts a new confirmation sequence. The indoor model restarts from its assumed initial concentration of 6 µg/m³ instead of carrying the previous estimate across the gap. No concentration is inferred for the missing interval.
+
+If no valid observation exists through the cursor, the verification ranking is unavailable. A timely, unambiguous reading of zero still counts as valid.

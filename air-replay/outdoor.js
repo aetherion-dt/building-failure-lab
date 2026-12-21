@@ -91,6 +91,7 @@ function intermittent(){
 }
 // Compare hypothetical resume decisions, independent of the concentration solver.
 function verification(rows,required){
+  if(!rows.some(r=>quality(r)==='Normal'))return []
   const base=recovery(rows,required).states
   return rows.flatMap((r,index)=>{
     if(quality(r)==='Normal')return []
@@ -104,6 +105,11 @@ function recovery(rows,required,verified=-1){
   const resumed=[]
   const states=rows.map((r,i)=>{
     const previous=active
+    // A missing timestamp breaks confirmation even without a placeholder row.
+    if(i && r.at-rows[i-1].at!==hour){
+      active=false
+      streak=0
+    }
     if(i!==verified && quality(r)!=='Normal'){
       active=false
       streak=0
@@ -120,7 +126,8 @@ function recovery(rows,required,verified=-1){
 function indoors(rows,ach){
   const advance=typeof module==='undefined'?step:require('./air').step
   let c=6
-  return rows.map(r=>{
+  return rows.map((r,i)=>{
+    if(i && r.at-rows[i-1].at!==hour)c=6
     if(quality(r)!=='Normal'){c=6;return null}
     return c=advance(c,0,ach*r.pm,ach+.6)
   })
@@ -275,7 +282,8 @@ function initOutdoor(){
     function showTrial(){
       const t=trials[select.selectedIndex]
       $('verifyResult').textContent=t?'Simulated Run +'+t.gained+' h through cursor · current state '+t.before+' → '+t.after:
-        'No uncertain hours through the cursor.'
+        slice.some(r=>quality(r)==='Normal')?'No uncertain hours through the cursor.':
+        'No valid observations through the cursor. Verification ranking unavailable.'
     }
     select.onchange=showTrial
     showTrial()
