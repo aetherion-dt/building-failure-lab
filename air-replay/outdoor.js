@@ -63,7 +63,10 @@ function changesSince(previous,current,required=2){
     else if(from[i]==='Hold' || to[i]==='Hold')trigger=h
     if(from[i]!==to[i])impacts.push({...h,from:from[i],to:to[i],trigger})
   })
-  return {overlap:shared.length,changes,impacts}
+  const gained=impacts.filter(h=>h.to==='Run').length
+  const lost=impacts.filter(h=>h.from==='Run').length
+  const runtime=shared.length?{gained,lost,net:gained-lost,paused:impacts.length-gained-lost}:null
+  return {overlap:shared.length,changes,impacts,runtime}
 }
 function quality(r){
   if(r.conflict)return 'Conflict'
@@ -133,8 +136,15 @@ function initOutdoor(){
       $('changeCount').textContent='Baseline saved in this tab. Fetch again to compare.'
     }else{
       const required=+$('confirm').value
-      const {overlap,changes,impacts}=changesSince(baseline.rows,next,required)
+      const {overlap,changes,impacts,runtime}=changesSince(baseline.rows,next,required)
       if(overlap)$('impact').textContent=impacts.length+' hrs with different modes · '+required+' normal hours to restart. Both runs start in Run before the first shared hour.'
+      if(runtime){
+        const {gained,lost,net,paused}=runtime
+        const summary=document.createElement('p')
+        summary.textContent='Simulated Run · '+gained+' h gained · '+lost+' h lost · net '+
+          (net>0?'+':'')+net+' h. Hold ↔ Wait only · '+paused+' h.'
+        $('impact').append(summary)
+      }
       const modes=new Map(impacts.map(h=>[h.index,h]))
       const revised=new Set(changes.map(h=>h.index))
       $('changeCount').textContent=overlap?
