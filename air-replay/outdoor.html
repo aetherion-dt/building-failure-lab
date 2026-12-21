@@ -86,6 +86,14 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <div id="strips"></div>
 <small>Top 1 sample · Bottom selected rule · ● Run　× Hold　· Wait</small>
 <p id="trade"></p>
+<details id="eventLog">
+<summary id="eventCount">Mode changes</summary>
+<small id="eventEmpty">No changes between consecutive hours yet.</small>
+<table id="eventTable" aria-label="Hourly simulated mode changes">
+<thead><tr><th>SGT</th><th>Immediate</th><th id="eventRule">Selected</th></tr></thead>
+<tbody id="eventRows"></tbody></table>
+<small>Arrows show changes since the previous hour. A single state stayed unchanged. Hold ↔ Wait keeps ventilation paused and adds no switch.</small>
+</details>
 <div id="review">
 <b>Normal hours held back</b>
 <small>Jump to an hour when only the immediate rule would run. SGT through the cursor.</small>

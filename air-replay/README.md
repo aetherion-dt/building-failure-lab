@@ -105,3 +105,9 @@ This is a sensitivity check. Other uncertain hours still interrupt confirmation.
 A timestamp gap breaks the restart streak even when no explicit missing row is present. The next valid hour starts a new confirmation sequence. The indoor model restarts from its assumed initial concentration of 6 µg/m³ instead of carrying the previous estimate across the gap. No concentration is inferred for the missing interval.
 
 If no valid observation exists through the cursor, the verification ranking is unavailable. A timely, unambiguous reading of zero still counts as valid.
+
+### Compare mode changes over time
+
+Open **Mode changes through cursor** under Ventilation restart. Each row compares the immediate rule with the selected confirmation rule at an hour when either mode changed. In the intermittent example at 09:00 SGT, the immediate rule moves from Hold to Run while the two-sample rule moves from Hold to Wait. Both Hold and Wait pause ventilation, so a mode change need not count as a switch.
+
+Rewind to exclude later transitions or change the confirmation rule to recompute the history. The first sample has no previous state. The comparison skips pairs separated by a timestamp gap and records only hourly endpoints, not events within an hour.

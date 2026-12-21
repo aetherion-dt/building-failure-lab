@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {verification,changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
+const {transitions,verification,changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
 const {chromium}=require('playwright')
 const url=require('node:url').pathToFileURL(require.resolve('./outdoor.html')).href
 const normal={at:0,pm:12,updated:3600000}
@@ -87,6 +87,13 @@ assert.deepEqual(recovery([saved[0],saved[3]],2).states,['Run','Wait'])
 assert.equal(indoors(sparse,1)[2],indoors([saved[3]],1)[0])
 assert.deepEqual(verification(sparse.slice(0,1),2),[])
 assert.equal(verification([{...normal,pm:0},{at:3600000,pm:null}],2).length,1)
+const traceRows=example().slice(7,11)
+assert.deepEqual(transitions(traceRows,recovery(traceRows,1).states,recovery(traceRows,2).states),[
+  {index:1,modes:['Run → Hold','Run → Hold']},
+  {index:2,modes:['Hold → Run','Hold → Wait']},
+  {index:3,modes:['Run','Wait → Run']}
+])
+assert.deepEqual(transitions(sparse,['Hold','Run','Run','Run'],['Hold','Wait','Hold','Hold']).map(e=>e.index),[1])
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -129,7 +136,18 @@ async function check(){
     await p.click('#archive')
     assert.match(await p.innerText('#coverage'),/24 of 24/)
     assert.equal(await p.locator('#results tr').count(),3)
+    await p.click('#eventCount')
+    assert.ok(await p.isVisible('#eventEmpty'))
     await p.click('#bursts')
+    assert.deepEqual(await p.locator('#eventRows tr:nth-child(2) td').allTextContents(),['09:00','Hold → Run','Hold → Wait'])
+    await p.fill('#seek','8')
+    assert.equal(await p.locator('#eventRows tr').count(),1)
+    await p.fill('#seek','23')
+    await p.selectOption('#confirm','3')
+    assert.equal(await p.innerText('#eventRule'),'3 samples')
+    assert.equal(await p.locator('#eventRows tr:last-child td').first().innerText(),'19:00')
+    await p.selectOption('#confirm','2')
+    await p.click('#eventCount')
     assert.match(await p.innerText('#trade'),/4 fewer transitions · 4 extra/)
     assert.equal(await p.locator('.strip .Wait').count(),4)
     assert.equal(await p.locator('#policy tr').count(),3)

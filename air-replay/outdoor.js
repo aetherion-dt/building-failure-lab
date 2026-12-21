@@ -100,6 +100,18 @@ function verification(rows,required){
     return [{index,gained,before:base.at(-1),after:trial.at(-1)}]
   }).sort((a,b)=>b.gained-a.gained || a.index-b.index)
 }
+// Compare adjacent observations only. The initial state is not a transition.
+function transitions(rows,immediate,selected){
+  const events=[]
+  for(let i=1;i<rows.length;i++){
+    if(rows[i].at-rows[i-1].at!==hour)continue
+    const modes= [immediate,selected].map(states=>
+      states[i]===states[i-1]?states[i]:states[i-1]+' → '+states[i])
+    if(immediate[i]!==immediate[i-1] || selected[i]!==selected[i-1])
+      events.push({index:i,modes})
+  }
+  return events
+}
 function recovery(rows,required,verified=-1){
   let active=true,streak=0,switches=0,waiting=0,longest=0
   const resumed=[]
@@ -139,7 +151,7 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
@@ -289,6 +301,18 @@ function initOutdoor(){
     showTrial()
     const policies=[1,2,3].map(n=>recovery(slice,n))
     const runs=[policies[0],policies[required-1]]
+    const events=transitions(slice,runs[0].states,runs[1].states)
+    $('eventCount').textContent='Mode changes through cursor · '+events.length+' hours'
+    $('eventRule').textContent=required+' samples'
+    $('eventRows').replaceChildren(...events.map(({index,modes})=>{
+      const row=document.createElement('tr')
+      for(const value of [local(slice[index].at).slice(11),...modes]){
+        row.insertCell().textContent=value
+      }
+      return row
+    }))
+    $('eventTable').hidden=!events.length
+    $('eventEmpty').hidden=!!events.length
     explain(slice,runs[1],required)
     $('policy').innerHTML=policies.map((r,i)=>{
       const n=i+1
