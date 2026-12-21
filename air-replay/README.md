@@ -111,3 +111,7 @@ If no valid observation exists through the cursor, the verification ranking is u
 Open **Mode changes through cursor** under Ventilation restart. Each row compares the immediate rule with the selected confirmation rule at an hour when either mode changed. In the intermittent example at 09:00 SGT, the immediate rule moves from Hold to Run while the two-sample rule moves from Hold to Wait. Both Hold and Wait pause ventilation, so a mode change need not count as a switch.
 
 Rewind to exclude later transitions or change the confirmation rule to recompute the history. The first sample has no previous state. The comparison skips pairs separated by a timestamp gap and records only hourly endpoints, not events within an hour.
+
+### Inspect a restart interrupted by another data issue
+
+**Inspect latest avoided restart** jumps to the most recent completed Hold → Wait → Hold sequence through the cursor. The immediate rule ran during the intervening normal hours while the selected rule stayed paused. In the intermittent example the latest interval runs from 11:00 until 12:00 SGT. Rewind to 11:00 and the latest completed interval is 09:00–10:00. Open waits, gaps between timestamps and waits ending in Run are excluded. This shows simulated switching behavior only, without estimating equipment wear or the benefit of waiting.

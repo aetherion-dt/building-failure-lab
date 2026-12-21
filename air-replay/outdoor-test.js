@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {transitions,verification,changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
+const {avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
 const {chromium}=require('playwright')
 const url=require('node:url').pathToFileURL(require.resolve('./outdoor.html')).href
 const normal={at:0,pm:12,updated:3600000}
@@ -94,6 +94,12 @@ assert.deepEqual(transitions(traceRows,recovery(traceRows,1).states,recovery(tra
   {index:3,modes:['Run','Wait → Run']}
 ])
 assert.deepEqual(transitions(sparse,['Hold','Run','Run','Run'],['Hold','Wait','Hold','Hold']).map(e=>e.index),[1])
+const interrupted=intermittent()
+const history=recovery(interrupted,2).states
+assert.deepEqual(avoidedStarts(interrupted,history),[{start:9,stop:10},{start:11,stop:12}])
+assert.deepEqual(avoidedStarts(interrupted,history.slice(0,10)),[])
+assert.deepEqual(avoidedStarts(sparse,['Hold','Wait','Wait','Hold']),[])
+assert.deepEqual(avoidedStarts(example(),recovery(example(),2).states),[])
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -138,7 +144,17 @@ async function check(){
     assert.equal(await p.locator('#results tr').count(),3)
     await p.click('#eventCount')
     assert.ok(await p.isVisible('#eventEmpty'))
+    assert.ok(await p.isHidden('#avoidedStart'))
     await p.click('#bursts')
+    assert.match(await p.innerText('#avoidedStart'),/11:00–12:00/)
+    await p.click('#avoidedStart')
+    assert.equal(await p.inputValue('#seek'),'12')
+    assert.match(await p.innerText('#reason'),/Immediate ran from 11:00 to 12:00. Selected stayed paused/)
+    await p.fill('#seek','11')
+    assert.match(await p.innerText('#avoidedStart'),/09:00–10:00/)
+    await p.fill('#seek','9')
+    assert.ok(await p.isHidden('#avoidedStart'))
+    await p.fill('#seek','23')
     assert.deepEqual(await p.locator('#eventRows tr:nth-child(2) td').allTextContents(),['09:00','Hold → Run','Hold → Wait'])
     await p.fill('#seek','8')
     assert.equal(await p.locator('#eventRows tr').count(),1)

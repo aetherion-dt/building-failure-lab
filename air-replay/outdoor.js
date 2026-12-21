@@ -112,6 +112,20 @@ function transitions(rows,immediate,selected){
   }
   return events
 }
+// Require both observed boundaries of the brief restart.
+function avoidedStarts(rows,states){
+  const starts=[]
+  let start=-1
+  for(let i=1;i<states.length;i++){
+    const adjacent=rows[i].at-rows[i-1].at===hour
+    if(!adjacent)start=-1
+    if(adjacent && states[i-1]==='Hold' && states[i]==='Wait')start=i
+    if(states[i]==='Wait')continue
+    if(start>=0 && states[i]==='Hold')starts.push({start,stop:i})
+    start=-1
+  }
+  return starts
+}
 function recovery(rows,required,verified=-1){
   let active=true,streak=0,switches=0,waiting=0,longest=0
   const resumed=[]
@@ -151,7 +165,7 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
@@ -314,6 +328,20 @@ function initOutdoor(){
     $('eventTable').hidden=!events.length
     $('eventEmpty').hidden=!!events.length
     explain(slice,runs[1],required)
+    const avoided=avoidedStarts(slice,runs[1].states)
+    const latest=avoided.at(-1)
+    const inspect=$('avoidedStart')
+    inspect.hidden=!latest
+    if(latest){
+      const {start,stop}=latest
+      const time=i=>local(slice[i].at).slice(11)
+      inspect.textContent='Inspect latest avoided restart · '+time(start)+'–'+time(stop)+' SGT · '+(stop-start)+' h'
+      inspect.onclick=()=>jump(stop)
+      if(stop===slice.length-1){
+        decision+=' Immediate ran from '+time(start)+' to '+time(stop)+'. Selected stayed paused.'
+        $('reason').textContent=decision
+      }
+    }else inspect.onclick=null
     $('policy').innerHTML=policies.map((r,i)=>{
       const n=i+1
       const state=r.states.at(-1)
