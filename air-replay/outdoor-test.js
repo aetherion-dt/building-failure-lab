@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
+const {evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
 const {chromium}=require('playwright')
 const url=require('node:url').pathToFileURL(require.resolve('./outdoor.html')).href
 const normal={at:0,pm:12,updated:3600000}
@@ -41,6 +41,9 @@ for(const order of [x=>x,x=>x.reverse()]){
   const conflict=resolve([normal,revised,disputed,revised])
   assert.equal(quality(conflict),'Conflict')
   assert.equal(conflict.pm,null)
+  const trace=evidence(conflict,order([normal,revised,disputed]))
+  assert.deepEqual(trace.map(r=>r.verdict),['Conflict','Conflict','Superseded'])
+  assert.deepEqual(trace.map(r=>r.pm),[0,9,12])
   assert.equal(compare([conflict])[0].n,0)
   assert.deepEqual(recovery([normal,conflict,normal],2).states,['Run','Hold','Wait'])
   const corrected={...disputed,updated:disputed.updated+1}
@@ -139,6 +142,15 @@ async function check(){
     assert.equal(await p.innerText('#out'),'—')
     assert.equal(await p.innerText('#inside'),'—')
     assert.match(await p.innerText('#coverage'),/0 of 24/)
+    await p.click('#auditTitle')
+    assert.match(await p.innerText('#auditRows'),/Latest.*0.*Conflict/)
+    assert.match(await p.innerText('#auditRows'),/Daily.*9.*Conflict/)
+    await p.fill('#seek','22')
+    assert.equal(await p.locator('#auditRows tr').count(),0)
+    assert.match(await p.innerText('#auditWhy'),/No usable value/)
+    await p.click('#archive')
+    assert.equal(await p.locator('#auditRows tr').count(),1)
+    assert.match(await p.innerText('#auditRows'),/Saved.*Accepted/)
     assert.deepEqual(errors,[])
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     console.log(width,'offline and motion checks passed')

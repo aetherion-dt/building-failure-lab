@@ -13,10 +13,20 @@ function parse(data){
   return data.data.items.map(r=>({at:Date.parse(r.timestamp),updated:Date.parse(r.updatedTimestamp),pm:r.readings?.pm25_one_hourly?.central}))
     .filter(r=>Number.isFinite(r.at)&&Number.isFinite(r.pm)&&r.pm>=0)
 }
+const revisionRank=r=>Number.isFinite(r.updated)&&r.updated>=r.at?r.updated:-Infinity
+function evidence(sample,raw){
+  const candidates=raw.filter(r=>r.at===sample.at&&Number.isFinite(r.pm))
+  const state=quality(sample)
+  return candidates.sort((a,b)=>revisionRank(b)-revisionRank(a)||a.pm-b.pm).map(r=>{
+    const verdict=revisionRank(r)<revisionRank(sample)?'Superseded':
+      state==='Conflict'?'Conflict':state==='Normal'?'Accepted':state
+    return {source:r.origin||'Saved',pm:r.pm,updated:r.updated,verdict}
+  })
+}
 function window24(rows,last){
   // The latest and date queries overlap. Only the newest revision can win.
   const map=new Map()
-  const rank=r=>Number.isFinite(r.updated)&&r.updated>=r.at?r.updated:-Infinity
+  const rank=revisionRank
   for(const row of rows){
     const prior=map.get(row.at)
     if(!prior||rank(row)>rank(prior)){
@@ -38,7 +48,7 @@ function quality(r){
 }
 function example(){
   return window24(saved.filter((_,i)=>i!==8).map((r,i)=>
-    r.at===saved[16].at?{...r,updated:r.at+90*60000}:r),saved.at(-1).at)
+    r.at===saved[16].at?{...r,origin:'Simulated',updated:r.at+90*60000}:r),saved.at(-1).at)
 }
 function intermittent(){
   return example().map((r,i)=>i===10||i===12?{at:r.at,pm:null}:r)
@@ -77,11 +87,12 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  let raw=saved
   let rows=saved,source='Saved observations',access='2026-12-21',timer,request
   function pause(){
     clearInterval(timer)
@@ -157,6 +168,21 @@ function initOutdoor(){
     const i=+$('seek').value
     const model=indoors(rows,+$('rate').value)
     const sample=rows[i],state=quality(sample)
+    const entries=evidence(sample,raw)
+    $('auditTitle').textContent='Reading history · '+entries.length+(entries.length===1?' candidate · ':' candidates · ')+state
+    $('auditRows').replaceChildren()
+    for(const item of entries){
+      const row=$('auditRows').insertRow()
+      const stamp=Number.isFinite(item.updated)?new Date(item.updated+8*hour).toISOString().slice(5,23).replace('T',' '):'Unknown'
+      for(const value of [item.source,stamp,item.pm,item.verdict])row.insertCell().textContent=value
+    }
+    $('auditWhy').textContent=({
+      Missing:'No usable value for this hour. No zero substituted.',
+      Conflict:'Newest updates disagree. All values withheld until the conflict clears.',
+      Unknown:'Update time is absent or earlier than collection. Excluded.',
+      Delayed:'Update lag exceeds 60 minutes. Excluded.',
+      Normal:'Newest valid update within 60 minutes. Identical repeats count once.'
+    })[state]
     const known=state==='Normal'
     const fmt=v=>Number.isFinite(v)?v.toFixed(1):'—'
     $('out').textContent=fmt(sample.pm)
@@ -189,7 +215,8 @@ function initOutdoor(){
       rows.map((r,j)=>j===rows.length-1||((rows.length-1-j)%Math.ceil(50*(rows.length-1)/(width-54))===0)?'<text x="'+x(j)+'" y="196" text-anchor="middle">'+local(r.at).slice(11)+'</text>':'').join('')+
       markers+'<path d="M'+x(i)+' 16V176" stroke="#7d929e"/>'+line(rows.map(r=>r.pm),'Outdoor','#115985','none')+line(model,'Indoor','#994505','6 4')+'</g>'
   }
-  function display(next,label,when){
+  function display(next,label,when,candidates=next){
+    raw=candidates
     pause()
     rows=next
     source=label
@@ -206,7 +233,7 @@ function initOutdoor(){
   async function read(url,signal){
     const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal})
     if(!res.ok)throw Error('HTTP '+res.status)
-    return parse(await res.json())
+    return parse(await res.json()).map(r=>({...r,origin:url===endpoint?'Latest':'Daily'}))
   }
   $('latest').onclick=async()=>{
     pause()
@@ -222,8 +249,9 @@ function initOutdoor(){
       const dates=[...new Set([latest.at,latest.at-23*hour].map(t=>local(t).slice(0,10)))]
       const parts=await Promise.all(dates.map(date=>read(endpoint+'?date='+date,controller.signal)))
       if(request!==controller)return
-      const next=window24([...parts.flat(),...recent],latest.at)
-      display(next,'API snapshot'+(Date.now()-latest.at>2*hour?' · stale (>2 h)':''),local(Date.now())+' SGT')
+      const candidates=[...parts.flat(),...recent]
+      const next=window24(candidates,latest.at)
+      display(next,'API snapshot'+(Date.now()-latest.at>2*hour?' · stale (>2 h)':''),local(Date.now())+' SGT',candidates)
     }catch{
       if(request===controller){
         $('status').className='error'

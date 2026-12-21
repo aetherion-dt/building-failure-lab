@@ -39,6 +39,11 @@ tr.selected{background:#e5f1f8;font-weight:650}
 #review small{display:block}#review button{min-height:46px}
 #review .row button{flex:1}
 .strip span:last-child{outline:2px solid #194968}
+#audit summary{cursor:pointer;min-height:44px;padding:10px 0;color:#15567e;font-weight:600}
+#audit table{table-layout:fixed}
+#audit th,#audit td{font-size:13px;padding:5px 2px;overflow-wrap:anywhere;text-align:left}
+#audit th:nth-child(2){width:33%}
+#audit th:nth-child(3){width:16%}
 </style>
 <main>
 <header>AETHERION <a href="index.html">Indoor replay</a></header>
@@ -55,6 +60,10 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <div class="row"><label>Air exchange <select id="rate"><option value="0.3">0.3 / h</option><option value="1" selected>1 / h</option><option value="3">3 / h</option></select></label>
 <label><input type="checkbox" id="motion"> Reduce motion</label></div>
 <p id="delta" role="status"></p>
+<details id="audit"><summary id="auditTitle"></summary>
+<p id="auditWhy"></p>
+<table><caption>Current observation · updates in SGT</caption><thead><tr><th>Query</th><th>Updated</th><th>µg/m³</th><th>Decision</th></tr></thead><tbody id="auditRows"></tbody></table>
+<small>Latest and Daily are overlapping queries to one provider. This snapshot shows only candidates for the selected hour.</small></details>
 <small>× Missing · D Update over 60 min · ? Unknown timing · ! Conflicting values</small>
 <div id="resume">
 <div class="row"><b>Ventilation restart · simulation</b><label>Confirm <select id="confirm"><option value="2">2 normal hours</option><option value="3">3 normal hours</option></select></label></div>

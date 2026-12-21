@@ -73,3 +73,7 @@ The comparison footer shows the difference between the two 60-minute CO₂ peaks
 ## Cooking particle experiment
 
 Select School kitchen and ventilation on. In the hood experiment, compare minute 10 startup with a 5-minute delay. Peak PM₂.₅ rises from 187.4 to 305.7 µg/m³ and the 60-minute trapezoidal integral from 5193.7 to 8171.0 µg·min/m³. Both runs use identical inputs except startup time. At 25 minutes of delay the release has ended. Capture starts instantly at the chosen time. The synthetic particle source omits other cooking emissions and spatial variation. This room-level proxy cannot estimate personal dose. The trial is separate from the main hood toggle and CSV.
+
+### Reading history
+
+Expand Reading history at the replay cursor to inspect candidate PM₂.₅ values, query origin, provider update times in Singapore time and the decision for each candidate. Latest and Daily are queries to the same provider. An older update is superseded. Equal newest timestamps with different readings produce a conflict, including when one reading is zero. The panel covers only parsed candidates in the active snapshot. It cannot diagnose a physical sensor or retrieve discarded snapshots.
