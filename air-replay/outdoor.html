@@ -123,6 +123,12 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <thead><tr><th>SGT</th><th>Before</th><th>Run</th><th>Paused</th><th>Effect</th></tr></thead>
 <tbody id="pairedRows"></tbody></table>
 <small>Indoor PM₂.₅ (µg/m³). Both paths start at Before with identical outdoor data and indoor emissions. Run (2 ACH) and Paused (0.3 ACH) show one hour later. Effect = Run minus Paused. Negative means lower with restart. Times can differ by room.</small>
+<label>Simulated PM₂.₅ target (µg/m³)
+<select id="pmTarget"><option>8</option><option selected>10</option><option>15</option></select></label>
+<table aria-label="Time to first modeled target after latest restart">
+<thead><tr><th>Room</th><th>Start SGT</th><th>First endpoint ≤ target</th></tr></thead>
+<tbody id="targetRows"></tbody></table>
+<small>Latest simulated restart, even if a later hold is open. Checks stop at the cursor, a data gap or interruption. First attainment does not imply sustained recovery. Illustrative targets only.</small>
 </details>
 <small>From replay start, Office and Meeting lose their fan at +4 h until +6 h. Meeting also loses its branch at +5 h until +9 h in the combined case. Studio has independent equipment. All share the outdoor record and confirmation rule. Other panels exclude these faults.</small>
 </details>

@@ -156,6 +156,17 @@ function incidentLog(rows,states){
   })
   return log
 }
+function targetTime(rows,states,levels,start,target){
+  if(start==null)return 'No restart'
+  for(let i=start;i<rows.length;i++){
+    if(!Number.isFinite(levels[i-1]) || !Number.isFinite(levels[i]) ||
+       rows[i].at-rows[i-1].at!==hour)return 'Data gap'
+    if(i===start && levels[i-1]<=target)return 'Already met · 0 h'
+    if(states[i]!=='Run')return 'Interrupted'
+    if(levels[i]<=target)return 'Met · '+(i-start+1)+' h'
+  }
+  return 'Not reached · '+(rows.length-start)+' h checked'
+}
 function particleDeviation(rows,states,pair=null){
   const advance=typeof module==='undefined'?step:require('./air').step
   let actual=6,reference=6,delta=null,current=0,total=0
@@ -174,6 +185,7 @@ function particleDeviation(rows,states,pair=null){
       pair.result={before:actual,after,paused,effect:after-paused}
     }
     actual=evolve(actual,states[i]==='Run'?2:.3)
+    if(pair)pair.levels[i]=actual
     reference=evolve(reference,2)
     delta=actual-reference
     current=delta>=3?current+1:0
@@ -184,7 +196,7 @@ function particleDeviation(rows,states,pair=null){
 function inspectionOrder(rooms){
   return rooms.filter(r=>r.current>0).sort((a,b)=>b.current-a.current || b.delta-a.delta)
 }
-function roomReplay(rows,required,scenario){
+function roomReplay(rows,required,scenario,target=10){
   return ['Office','Meeting','Studio'].map((name,room)=>{
     const blocks=rows.map(r=>{
       const offset=(r.at-rows[0].at)/hour
@@ -194,11 +206,14 @@ function roomReplay(rows,required,scenario){
       return faults.join(' + ')
     })
     const {states}=recovery(rows,required,-1,blocks)
-    const last=incidentLog(rows,states).at(-1)
+    const history=incidentLog(rows,states)
+    const last=history.at(-1)
+    const start=history.findLast(h=>h.restart!==null)?.restart
     const flag=quality(rows.at(-1))
-    const pair={index:last?.restart,result:null}
+    const pair={index:last?.restart,result:null,levels:[]}
     const particles=particleDeviation(rows,states,pair)
-    return {name,...particles,comparison:pair.result,state:states.at(-1),cause:[blocks.at(-1),flag==='Normal'?'':flag].filter(Boolean).join(' + '),
+    const attainment=targetTime(rows,states,pair.levels,start,target)
+    return {name,...particles,attainment,start,comparison:pair.result,state:states.at(-1),cause:[blocks.at(-1),flag==='Normal'?'':flag].filter(Boolean).join(' + '),
       paused:states.filter(s=>s!=='Run').length,restart:last?.restart??null,status:last?.status??'No hold'}
   })
 }
@@ -241,7 +256,7 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={particleDeviation,inspectionOrder,roomReplay,incidentLog,burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={targetTime,particleDeviation,inspectionOrder,roomReplay,incidentLog,burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
@@ -413,7 +428,14 @@ function initOutdoor(){
     $('eventTable').hidden=!events.length
     $('eventEmpty').hidden=!!events.length
     explain(slice,runs[1],required)
-    const rooms=roomReplay(slice,required,$('roomScenario').value)
+    const rooms=roomReplay(slice,required,$('roomScenario').value,+$('pmTarget').value)
+    $('targetRows').replaceChildren(...rooms.map(r=>{
+      const row=document.createElement('tr')
+      row.insertCell().textContent=r.name
+      row.insertCell().textContent=r.start==null?'—':local(slice[r.start].at).slice(11)
+      row.insertCell().textContent=r.attainment
+      return row
+    }))
     $('roomCount').textContent=rooms.filter(r=>r.state!=='Run').length+' of 3 paused · '+local(slice.at(-1).at)+' SGT'
     $('roomRows').replaceChildren(...rooms.map(r=>{
       const row=document.createElement('tr')
@@ -595,6 +617,7 @@ function initOutdoor(){
   }
   $('seek').oninput=()=>{pause();render()}
   $('end').onclick=()=>{pause();$('seek').value=rows.length-1;render()}
+  $('pmTarget').onchange=()=>{pause();render()}
   $('roomScenario').onchange=()=>{pause();render()}
   $('confirm').onchange=()=>{drawChanges();render()}
   $('rate').onchange=render

@@ -145,3 +145,9 @@ Each room and its continuously ventilated reference start at 6 µg/m³. Both use
 Under **Compare three rooms**, open **Restart effect**. The latest incident in each room supplies its own restart hour. Two simulations start from the same preceding indoor PM₂.₅ estimate and share that hour’s outdoor reading, indoor source and removal rate. Only ventilation changes. Compare the end of the restart hour at 2 ACH with continued pause at 0.3 ACH. Effect is Run minus Paused, calculated before rounding. A positive value means restarting increased modeled PM₂.₅.
 
 With the saved record, combined faults and two confirmations, Office starts at 14.86 µg/m³ before the 07:00 SGT slot. Run ends at 8.94 versus 14.94 if paused, a matched effect of −6.01 µg/m³. Meeting restarts at 10:00 with an effect of −5.51 µg/m³. These are separate within-room comparisons. No estimate appears before restart or without adjacent valid observations. The model does not establish real equipment performance or a causal effect in an occupied building.
+
+### Time to a modeled PM₂.₅ target
+
+In **Restart effect**, select 8, 10 or 15 µg/m³. The target table follows the latest simulated restart in each room through the cursor, even if a new hold has begun. A baseline at or below the target counts as zero hours. Otherwise the first hourly endpoint at or below it counts, starting at one hour for the restart slot. **Not reached** gives the checked duration so far. Missing evidence, interrupted ventilation and no restart are distinct outcomes. No future values or interpolation are used.
+
+With saved observations, combined faults, two confirmations and an 8 µg/m³ target, Office reaches the target in two hours. At 10:00 SGT Meeting has checked one hour without reaching it. Advance to 12:00 to see attainment after three hours. These example targets do not define safety or demonstrate sustained recovery.
