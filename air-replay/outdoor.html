@@ -117,6 +117,13 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <small>Simulated excess over continuous ventilation (µg/m³). Review hours at +3 or more, longest current streak first. Missing or unreliable hours break streaks. This scenario marker is not a safety limit.</small>
 <p id="roomCount" role="status"></p>
 <table aria-label="Synthetic room recovery"><thead><tr><th>Room</th><th>Block / mode</th><th>Paused h</th><th>Latest incident</th></tr></thead><tbody id="roomRows"></tbody></table>
+<details id="pairedPanel">
+<summary>Restart effect · matched one-hour comparison</summary>
+<table aria-label="Simulated indoor PM2.5 at latest restart">
+<thead><tr><th>SGT</th><th>Before</th><th>Run</th><th>Paused</th><th>Effect</th></tr></thead>
+<tbody id="pairedRows"></tbody></table>
+<small>Indoor PM₂.₅ (µg/m³). Both paths start at Before with identical outdoor data and indoor emissions. Run (2 ACH) and Paused (0.3 ACH) show one hour later. Effect = Run minus Paused. Negative means lower with restart. Times can differ by room.</small>
+</details>
 <small>From replay start, Office and Meeting lose their fan at +4 h until +6 h. Meeting also loses its branch at +5 h until +9 h in the combined case. Studio has independent equipment. All share the outdoor record and confirmation rule. Other panels exclude these faults.</small>
 </details>
 <details id="incidentLog">

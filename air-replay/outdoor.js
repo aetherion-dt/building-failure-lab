@@ -156,7 +156,7 @@ function incidentLog(rows,states){
   })
   return log
 }
-function particleDeviation(rows,states){
+function particleDeviation(rows,states,pair=null){
   const advance=typeof module==='undefined'?step:require('./air').step
   let actual=6,reference=6,delta=null,current=0,total=0
   rows.forEach((r,i)=>{
@@ -168,6 +168,11 @@ function particleDeviation(rows,states){
       if(!valid)return
     }
     const evolve=(c,ach)=>advance(c,0,12+ach*r.pm,ach+.6)
+    if(pair && i===pair.index && i>0 && quality(rows[i-1])==='Normal' && r.at-rows[i-1].at===hour){
+      const after=evolve(actual,2)
+      const paused=evolve(actual,.3)
+      pair.result={before:actual,after,paused,effect:after-paused}
+    }
     actual=evolve(actual,states[i]==='Run'?2:.3)
     reference=evolve(reference,2)
     delta=actual-reference
@@ -191,7 +196,9 @@ function roomReplay(rows,required,scenario){
     const {states}=recovery(rows,required,-1,blocks)
     const last=incidentLog(rows,states).at(-1)
     const flag=quality(rows.at(-1))
-    return {name,...particleDeviation(rows,states),state:states.at(-1),cause:[blocks.at(-1),flag==='Normal'?'':flag].filter(Boolean).join(' + '),
+    const pair={index:last?.restart,result:null}
+    const particles=particleDeviation(rows,states,pair)
+    return {name,...particles,comparison:pair.result,state:states.at(-1),cause:[blocks.at(-1),flag==='Normal'?'':flag].filter(Boolean).join(' + '),
       paused:states.filter(s=>s!=='Run').length,restart:last?.restart??null,status:last?.status??'No hold'}
   })
 }
@@ -412,6 +419,20 @@ function initOutdoor(){
       const row=document.createElement('tr')
       const restart=r.restart===null?'':local(slice[r.restart].at).slice(11)+' '
       for(const value of [r.name,r.cause||r.state,r.paused,restart+r.status])row.insertCell().textContent=value
+      return row
+    }))
+    $('pairedRows').replaceChildren(...rooms.map(r=>{
+      const row=document.createElement('tr')
+      const c=r.comparison
+      row.insertCell().textContent=r.name
+      if(!c){
+        const cell=row.insertCell()
+        cell.colSpan=4
+        cell.textContent=r.restart===null?'No restart in latest incident':'Missing adjacent data'
+      }else{
+        row.cells[0].append(document.createElement('br'),local(slice[r.restart].at).slice(11))
+        for(const v of [c.before,c.after,c.paused,c.effect])row.insertCell().textContent=v.toFixed(2)
+      }
       return row
     }))
     const queue=inspectionOrder(rooms)
