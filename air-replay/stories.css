@@ -49,3 +49,11 @@ body:has(#story) h1+p{margin:3px 0 8px;font-size:14px}
 #story #stControls input{margin:3px 0}
 @media(min-width:801px){#story button,#story select{font-size:13px;min-height:34px;padding:5px 10px}#story .st-main{grid-template-columns:1.28fr 1fr}}
 @media(max-width:800px){#story .st-nav #stHint{flex-basis:76%}#story .st-main{padding:9px}#story button{min-height:42px}}
+
+#story .bimTools{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+#story .bimTools :is(button,select){font-size:12px;padding:5px 7px;flex:auto;min-height:36px}
+#story #bRead{font-weight:650;color:#125a5a;font-size:14px}
+#story #bimPanel small,#story #spaceInfo{font-size:12px;line-height:1.45;display:block}
+#story #bimPanel small{margin-top:4px}#story #spaceInfo:empty{display:none}
+#story .st-line:has(#bimView) button{font-size:13px;padding:5px 8px}
+@media(max-width:600px){#story #bimPanel :is(button,select){min-height:41px}}

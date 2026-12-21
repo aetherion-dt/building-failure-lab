@@ -28,23 +28,32 @@
  tabs.innerHTML='<button id="flatView" aria-pressed="true">2D 분석</button><button id="spaceView" aria-pressed="false">3D 공간</button><button hidden id="turnView">회전 ↻</button><small id="spaceInfo"></small>'
  canvas.before(tabs)
  const flatClick=canvas.onclick
- function switchView(on){
+ const bim=window.taltechView?.(canvas,tabs,()=>repaint())
+ let showingBim=false
+ const btn=document.createElement('button')
+ btn.id='bimView';btn.textContent='BIM 3D';btn.hidden=!bim;tabs.prepend(btn)
+ btn.onclick=()=>switchView(true,true)
+ get('spaceView').textContent='모의 3D'
+ function switchView(on,useBim=false){
+  showingBim=useBim
+  btn.setAttribute('aria-pressed',useBim)
+  if(bim)bim.panel.hidden=!useBim
   spatial=on
   canvas.onclick=on?null:flatClick
   canvas.style.touchAction=on?'pan-y':'auto'
   canvas.style.cursor=on?'grab':'pointer'
-  get('flatView').setAttribute('aria-pressed',!on);get('spaceView').setAttribute('aria-pressed',on)
+  get('flatView').setAttribute('aria-pressed',!on);get('spaceView').setAttribute('aria-pressed',on&&!useBim)
   get('turnView').hidden=!on
-  get('spaceInfo').textContent=on?'가상 공간 · 좌우로 회전':''
+  get('spaceInfo').textContent=useBim?'드래그 회전 · 방 선택':on?'가상 공간 · 좌우로 회전':''
   canvas.setAttribute('aria-label',spec[0]+(on?' 3D 모의 공간':' 2D 분석'))
   repaint()
  }
  get('flatView').onclick=()=>switchView(false)
  get('spaceView').onclick=()=>switchView(true)
- get('turnView').onclick=()=>{yaw+=Math.PI/4;repaint()}
- canvas.onpointerdown=e=>{if(spatial){grab=[e.clientX,yaw];canvas.setPointerCapture(e.pointerId)}}
- canvas.onpointermove=e=>{if(spatial&&grab){yaw=grab[1]+(e.clientX-grab[0])*.012;repaint()}}
- canvas.onpointerup=canvas.onpointercancel=()=>{grab=null}
+ get('turnView').onclick=()=>{if(showingBim)return bim.turn();yaw+=Math.PI/4;repaint()}
+ canvas.onpointerdown=e=>{if(showingBim){canvas.setPointerCapture(e.pointerId);return bim.down(e)}if(spatial){grab=[e.clientX,yaw];canvas.setPointerCapture(e.pointerId)}}
+ canvas.onpointermove=e=>{if(showingBim)return bim.move(e);if(spatial&&grab){yaw=grab[1]+(e.clientX-grab[0])*.012;repaint()}}
+ canvas.onpointerup=canvas.onpointercancel=e=>{if(showingBim)bim.up(e);grab=null}
  function renderSpace(state,f){
   const cos=Math.cos(yaw),sin=Math.sin(yaw),scale=air?35:29,tilt=air?.48:.18
   const sceneFaces=[]
@@ -154,13 +163,14 @@
   },3300)
  }
  function manual(e){
-  if(e.target.closest('#flatView,#spaceView,#turnView,#stAuto,#stBack,#stNext,#stData'))return
+  if(e.target.closest('#bimPanel,#bimView,#flatView,#spaceView,#turnView,#stAuto,#stBack,#stNext,#stData'))return
   halt()
   if(step!==-1){step=-1;set('stStep','직접 체험');set('stHint','조건이 바뀌었습니다. 현재 결과를 확인하거나 안내를 다시 시작하세요.');get('stBack').disabled=true;set('stNext','다시 시작')}
  }
  for(const ev of ['input','click','change'])document.addEventListener(ev,manual,true)
  window.refreshStory=update
  update()
+ if(bim)switchView(true,true)
  const airLink='https://www.airgradient.com/documentation/kb/global-indoor-air-quality-dataset/'
  const dataPanel=get('stData')
  const link=get('stSensor')
@@ -250,6 +260,7 @@ function create(){
   set('stWhy',(initial?'관측 중앙값으로 시작한 모의 예측 · '+new Date(initial.stamp*1000).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' KST 기준. ':'')+(place.value==='School kitchen'?'조리실':place.value==='Office'?'사무실':'공장')+' · '+(source?'입자 발생 중':t<10?'발생 전':'발생 종료')+' · '+(active?'후드 가동':hood.checked?'후드 대기':'후드 꺼짐')+' · '+(vent.checked?'환기 켜짐':'기본 환기만')+'. 60분 피크는 즉시 가동 시 '+peak(p).toFixed(1)+', 선택 조건에서 '+peak(q).toFixed(1)+' µg/m³입니다. 아래 기본 그래프는 원래 초기값과 즉시 가동 조건을 따릅니다.')
  }
  function paint(f){
+  if(showingBim)return bim.render(c,{active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
   if(spatial)return renderSpace({active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
   const n=q[t].pm
   text('PM₂.₅',18,29,18);text('발생 10–35분  ·  입자 표현은 개념도',503,28,16,gray,500,'right')
