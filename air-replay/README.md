@@ -77,3 +77,7 @@ Select School kitchen and ventilation on. In the hood experiment, compare minute
 ### Reading history
 
 Expand Reading history at the replay cursor to inspect candidate PM₂.₅ values, query origin, provider update times in Singapore time and the decision for each candidate. Latest and Daily are queries to the same provider. An older update is superseded. Equal newest timestamps with different readings produce a conflict, including when one reading is zero. The panel covers only parsed candidates in the active snapshot. It cannot diagnose a physical sensor or retrieve discarded snapshots.
+
+### Compare successive API snapshots
+
+Select **Fetch latest** twice in the same tab. The first successful fetch establishes a baseline. The next compares outdoor values and quality labels at matching observation timestamps across the full window. Select a changed hour to pause playback and inspect the current candidates. Newly entered slots are counted separately. Timestamp-only edits that leave the value and quality unchanged are ignored. Failed requests and saved examples leave the baseline intact. Reload clears it. A revision identifies a change in the feed, not its physical cause.

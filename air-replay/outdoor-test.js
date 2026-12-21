@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
+const {changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
 const {chromium}=require('playwright')
 const url=require('node:url').pathToFileURL(require.resolve('./outdoor.html')).href
 const normal={at:0,pm:12,updated:3600000}
@@ -49,6 +49,12 @@ for(const order of [x=>x,x=>x.reverse()]){
   const corrected={...disputed,updated:disputed.updated+1}
   assert.deepEqual(resolve([revised,disputed,corrected]),corrected)
 }
+const rolled=changesSince(saved.slice(0,23),saved.slice(1))
+assert.equal(rolled.overlap,22)
+assert.equal(rolled.changes.length,0)
+assert.equal(changesSince(saved,[{...saved[0],updated:saved[0].at+7200000}]).changes.length,1)
+assert.equal(changesSince(saved,[{...saved[0],updated:saved[0].updated+1}]).changes.length,0)
+assert.equal(changesSince(saved,[{...saved[0],pm:0}]).changes.length,1)
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -151,6 +157,28 @@ async function check(){
     await p.click('#archive')
     assert.equal(await p.locator('#auditRows tr').count(),1)
     assert.match(await p.innerText('#auditRows'),/Saved.*Accepted/)
+    assert.ok(await p.isHidden('#refresh'))
+    await p.evaluate(()=>{
+      window.fetch=async()=>{throw Error('offline')}
+    })
+    await p.click('#latest')
+    await p.waitForSelector('#status.error')
+    await p.evaluate(()=>{
+      const timestamp=new Date(Math.floor(Date.now()/3600000)*3600000).toISOString()
+      window.fetch=async()=>new Response(JSON.stringify({code:0,data:{items:[
+        {timestamp,updatedTimestamp:timestamp,readings:{pm25_one_hourly:{central:0}}}
+      ]}}))
+    })
+    await p.click('#latest')
+    await p.waitForSelector('#changedHours button',{timeout:3000})
+    assert.match(await p.innerText('#changedHours'),/Conflict → Normal 0/)
+    await p.fill('#seek','3')
+    await p.click('#changedHours button')
+    assert.equal(await p.inputValue('#seek'),'23')
+    assert.match(await p.innerText('#auditRows'),/Accepted/)
+    await p.click('#latest')
+    await p.waitForFunction(()=>document.querySelector('#changeCount').textContent.startsWith('0 changed'),null,{timeout:3000})
+    assert.equal(await p.locator('#changedHours button').count(),0)
     assert.deepEqual(errors,[])
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     console.log(width,'offline and motion checks passed')

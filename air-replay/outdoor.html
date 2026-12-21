@@ -44,6 +44,10 @@ tr.selected{background:#e5f1f8;font-weight:650}
 #audit th,#audit td{font-size:13px;padding:5px 2px;overflow-wrap:anywhere;text-align:left}
 #audit th:nth-child(2){width:33%}
 #audit th:nth-child(3){width:16%}
+#refresh{border-left:3px solid #155d88;padding:6px 12px;background:white}
+#changedHours button{width:100%;text-align:left;margin-top:5px}
+#changedHours{max-height:190px;overflow:auto;padding:4px}
+#changedHours:empty{display:none}
 </style>
 <main>
 <header>AETHERION <a href="index.html">Indoor replay</a></header>
@@ -51,6 +55,12 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <p>Central Singapore · Hourly outdoor PM₂.₅ readings and a simulated room. No indoor sensor.</p>
 <nav><button id="latest">Fetch latest</button><button id="archive">Saved day</button><button id="example">Simulate gaps</button><button id="bursts">Intermittent loss</button></nav>
 <div role="status" id="status"></div><p id="stamp"></p>
+<div id="refresh" hidden>
+<b>Changes since last fetch</b>
+<div id="changeCount" role="status"></div>
+<small>Full API window · PM₂.₅ in µg/m³ · SGT. Select a changed hour to inspect its current readings.</small>
+<div id="changedHours"></div>
+</div>
 <section>
 <div id="readouts"><div class="out">━ Outdoor reading<strong id="out"></strong></div><div class="inside">┄ Indoor model<strong id="inside"></strong></div></div>
 <small>PM₂.₅ · µg/m³</small>

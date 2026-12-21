@@ -40,6 +40,20 @@ function window24(rows,last){
     return map.get(at)??{at,pm:null}
   })
 }
+// Compare collection times, not array positions in rolling windows.
+function changesSince(previous,current){
+  const old=new Map(previous.map(r=>[r.at,r]))
+  const changes=[]
+  let overlap=0
+  current.forEach((r,index)=>{
+    const before=old.get(r.at)
+    if(!before)return
+    overlap++
+    if(before.pm!==r.pm||quality(before)!==quality(r))
+      changes.push({index,before,after:r})
+  })
+  return {overlap,changes}
+}
 function quality(r){
   if(r.conflict)return 'Conflict'
   if(!Number.isFinite(r.pm)||r.pm<0)return 'Missing'
@@ -87,11 +101,41 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  let previousFetch=null
+  function showChanges(next,when){
+    const panel=$('refresh')
+    panel.hidden=false
+    $('changedHours').replaceChildren()
+    if(!previousFetch){
+      $('changeCount').textContent='Baseline saved in this tab. Fetch again to compare.'
+    }else{
+      const {overlap,changes}=changesSince(previousFetch.rows,next)
+      $('changeCount').textContent=overlap?
+        changes.length+' changed of '+overlap+' shared hours since '+previousFetch.when+
+        ' · '+(next.length-overlap)+' new slots':
+        'No shared hours with the previous snapshot.'
+      const label=r=>quality(r)+(Number.isFinite(r.pm)?' '+r.pm:'')
+      for(const {index,before,after} of changes){
+        const button=document.createElement('button')
+        button.textContent=local(after.at)+' · '+label(before)+' → '+label(after)
+        button.onclick=()=>{
+          pause()
+          $('seek').value=index
+          render()
+          $('audit').open=true
+          $('auditTitle').focus({preventScroll:true})
+          $('audit').scrollIntoView({block:'nearest'})
+        }
+        $('changedHours').append(button)
+      }
+    }
+    previousFetch={rows:next,when}
+  }
   let raw=saved
   let rows=saved,source='Saved observations',access='2026-12-21',timer,request
   function pause(){
@@ -217,6 +261,7 @@ function initOutdoor(){
   }
   function display(next,label,when,candidates=next){
     raw=candidates
+    $('refresh').hidden=true
     pause()
     rows=next
     source=label
@@ -252,6 +297,7 @@ function initOutdoor(){
       const candidates=[...parts.flat(),...recent]
       const next=window24(candidates,latest.at)
       display(next,'API snapshot'+(Date.now()-latest.at>2*hour?' · stale (>2 h)':''),local(Date.now())+' SGT',candidates)
+      showChanges(next,access)
     }catch{
       if(request===controller){
         $('status').className='error'
