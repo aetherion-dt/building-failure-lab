@@ -55,7 +55,14 @@ function changesSince(previous,current,required=2){
   // Start both replays at the same hour so expired history cannot bias the comparison.
   const from=recovery(shared.map(h=>h.before),required).states
   const to=recovery(shared.map(h=>h.after),required).states
-  const impacts=shared.flatMap((h,i)=>from[i]===to[i]?[]:[{...h,from:from[i],to:to[i]}])
+  // Hold resets the streak. A concentration-only edit cannot reset it.
+  let trigger=null
+  const impacts=[]
+  shared.forEach((h,i)=>{
+    if(from[i]==='Hold' && to[i]==='Hold')trigger=null
+    else if(from[i]==='Hold' || to[i]==='Hold')trigger=h
+    if(from[i]!==to[i])impacts.push({...h,from:from[i],to:to[i],trigger})
+  })
   return {overlap:shared.length,changes,impacts}
 }
 function quality(r){
@@ -134,6 +141,14 @@ function initOutdoor(){
         changes.length+' changed of '+overlap+' shared hours since '+baseline.when+
         ' · '+(next.length-overlap)+' new slots':
         'No shared hours with the previous snapshot.'
+      function inspect(index){
+        pause()
+        $('seek').value=index
+        render()
+        $('audit').open=true
+        $('auditTitle').focus({preventScroll:true})
+        $('audit').scrollIntoView({block:'nearest'})
+      }
       const label=r=>quality(r)+(Number.isFinite(r.pm)?' '+r.pm:'')
       for(const {index,before,after} of [...impacts,...changes.filter(h=>!modes.has(h.index))]){
         const mode=modes.get(index)
@@ -141,15 +156,16 @@ function initOutdoor(){
         button.textContent=local(after.at)+' · '+
           (revised.has(index)?label(before)+' → '+label(after):'Follow-on')+
           (mode?' · '+mode.from+' → '+mode.to:' · Same mode')
-        button.onclick=()=>{
-          pause()
-          $('seek').value=index
-          render()
-          $('audit').open=true
-          $('auditTitle').focus({preventScroll:true})
-          $('audit').scrollIntoView({block:'nearest'})
-        }
+        button.onclick=()=>inspect(index)
         $('changedHours').append(button)
+        if(mode && mode.trigger.index!==index){
+          const origin=mode.trigger
+          const jump=document.createElement('button')
+          jump.textContent='↳ Inspect reset at '+local(origin.after.at)+' · '+
+            quality(origin.before)+' → '+quality(origin.after)
+          jump.onclick=()=>inspect(origin.index)
+          $('changedHours').append(jump)
+        }
       }
     }
   }

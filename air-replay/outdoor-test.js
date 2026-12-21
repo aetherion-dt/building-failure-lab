@@ -62,6 +62,9 @@ assert.equal(changesSince(gap,saved,2).impacts.length,2)
 assert.equal(changesSince(gap,saved.slice(2),3).impacts.length,0)
 assert.equal(changesSince(saved,[{...saved[0],pm:0}]).impacts.length,0)
 assert.equal(changesSince([],saved).impacts.length,0)
+const edits=gap.map((r,i)=>i===2?{...r,pm:99}:i===3?{...r,pm:null}:r)
+assert.deepEqual(changesSince(saved,edits,3).impacts.map(h=>h.trigger.index),[1,1,3,3,3])
+assert.deepEqual(changesSince(gap,saved,2).impacts.map(h=>h.trigger.index),[1,1])
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -189,6 +192,23 @@ async function check(){
     await p.click('#latest')
     await p.waitForFunction(()=>document.querySelector('#changeCount').textContent.startsWith('0 changed'),null,{timeout:3000})
     assert.equal(await p.locator('#changedHours button').count(),0)
+    await p.evaluate(()=>{
+      const hour=Math.floor(Date.now()/3600000)
+      const items=[1,0].map(offset=>{
+        const timestamp=new Date((hour-offset)*3600000).toISOString()
+        return {timestamp,updatedTimestamp:timestamp,readings:{pm25_one_hourly:{central:0}}}
+      })
+      window.fetch=async()=>new Response(JSON.stringify({code:0,data:{items}}))
+    })
+    await p.click('#latest')
+    const reset=p.getByRole('button',{name:/Inspect reset/})
+    await reset.waitFor({timeout:3000})
+    assert.match(await reset.innerText(),/Missing → Normal/)
+    await p.getByRole('button',{name:/Follow-on/}).click()
+    assert.equal(await p.inputValue('#seek'),'23')
+    await reset.click()
+    assert.equal(await p.inputValue('#seek'),'22')
+    assert.match(await p.innerText('#auditRows'),/Accepted/)
     assert.deepEqual(errors,[])
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     console.log(width,'offline and motion checks passed')
