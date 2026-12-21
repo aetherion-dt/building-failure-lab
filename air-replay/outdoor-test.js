@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
+const {verification,changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
 const {chromium}=require('playwright')
 const url=require('node:url').pathToFileURL(require.resolve('./outdoor.html')).href
 const normal={at:0,pm:12,updated:3600000}
@@ -75,6 +75,12 @@ assert.deepEqual(changesSince(saved,outages([1,8,9])).longestLoss,{index:8,last:
 assert.equal(changesSince(saved,outages([1,8])).longestLoss.index,1)
 assert.equal(changesSince(gap,saved).longestLoss,null)
 assert.equal(changesSince(saved,outages([1,3]).filter((_,i)=>i!==2)).longestLoss.hours,2)
+const uncertain=Object.freeze(example().map(r=>Object.freeze({...r})))
+assert.deepEqual(verification(uncertain,2).map(t=>[t.index,t.gained]),[[8,2],[16,2]])
+assert.deepEqual(verification(uncertain.slice(0,9),3),[{index:8,gained:1,before:'Hold',after:'Run'}])
+assert.deepEqual(verification(saved,3),[])
+assert.deepEqual(verification(outages([2,3,8]),2).map(t=>[t.index,t.gained]),[[8,2],[2,1],[3,1]])
+assert.deepEqual(verification([{...saved[0],conflict:true},{...saved[1],updated:null}],2).map(t=>t.gained),[1,0])
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -98,11 +104,18 @@ async function check(){
     await p.click('#example')
     assert.match(await p.innerText('#coverage'),/22 of 24/)
     assert.equal(await p.locator('[data-quality]').count(),2)
+    await p.selectOption('#verifyHour',{index:1})
+    assert.match(await p.innerText('#verifyResult'),/Run [+]2 h/)
+    await p.selectOption('#confirm','3')
+    assert.match(await p.innerText('#verifyResult'),/Run [+]3 h/)
+    await p.selectOption('#confirm','2')
     await p.fill('#seek','16')
     assert.equal(await p.innerText('#out'),'11.0')
     assert.equal(await p.innerText('#inside'),'—')
     assert.match(await p.innerText('#delta'),/Delayed/)
     await p.fill('#seek','8')
+    assert.equal(await p.locator('#verifyHour option').count(),1)
+    assert.match(await p.innerText('#verifyResult'),/Hold → Run/)
     assert.equal(await p.innerText('#out'),'—')
     assert.equal(await p.innerText('#inside'),'—')
     assert.equal(await p.locator('[data-quality]').count(),1)

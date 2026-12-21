@@ -80,6 +80,9 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <div class="row"><b>Ventilation restart · simulation</b><label>Confirm <select id="confirm"><option value="2">2 normal hours</option><option value="3">3 normal hours</option></select></label></div>
 <table aria-label="Restart rules compared through current hour"><thead><tr><th>Samples</th><th>State</th><th>Switches</th><th>Wait h</th><th>Max h</th><th>Last start</th></tr></thead><tbody id="policy"></tbody></table>
 <small>Max h is the longest uninterrupted wait on normal readings. The shaded row is the selected rule.</small>
+<div class="row"><label>What if one hour were verified? <select id="verifyHour"></select></label></div>
+<strong id="verifyResult" aria-live="polite"></strong>
+<small>Each trial counts one uncertain hour as normal for restart only. Ranked by extra Run hours. No PM₂.₅ values are filled in. Trials overlap and cannot be added.</small>
 <div id="strips"></div>
 <small>Top 1 sample · Bottom selected rule · ● Run　× Hold　· Wait</small>
 <p id="trade"></p>

@@ -90,12 +90,21 @@ function intermittent(){
   return example().map((r,i)=>i===10||i===12?{at:r.at,pm:null}:r)
 }
 // Compare hypothetical resume decisions, independent of the concentration solver.
-function recovery(rows,required){
+function verification(rows,required){
+  const base=recovery(rows,required).states
+  return rows.flatMap((r,index)=>{
+    if(quality(r)==='Normal')return []
+    const trial=recovery(rows,required,index).states
+    const gained=trial.filter((v,i)=>v==='Run' && base[i]!=='Run').length
+    return [{index,gained,before:base.at(-1),after:trial.at(-1)}]
+  }).sort((a,b)=>b.gained-a.gained || a.index-b.index)
+}
+function recovery(rows,required,verified=-1){
   let active=true,streak=0,switches=0,waiting=0,longest=0
   const resumed=[]
   const states=rows.map((r,i)=>{
     const previous=active
-    if(quality(r)!=='Normal'){
+    if(i!==verified && quality(r)!=='Normal'){
       active=false
       streak=0
     }else if(!active){
@@ -123,7 +132,7 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
@@ -253,6 +262,23 @@ function initOutdoor(){
   }
   function drawRecovery(slice){
     const required=+$('confirm').value
+    const trials=verification(slice,required)
+    const select=$('verifyHour')
+    const prior=select.value
+    const choices=trials.map(t=>{
+      const r=slice[t.index]
+      return new Option(local(r.at).slice(11)+' '+quality(r)+' · +'+t.gained+' h',String(r.at))
+    })
+    select.replaceChildren(...choices)
+    select.disabled=!choices.length
+    if(choices.some(o=>o.value===prior))select.value=prior
+    function showTrial(){
+      const t=trials[select.selectedIndex]
+      $('verifyResult').textContent=t?'Simulated Run +'+t.gained+' h through cursor · current state '+t.before+' → '+t.after:
+        'No uncertain hours through the cursor.'
+    }
+    select.onchange=showTrial
+    showTrial()
     const policies=[1,2,3].map(n=>recovery(slice,n))
     const runs=[policies[0],policies[required-1]]
     explain(slice,runs[1],required)

@@ -93,3 +93,9 @@ When a mode difference carries forward, **Inspect reset** jumps to the latest ea
 **Simulated Run** counts shared hourly slots that moved into Run (gained) or out of Run (lost). Net hours equal gains minus losses. A zero net can hide a shift in timing, so inspect both counts. Hold ↔ Wait differences are listed separately because both modes pause ventilation in this model. No overlap means no estimate. These are hourly scenario comparisons, not measured fan runtime or energy savings.
 
 **Inspect longest Run loss** opens the first hour of the longest continuous stretch where the previous replay ran and the current replay pauses. Only consecutive shared hourly slots count. Ties open the earliest stretch. The button disappears when no Run hours were lost. The interval is bounded by the comparison window and does not establish the duration of a physical outage.
+
+### Which uncertain observation would change the decision?
+
+Under **Ventilation restart**, choose a missing, late, conflicting or untimed hour. Each trial treats just that hour as a valid confirmation and replays the selected rule through the cursor. The list ranks trials by additional simulated Run hours, earliest first on ties. The result also compares the two modes at the cursor. In the two-gap example, verifying the first gap adds two Run hours under the two-sample rule and three under the three-sample rule at the end of the replay.
+
+This is a sensitivity check. Other uncertain hours still interrupt confirmation. Effects can overlap and should not be summed. The trial supplies no concentration, changes no evidence or indoor estimate, and makes no prediction about whether verification will succeed.
