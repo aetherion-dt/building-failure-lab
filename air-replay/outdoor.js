@@ -156,7 +156,23 @@ function incidentLog(rows,states){
   })
   return log
 }
-function recovery(rows,required,verified=-1){
+function roomReplay(rows,required,scenario){
+  return ['Office','Meeting','Studio'].map((name,room)=>{
+    const blocks=rows.map(r=>{
+      const offset=(r.at-rows[0].at)/hour
+      const faults=[]
+      if(scenario!=='off' && room<2 && offset>=4 && offset<6)faults.push('Fan')
+      if(scenario==='both' && room===1 && offset>=5 && offset<9)faults.push('Branch')
+      return faults.join(' + ')
+    })
+    const {states}=recovery(rows,required,-1,blocks)
+    const last=incidentLog(rows,states).at(-1)
+    const flag=quality(rows.at(-1))
+    return {name,state:states.at(-1),cause:[blocks.at(-1),flag==='Normal'?'':flag].filter(Boolean).join(' + '),
+      paused:states.filter(s=>s!=='Run').length,restart:last?.restart??null,status:last?.status??'No hold'}
+  })
+}
+function recovery(rows,required,verified=-1,blocks=[]){
   let active=true,streak=0,switches=0,waiting=0,longest=0
   const resumed=[]
   const states=rows.map((r,i)=>{
@@ -166,7 +182,7 @@ function recovery(rows,required,verified=-1){
       active=false
       streak=0
     }
-    if(i!==verified && quality(r)!=='Normal'){
+    if(blocks[i] || (i!==verified && quality(r)!=='Normal')){
       active=false
       streak=0
     }else if(!active){
@@ -195,7 +211,7 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={incidentLog,burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={roomReplay,incidentLog,burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
@@ -367,6 +383,14 @@ function initOutdoor(){
     $('eventTable').hidden=!events.length
     $('eventEmpty').hidden=!!events.length
     explain(slice,runs[1],required)
+    const rooms=roomReplay(slice,required,$('roomScenario').value)
+    $('roomCount').textContent=rooms.filter(r=>r.state!=='Run').length+' of 3 paused · '+local(slice.at(-1).at)+' SGT'
+    $('roomRows').replaceChildren(...rooms.map(r=>{
+      const row=document.createElement('tr')
+      const restart=r.restart===null?'':local(slice[r.restart].at).slice(11)+' '
+      for(const value of [r.name,r.cause||r.state,r.paused,restart+r.status])row.insertCell().textContent=value
+      return row
+    }))
     const incidents=incidentLog(slice,runs[1].states)
     $('incidentTitle').textContent='Restart follow-up · '+(incidents.at(-1)?.status??'No hold observed')
     $('incidentTable').hidden=!incidents.length
@@ -516,6 +540,7 @@ function initOutdoor(){
   }
   $('seek').oninput=()=>{pause();render()}
   $('end').onclick=()=>{pause();$('seek').value=rows.length-1;render()}
+  $('roomScenario').onchange=()=>{pause();render()}
   $('confirm').onchange=()=>{drawChanges();render()}
   $('rate').onchange=render
   $('motion').checked=motion.matches

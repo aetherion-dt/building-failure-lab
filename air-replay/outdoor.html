@@ -107,6 +107,13 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <small>Jump to an hour when only the immediate rule would run. SGT through the cursor.</small>
 <div id="jumps" role="group" aria-label="Waiting hours"></div>
 <p id="reason" role="status"></p>
+<details id="roomPanel">
+<summary>Compare three rooms · synthetic faults</summary>
+<label>Equipment scenario <select id="roomScenario"><option value="both">Shared fan + branch</option><option value="fan">Shared fan only</option><option value="off">No equipment faults</option></select></label>
+<p id="roomCount" role="status"></p>
+<table aria-label="Synthetic room recovery"><thead><tr><th>Room</th><th>Block / mode</th><th>Paused h</th><th>Latest incident</th></tr></thead><tbody id="roomRows"></tbody></table>
+<small>From replay start, Office and Meeting lose their fan at +4 h until +6 h. Meeting also loses its branch at +5 h until +9 h in the combined case. Studio has independent equipment. All share the outdoor record and confirmation rule. Other panels exclude these faults.</small>
+</details>
 <details id="incidentLog">
 <summary id="incidentTitle">Restart follow-up</summary>
 <table id="incidentTable" aria-label="Simulated restart follow-up in SGT">

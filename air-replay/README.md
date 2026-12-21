@@ -127,3 +127,9 @@ Starts exclude the initial running state. Wait includes every normal hour spent 
 Open **Restart follow-up** for the selected rule. Review the first flagged observation and the restart time in SGT. Repeated holds during confirmation stay in one incident. A simulated restart remains pending until the next consecutive hourly slot. Another Run confirms that single follow-up. A new Hold marks the previous restart as interrupted and opens another incident. A timestamp gap prevents confirmation.
 
 In the intermittent example, two confirmations restart at 14:00 and pass the 15:00 follow-up. Three confirmations restart at 15:00 and encounter a delayed record at 16:00. Rewind to inspect only evidence available through the cursor. This checks continuity of a simulated decision, not airflow, fan condition or indoor safety.
+
+### Compare three rooms during overlapping equipment faults
+
+Open **Compare three rooms** on the saved outdoor record. Office and Meeting share a simulated fan outage from hour 4 up to hour 6. In the combined case Meeting also loses its branch from hour 5 up to hour 9. Studio has independent equipment. Choose fan only or no equipment faults to isolate each effect at the same cursor position.
+
+Every room requires an available path and consecutive normal outdoor observations. A blocked hour resets confirmation. Paused hours include Hold and Wait, counting overlapping faults once. With two confirmations, Office restarts at 07:00 SGT and Meeting at 10:00, confirmed one hour later in each case. Through 11:00 the totals are 3, 6 and 0 paused hours respectively. The room panel alone applies these synthetic faults. It does not measure room airflow or infer actual equipment failure.
