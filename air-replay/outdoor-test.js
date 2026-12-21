@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
+const {burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,indoors,quality,compare,example,recovery,intermittent}=require('./outdoor')
 const {chromium}=require('playwright')
 const url=require('node:url').pathToFileURL(require.resolve('./outdoor.html')).href
 const normal={at:0,pm:12,updated:3600000}
@@ -100,6 +100,12 @@ assert.deepEqual(avoidedStarts(interrupted,history),[{start:9,stop:10},{start:11
 assert.deepEqual(avoidedStarts(interrupted,history.slice(0,10)),[])
 assert.deepEqual(avoidedStarts(sparse,['Hold','Wait','Wait','Hold']),[])
 assert.deepEqual(avoidedStarts(example(),recovery(example(),2).states),[])
+const workload=(rows,n)=>burden(rows,recovery(rows,n))
+assert.deepEqual(workload(interrupted,1),{starts:4,wait:0,avoided:0,hoursPerAvoided:null})
+assert.deepEqual(workload(interrupted,2),{starts:2,wait:4,avoided:2,hoursPerAvoided:2})
+assert.deepEqual(workload(interrupted,3),{starts:2,wait:6,avoided:2,hoursPerAvoided:3})
+assert.deepEqual(workload(interrupted.slice(0,10),2),{starts:0,wait:1,avoided:0,hoursPerAvoided:null})
+assert.equal(workload(example(),3).hoursPerAvoided,null)
 async function check(){
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -146,6 +152,17 @@ async function check(){
     assert.ok(await p.isVisible('#eventEmpty'))
     assert.ok(await p.isHidden('#avoidedStart'))
     await p.click('#bursts')
+    await p.click('#burdenPanel summary')
+    const costs=()=>p.locator('#burden .selected td').allTextContents()
+    assert.deepEqual(await costs(),['2','2','4','2','2.0'])
+    await p.selectOption('#confirm','3')
+    assert.deepEqual(await costs(),['3','2','6','2','3.0'])
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await p.fill('#seek','9')
+    assert.deepEqual(await costs(),['3','0','1','0','—'])
+    await p.fill('#seek','23')
+    await p.selectOption('#confirm','2')
+    await p.click('#burdenPanel summary')
     assert.match(await p.innerText('#avoidedStart'),/11:00–12:00/)
     await p.click('#avoidedStart')
     assert.equal(await p.inputValue('#seek'),'12')

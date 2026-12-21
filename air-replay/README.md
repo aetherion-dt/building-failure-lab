@@ -115,3 +115,9 @@ Rewind to exclude later transitions or change the confirmation rule to recompute
 ### Inspect a restart interrupted by another data issue
 
 **Inspect latest avoided restart** jumps to the most recent completed Hold → Wait → Hold sequence through the cursor. The immediate rule ran during the intervening normal hours while the selected rule stayed paused. In the intermittent example the latest interval runs from 11:00 until 12:00 SGT. Rewind to 11:00 and the latest completed interval is 09:00–10:00. Open waits, gaps between timestamps and waits ending in Run are excluded. This shows simulated switching behavior only, without estimating equipment wear or the benefit of waiting.
+
+### Compare restart workload
+
+Open **Restart workload** in the intermittent example at the end of the replay. Immediate restart produces four simulated restarts and zero waiting hours. Two confirmations produce two restarts and four waiting hours. Three confirmations produce two restarts and six waiting hours. Both confirmation rules skip two completed brief runs, so their total waits per avoided restart are 2.0 and 3.0 hours respectively.
+
+Starts exclude the initial running state. Wait includes every normal hour spent waiting through the cursor, including pending waits. Only a complete Hold → Wait → Hold sequence counts as avoided. A pending restart may still occur, so a lower start count alone does not prove avoidance. The ratio is undefined (—) until at least one avoidance is confirmed. This comparison measures simulated restart activity and delay, without assigning monetary cost, equipment wear or staffing effort.

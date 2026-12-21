@@ -126,6 +126,11 @@ function avoidedStarts(rows,states){
   }
   return starts
 }
+function burden(rows,run){
+  const avoided=avoidedStarts(rows,run.states).length
+  return {starts:run.resumed.length,wait:run.waiting,avoided,
+    hoursPerAvoided:avoided?run.waiting/avoided:null}
+}
 function recovery(rows,required,verified=-1){
   let active=true,streak=0,switches=0,waiting=0,longest=0
   const resumed=[]
@@ -165,7 +170,7 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
@@ -314,6 +319,15 @@ function initOutdoor(){
     select.onchange=showTrial
     showTrial()
     const policies=[1,2,3].map(n=>recovery(slice,n))
+    $('burden').replaceChildren(...policies.map((run,i)=>{
+      const {starts,wait,avoided,hoursPerAvoided}=burden(slice,run)
+      const row=document.createElement('tr')
+      if(i+1===required)row.className='selected'
+      for(const value of [i+1,starts,wait,avoided,hoursPerAvoided?.toFixed(1)??'—']){
+        row.insertCell().textContent=value
+      }
+      return row
+    }))
     const runs=[policies[0],policies[required-1]]
     const events=transitions(slice,runs[0].states,runs[1].states)
     $('eventCount').textContent='Mode changes through cursor · '+events.length+' hours'

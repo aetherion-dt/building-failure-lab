@@ -86,6 +86,13 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <div id="strips"></div>
 <small>Top 1 sample · Bottom selected rule · ● Run　× Hold　· Wait</small>
 <p id="trade"></p>
+<details id="burdenPanel">
+<summary>Restart workload · hours per avoided start</summary>
+<table aria-label="Simulated restart workload through cursor">
+<thead><tr><th>Samples</th><th>Starts</th><th>Wait h</th><th>Avoided</th><th>h / avoided</th></tr></thead>
+<tbody id="burden"></tbody></table>
+<small>Starts counts restarts after a pause. Avoided counts completed brief runs skipped versus immediate restart. All normal hours spent waiting count, including a pending wait. A dash means no confirmed avoidance yet. No costs or equipment wear are estimated.</small>
+</details>
 <button id="avoidedStart" hidden></button>
 <details id="eventLog">
 <summary id="eventCount">Mode changes</summary>
