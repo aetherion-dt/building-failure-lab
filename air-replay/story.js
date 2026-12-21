@@ -2,10 +2,10 @@
  const root=document.getElementById('story'),kind=root.dataset.topic,air=kind==='air',people=kind==='people'
  const get=id=>document.getElementById(id)
  const spec=['공기질','후드를 5분 늦게 켜면 어떻게 될까요?','싱가포르 NEA · 실외 PM₂.₅','https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view','실외 1시간 평균 · 실내 모의실험의 입력으로 사용하지 않습니다.']
- root.innerHTML=`<div id="stSensor" class="st-strip"></div><div class="st-main"><div><canvas id="stCanvas" width="1040" height="612" role="img" aria-label="${spec[0]} 모의 시각화"></canvas><div id="stControls" class="st-line"></div></div>
+ root.innerHTML=` <div class="st-nav"><b id="stStep"></b><span id="stHint" role="status"></span><button id="stBack">이전</button><button id="stNext" class="live">조리 전 보기</button><button id="stAuto">자동 시연</button></div>
+<div id="stSensor" class="st-strip"></div><div class="st-main"><div><canvas id="stCanvas" width="1040" height="612" role="img" aria-label="${spec[0]} 모의 시각화"></canvas><div id="stControls" class="st-line"></div></div>
  <div class="st-guide"><div class="st-label">${spec[0]}　/　가상 체험</div><div class="st-title">${spec[1]}</div>
  <div id="stRead" class="st-kpi"></div><div id="stWhy" class="st-note"></div><div class="st-line" id="stActions"></div></div></div>
- <div class="st-nav"><b id="stStep"></b><span id="stHint" role="status"></span><button id="stBack">이전</button><button id="stNext" class="live">시작</button><button id="stAuto">자동 시연</button></div>
  <details id="stData"><summary><span>${spec[2]}</span><span id="stState">외부 자료</span></summary>
  <div class="st-fine" id="stStamp"></div><div id="stPlot"></div><div class="st-fine">${spec[4]}</div>
  <div class="st-line"><a target="_blank" rel="noopener" href="${spec[3]}">원본 출처 ↗</a><button id="stRefresh">다시 확인</button></div></details>`
@@ -22,6 +22,98 @@
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let initial=null
  const scene=create()
+ let spatial=false,yaw=.52,grab=null
+ const tabs=document.createElement('div')
+ tabs.className='st-line';tabs.style.cssText='margin:0 0 7px;gap:5px'
+ tabs.innerHTML='<button id="flatView" aria-pressed="true">2D 분석</button><button id="spaceView" aria-pressed="false">3D 공간</button><button hidden id="turnView">회전 ↻</button><small id="spaceInfo"></small>'
+ canvas.before(tabs)
+ const flatClick=canvas.onclick
+ function switchView(on){
+  spatial=on
+  canvas.onclick=on?null:flatClick
+  canvas.style.touchAction=on?'pan-y':'auto'
+  canvas.style.cursor=on?'grab':'pointer'
+  get('flatView').setAttribute('aria-pressed',!on);get('spaceView').setAttribute('aria-pressed',on)
+  get('turnView').hidden=!on
+  get('spaceInfo').textContent=on?'가상 공간 · 좌우로 회전':''
+  canvas.setAttribute('aria-label',spec[0]+(on?' 3D 모의 공간':' 2D 분석'))
+  repaint()
+ }
+ get('flatView').onclick=()=>switchView(false)
+ get('spaceView').onclick=()=>switchView(true)
+ get('turnView').onclick=()=>{yaw+=Math.PI/4;repaint()}
+ canvas.onpointerdown=e=>{if(spatial){grab=[e.clientX,yaw];canvas.setPointerCapture(e.pointerId)}}
+ canvas.onpointermove=e=>{if(spatial&&grab){yaw=grab[1]+(e.clientX-grab[0])*.012;repaint()}}
+ canvas.onpointerup=canvas.onpointercancel=()=>{grab=null}
+ function renderSpace(state,f){
+  const cos=Math.cos(yaw),sin=Math.sin(yaw),scale=air?35:29,tilt=air?.48:.18
+  const sceneFaces=[]
+  function project(x,y,z){
+   const d=x*sin+z*cos
+   return [260+(x*cos-z*sin)*scale,151+(d*tilt-y*Math.sqrt(1-tilt*tilt))*scale,d*Math.sqrt(1-tilt*tilt)+y*tilt]
+  }
+  function box(x,y,z,w,h,l,fill){
+   const pts=Array.from({length:8},(_,i)=>project(x+(i&1?w:-w)/2,y+(i&2?h:-h)/2,z+(i&4?l:-l)/2))
+   for(const [ids,shade] of [[[2,3,7,6],0],[sin>0?[1,3,7,5]:[0,2,6,4],.18],[cos>0?[4,5,7,6]:[0,1,3,2],.08]]){
+    const a=ids.map(i=>pts[i]);sceneFaces.push([a.reduce((s,p)=>s+p[2],0)/4,()=>{
+     c.beginPath();a.forEach(([u,v])=>c.lineTo(u,v));c.closePath();c.fillStyle=fill;c.fill()
+     c.fillStyle='rgba(18,44,66,'+shade+')';c.fill()
+    }])
+   }
+  }
+  function dot(x,y,z,r,col){
+   const [u,v,d]=project(x,y,z)
+   sceneFaces.push([d,()=>{c.fillStyle=col;c.beginPath();c.arc(u,v,r,0,Math.PI*2);c.fill()}])
+  }
+  const grad=c.createLinearGradient(0,0,0,306);grad.addColorStop(0,'#f4f8fa');grad.addColorStop(1,'#dbe8ed');c.fillStyle=grad;c.fillRect(0,0,520,306)
+  c.save();c.translate(260,air?210:249);c.scale(1,.27);c.filter='blur(12px)';c.fillStyle='#25455e33';c.beginPath();c.arc(0,0,air?150:122,0,Math.PI*2);c.fill();c.restore()
+  if(air){
+   const {active,source,pm,ventOn,t}=state
+   box(0,-1.57,0,9,.3,5.8,'#d0dee4')
+   for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)box(i,-1.39,j,.985,.04,.985,'#f7fafb')
+   for(let i=-4;i<=4;i+=2){
+    box(i,.1,-2.66,.11,3,.13,'#7b98a7')
+    box(i,-1.22,-2.66,1.95,.44,.18,'#c1d6dd')
+   }
+   box(0,1.55,-2.66,8.2,.12,.18,'#7796a5')
+   for(const x of [-3.4,3.4]){
+    box(x,-.86,-1.3,1.24,1,2.1,'#91adb6');box(x,-.3,-1.3,1.35,.12,2.25,'#fff')
+    box(x,1.62,-1.3,1.3,.18,.7,ventOn?'#3eb3b2':'#8c9aa7')
+   }
+   box(0,-.9,.4,3.2,1,1.4,'#607d8d');box(0,-.36,.4,3.45,.12,1.58,'#e5eef0')
+   for(const x of [-.85,.85])box(x,-.23,.4,.83,.12,.7,source?'#e78239':'#465969')
+   box(0,1.25,.4,3.45,.22,1.65,active?'#008e86':'#869baa')
+   box(0,1.51,.4,2.82,.31,1.2,'#bccdd4');box(0,1.97,.4,.83,.68,.8,'#f8fafb')
+   for(let i=0;i<Math.min(140,pm*1.6);i++){
+    const a=i*2.4+f*.18,v=(i*.618+f*.21)%1
+    dot(Math.cos(a)*3.8*Math.sin(i*2),v*2.3-1,Math.sin(a)*2.37,1.6,'#c97132aa')
+   }
+   if(source)for(let i=0;i<64;i++){
+    const v=(i*.373+f*.52)%1
+    dot((i%2?1:-1)*.83+Math.sin(i)*(active?.2:1.6)*v,-.1+v*1.24,.4+Math.cos(i)*v*(active?.2:1.6),2.1,'#ed862e')
+   }
+   if(ventOn)for(let i=0;i<28;i++)dot(i%2?-3.4:3.4,1.44-((f*.42+i*.31)%1)*1.62,-1.3+Math.sin(i)*.29,1.9,teal)
+   text(t+'분   PM₂.₅ '+pm.toFixed(1)+' µg/m³',14,23,16,ink)
+   text('후드 '+(active?'ON':'OFF')+'   환기 '+(ventOn?'ON':'OFF'),503,23,15,teal,600,'right')
+   text('주황 · 입자 농도 표현    청록 · 환기    실제 기류 해석 아님',260,297,14,gray,500,'center')
+  }else{
+   state.rows.forEach(({value:v},i)=>{
+    const y=(i-2)*1.53-.45
+    box(0,y,0,7,.19,3.5,i===floor?'#65c5bc':'#fbfdffb0')
+    for(const x of [-3.3,3.3])for(const z of [-1.55,1.55])box(x,y+.77,z,.08,1.42,.08,'#9bb0ba')
+    for(let k=0;k<Math.min(v??0,40);k++){
+     const x=(k%10-4.5)*.59,z=(Math.floor(k/10)-1.5)*.7
+     box(x,y+.34,z,.21,.46,.2,teal);dot(x,y+.7,z,3.4,ink)
+    }
+    text((i+1)+'F',14,170-y*27.56,16,i===floor?teal:ink)
+    text(v===null?'미상':v+'명',505,170-y*27.56,16,v===null?rust:ink,600,'right')
+   })
+   text(report.time(state.t)+'   '+(floor+1)+'층 선택',14,24,16,ink)
+   text('표식 1개 = 추정 1명   ·   미상은 빈 층이 아닙니다',260,295,15,gray,500,'center')
+  }
+  sceneFaces.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
+ }
+
  const set=(id,val)=>get(id).textContent=val
  function repaint(){
   rect(0,0,520,306,'#eef5f5',0);scene.paint(frame)
@@ -45,12 +137,12 @@
   step=i
   scene.steps[i][1]()
   update();set('stHint',scene.steps[i][0]);set('stStep',(i+1)+' / '+scene.steps.length)
-  set('stNext',i===scene.steps.length-1?'처음부터':'다음')
+  set('stNext',['5분 지연','즉시 가동','환기 중단','다시 보기'][i])
   get('stBack').disabled=!i
  }
  function advanceTour(){take((step+1)%scene.steps.length)}
  get('stBack').disabled=true;set('stStep','가이드')
- set('stHint','시작을 누르거나 위 화면을 직접 조작하세요. 예시 조건만 바뀝니다.')
+ set('stHint','조리 직전부터 15분까지 두 조건을 비교합니다.')
  get('stNext').onclick=()=>{halt();advanceTour()}
  get('stBack').onclick=()=>{halt();take(Math.max(0,step-1))}
  get('stAuto').onclick=()=>{
@@ -62,7 +154,7 @@
   },3300)
  }
  function manual(e){
-  if(e.target.closest('#stAuto,#stBack,#stNext,#stData'))return
+  if(e.target.closest('#flatView,#spaceView,#turnView,#stAuto,#stBack,#stNext,#stData'))return
   halt()
   if(step!==-1){step=-1;set('stStep','직접 체험');set('stHint','조건이 바뀌었습니다. 현재 결과를 확인하거나 안내를 다시 시작하세요.');get('stBack').disabled=true;set('stNext','다시 시작')}
  }
@@ -158,6 +250,7 @@ function create(){
   set('stWhy',(initial?'관측 중앙값으로 시작한 모의 예측 · '+new Date(initial.stamp*1000).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' KST 기준. ':'')+(place.value==='School kitchen'?'조리실':place.value==='Office'?'사무실':'공장')+' · '+(source?'입자 발생 중':t<10?'발생 전':'발생 종료')+' · '+(active?'후드 가동':hood.checked?'후드 대기':'후드 꺼짐')+' · '+(vent.checked?'환기 켜짐':'기본 환기만')+'. 60분 피크는 즉시 가동 시 '+peak(p).toFixed(1)+', 선택 조건에서 '+peak(q).toFixed(1)+' µg/m³입니다. 아래 기본 그래프는 원래 초기값과 즉시 가동 조건을 따릅니다.')
  }
  function paint(f){
+  if(spatial)return renderSpace({active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
   const n=q[t].pm
   text('PM₂.₅',18,29,18);text('발생 10–35분  ·  입자 표현은 개념도',503,28,16,gray,500,'right')
   rect(16,42,488,126,'#dce9e9',8)
@@ -189,9 +282,9 @@ function create(){
   for(let i=0;i<=60;i+=15)text(i+'′',x(i),297,16,gray,500,'center')
  }
  return {motion:true,update:values,paint,steps:[
- ['발생 전입니다. 10분부터 입자가 발생합니다. 아래 두 선에서 이후 변화를 미리 보세요.',()=>setCase(9,5)],
- ['발생 후 5분 동안 후드가 늦게 켜집니다. 두 곡선의 간격이 커지는 지점을 확인하세요.',()=>setCase(15,5)],
- ['같은 시각에 후드를 즉시 켰을 때의 농도와 비교하세요. 두 선이 겹칩니다.',()=>setCase(15,0)],
+ ['발생 전입니다. 10분부터 입자가 발생합니다. 5분 지연을 눌러 조리 중 농도를 확인하세요.',()=>setCase(9,5)],
+ ['발생 후 5분 동안 후드가 늦게 켜집니다. 현재 농도를 기억하고 즉시 가동과 비교해 보세요.',()=>setCase(15,5)],
+ ['같은 시각에 후드를 즉시 켰을 때의 농도와 비교하세요. 2D 분석에서 두 선이 겹칩니다.',()=>setCase(15,0)],
  ['발생이 끝나도 입자는 남습니다. 환기 켜기를 눌러 회복 속도를 비교해 보세요.',()=>setCase(45,5,false)]
  ]}
 }
