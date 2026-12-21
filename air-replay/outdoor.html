@@ -110,6 +110,11 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <details id="roomPanel">
 <summary>Compare three rooms · synthetic faults</summary>
 <label>Equipment scenario <select id="roomScenario"><option value="both">Shared fan + branch</option><option value="fan">Shared fan only</option><option value="off">No equipment faults</option></select></label>
+<p id="priority" role="status"></p>
+<table aria-label="Synthetic indoor particle inspection order">
+<thead><tr><th>Rank</th><th>Room</th><th>Δ PM₂.₅</th><th>Streak h</th><th>Total h</th></tr></thead>
+<tbody id="deviations"></tbody></table>
+<small>Simulated excess over continuous ventilation (µg/m³). Review hours at +3 or more, longest current streak first. Missing or unreliable hours break streaks. This scenario marker is not a safety limit.</small>
 <p id="roomCount" role="status"></p>
 <table aria-label="Synthetic room recovery"><thead><tr><th>Room</th><th>Block / mode</th><th>Paused h</th><th>Latest incident</th></tr></thead><tbody id="roomRows"></tbody></table>
 <small>From replay start, Office and Meeting lose their fan at +4 h until +6 h. Meeting also loses its branch at +5 h until +9 h in the combined case. Studio has independent equipment. All share the outdoor record and confirmation rule. Other panels exclude these faults.</small>

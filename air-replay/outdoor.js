@@ -156,6 +156,29 @@ function incidentLog(rows,states){
   })
   return log
 }
+function particleDeviation(rows,states){
+  const advance=typeof module==='undefined'?step:require('./air').step
+  let actual=6,reference=6,delta=null,current=0,total=0
+  rows.forEach((r,i)=>{
+    const valid=quality(r)==='Normal'
+    if(!valid || (i && r.at-rows[i-1].at!==hour)){
+      actual=reference=6
+      current=0
+      delta=null
+      if(!valid)return
+    }
+    const evolve=(c,ach)=>advance(c,0,12+ach*r.pm,ach+.6)
+    actual=evolve(actual,states[i]==='Run'?2:.3)
+    reference=evolve(reference,2)
+    delta=actual-reference
+    current=delta>=3?current+1:0
+    if(current)total++
+  })
+  return {delta,current,total}
+}
+function inspectionOrder(rooms){
+  return rooms.filter(r=>r.current>0).sort((a,b)=>b.current-a.current || b.delta-a.delta)
+}
 function roomReplay(rows,required,scenario){
   return ['Office','Meeting','Studio'].map((name,room)=>{
     const blocks=rows.map(r=>{
@@ -168,7 +191,7 @@ function roomReplay(rows,required,scenario){
     const {states}=recovery(rows,required,-1,blocks)
     const last=incidentLog(rows,states).at(-1)
     const flag=quality(rows.at(-1))
-    return {name,state:states.at(-1),cause:[blocks.at(-1),flag==='Normal'?'':flag].filter(Boolean).join(' + '),
+    return {name,...particleDeviation(rows,states),state:states.at(-1),cause:[blocks.at(-1),flag==='Normal'?'':flag].filter(Boolean).join(' + '),
       paused:states.filter(s=>s!=='Run').length,restart:last?.restart??null,status:last?.status??'No hold'}
   })
 }
@@ -211,7 +234,7 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={roomReplay,incidentLog,burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={particleDeviation,inspectionOrder,roomReplay,incidentLog,burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
@@ -389,6 +412,17 @@ function initOutdoor(){
       const row=document.createElement('tr')
       const restart=r.restart===null?'':local(slice[r.restart].at).slice(11)+' '
       for(const value of [r.name,r.cause||r.state,r.paused,restart+r.status])row.insertCell().textContent=value
+      return row
+    }))
+    const queue=inspectionOrder(rooms)
+    const rankOf=r=>queue.findIndex(q=>q.current===r.current && q.delta===r.delta)+1
+    $('priority').textContent=rooms[0].delta===null?'Check outdoor data first · ranking unavailable':
+      queue.length?'Inspect first · '+queue.filter(r=>rankOf(r)===1).map(r=>r.name).join(', '):'No active deviations'
+    $('deviations').replaceChildren(...[...queue,...rooms.filter(r=>!r.current)].map(r=>{
+      const row=document.createElement('tr')
+      const rank=rankOf(r)
+      for(const value of [rank||'—',r.name,r.delta===null?'—':r.delta.toFixed(2),r.delta===null?'—':r.current,r.total])
+        row.insertCell().textContent=value
       return row
     }))
     const incidents=incidentLog(slice,runs[1].states)
