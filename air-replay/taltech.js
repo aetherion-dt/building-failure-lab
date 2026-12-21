@@ -41,8 +41,53 @@ window.taltechView=function(canvas,toolbar,refresh){
  read.setAttribute("translate","no")
  read.setAttribute("role","status")
  sync()
+ const strip=document.createElement('div')
+ strip.setAttribute('translate','no')
+ strip.style.cssText='margin:6px 0;background:#f2f7f8;border-radius:9px;padding:5px 9px;color:#214456;font:600 12px/1.4 system-ui'
+ strip.innerHTML='<div style="display:flex;align-items:center;gap:6px;justify-content:space-between"><span></span><button id="bPeak" type="button" style="font-size:12px;min-height:36px;padding:4px 8px"></button></div><svg id="bTrace" viewBox="0 0 480 50" preserveAspectRatio="none" style="display:block;width:100%;height:46px;cursor:crosshair;touch-action:pan-y" aria-hidden="true"></svg><div style="display:flex;justify-content:space-between;font-weight:500"><span></span><span></span><span></span></div>'
+ panel.prepend(strip)
+ const [title,start,hint,end]=strip.querySelectorAll('span'),peakButton=strip.querySelector('button'),trace=strip.querySelector('svg')
+ let lastTrend='',peakIndex=0,lastStep=0,control
+ function seek(index){
+  control.value=index
+  control.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+ peakButton.onclick=()=>seek(peakIndex)
+ function scrub(e){
+  const box=trace.getBoundingClientRect()
+  seek(Math.round(Math.min(1,Math.max(0,((e.clientX-box.left)*480/box.width-6)/468))*lastStep))
+ }
+ trace.onpointerdown=e=>{trace.setPointerCapture(e.pointerId);scrub(e)}
+ trace.onpointermove=e=>{if(trace.hasPointerCapture(e.pointerId))scrub(e)}
+ function trend(state,air){
+  const {series,baseline,t}=state
+  if(!series)return
+  const signature=[t,series,baseline].join('|')
+  if(signature===lastTrend)return
+  lastTrend=signature
+  control=document.getElementById(air?'stMin':'stTick')
+  lastStep=series.length-1
+  const top=Math.max(-1,...series.filter(Number.isFinite))
+  peakIndex=series.indexOf(top)
+  const max=Math.max(1,top,...(baseline||[]))
+  const x=i=>6+468*i/lastStep,y=v=>43-36*v/max
+  const ink=air?'#b74619':'#00796b'
+  const line=(values,stroke,dash)=>'<path fill="none" stroke="'+stroke+'" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="'+dash+'" d="'+values.map((v,i)=>v==null?'':(values[i-1]==null?'M':'L')+x(i)+' '+y(v)).join(' ')+'"/>'
+  const bars=series.map((v,i)=>v==null?'<rect x="'+(x(i)-4)+'" y="5" width="8" height="39" fill="#c5d1d9"/>':'<path stroke="'+ink+'" opacity=".14" stroke-width="6" d="M'+x(i)+' 44V'+y(v)+'"/>').join('')
+  const dot=series[t]==null?'':'<circle cx="'+x(t)+'" cy="'+y(series[t])+'" r="5" fill="'+ink+'" stroke="white" stroke-width="2"/>'
+  const samples=air?'':series.map((v,i)=>v==null?'':'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="2.5" fill="'+ink+'"/>').join('')
+  trace.innerHTML=bars+samples+line(series,ink,'none')+(baseline?line(baseline,'#516d80','5 4'):'')+'<path stroke="#16364b" stroke-width="1.6" d="M'+x(t)+' 0V49"/>'+dot
+  title.textContent=air?text('모의 PM₂.₅ · µg/m³','Simulated PM₂.₅ · µg/m³','模擬PM₂.₅ · µg/m³'):text('가상 층 재실 추정','Simulated floor count','仮想階の推定人数')
+  hint.textContent=air?text('점선은 후드 즉시 가동','Dashed line: immediate hood start','破線はフード即時起動'):text('회색은 인원 미상','Gray bands: count unknown','灰色は人数不明')
+  start.textContent=air?text('0분','0 min','0分'):state.first
+  end.textContent=air?lastStep+text('분',' min','分'):state.last
+  peakButton.disabled=peakIndex<0
+  peakButton.textContent=peakIndex<0?text('추정 불가','No estimate','推定不可'):text('최고값 ','Peak ','最大 ')+(air?top.toFixed(1):top)+' →'
+
+ }
  function render(c,state,f){
   const air=state.pm!=null,val=air?state.pm:state.count
+  trend(state,air)
   const color=val==null?'#6a7788':air?'hsl('+Math.max(8,43-Math.floor(val/8))+' 76% 38%)':'#087a72'
   const key=[idx,selected.id,angle,close,overhead,color].join('/')
   if(key!==cache){
@@ -98,6 +143,11 @@ window.taltechView=function(canvas,toolbar,refresh){
      }
     }
     const walls=[...l.wall,...l.col].sort((a,b)=>raw(a[0],0)[1]-raw(b[0],0)[1])
+    if(!overhead&&idx>=0){
+     g.save();g.shadowBlur=5;g.shadowColor='#16354a55';g.shadowOffsetX=3;g.shadowOffsetY=4
+     walls.forEach(p=>shape(p.map(v=>map(v,h)),'#738e9e'))
+     g.restore()
+    }
     walls.forEach(p=>solid(p,h,idx<0?.65:1.08,'#fff','#8faab9','#496679'))
     l.win.forEach(p=>solid(p,h+.1,.58,'#bfeffe','#4bb8cf','#39839c'))
     l.door.forEach(p=>solid(p,h,.16,'#f7d49d','#dcb36e','#af8652'))

@@ -260,7 +260,7 @@ function create(){
   set('stWhy',(initial?'관측 중앙값으로 시작한 모의 예측 · '+new Date(initial.stamp*1000).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' KST 기준. ':'')+(place.value==='School kitchen'?'조리실':place.value==='Office'?'사무실':'공장')+' · '+(source?'입자 발생 중':t<10?'발생 전':'발생 종료')+' · '+(active?'후드 가동':hood.checked?'후드 대기':'후드 꺼짐')+' · '+(vent.checked?'환기 켜짐':'기본 환기만')+'. 60분 피크는 즉시 가동 시 '+peak(p).toFixed(1)+', 선택 조건에서 '+peak(q).toFixed(1)+' µg/m³입니다. 아래 기본 그래프는 원래 초기값과 즉시 가동 조건을 따릅니다.')
  }
  function paint(f){
-  if(showingBim)return bim.render(c,{active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
+  if(showingBim)return bim.render(c,{series:q.map(r=>r.pm),baseline:p.map(r=>r.pm),active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
   if(spatial)return renderSpace({active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
   const n=q[t].pm
   text('PM₂.₅',18,29,18);text('발생 10–35분  ·  입자 표현은 개념도',503,28,16,gray,500,'right')
