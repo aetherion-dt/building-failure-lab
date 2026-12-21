@@ -20,6 +20,24 @@ The one-minute solver integrates a well-mixed volume with constant sources and f
 
 Run `node test.js` for closed-form and replay checks. Run `node browser-test.js` with the existing browser test dependencies available. The checks use offline browser contexts at 360 and 1280 pixels.
 
+## Outdoor observations and restart rules
+
+Open [outdoor.html](outdoor.html) locally with [air.js](air.js) and [outdoor.js](outdoor.js) in the same directory. The saved day works offline. **Fetch latest** requests the latest Central Singapore reading and public date queries on demand. No key or location input is needed. A failed request leaves the previous series visible.
+
+1. Select **Intermittent loss** to remove the 08:00, 10:00 and 12:00 slots and simulate a 90-minute update delay at 16:00 on 20 December 2026. These interruptions are synthetic.
+2. Compare all three rules through 23:00 Singapore time. One confirmation gives eight switches. Two and three confirmations both give four switches, with four and six total normal hours held back. The longest uninterrupted waits are one and two hours respectively.
+3. Choose three confirmations and jump to **14:00**. Two valid readings have followed the noon gap. One more is needed. Use **Full window** to restore the full comparison.
+
+![Restart comparison showing four switches with two or three confirmations and different maximum waits](docs/restart.png)
+
+Outdoor readings and the saved series use National Environment Agency [PM₂.₅ via data.gov.sg](https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view), accessed 21 December 2026 under the [Singapore Open Data Licence v1.0](https://data.gov.sg/open-data-licence). The repository MIT license applies to the code. The public observations retain their source terms. No agency endorsement is implied.
+
+Normal means an update timestamp zero to 60 minutes after the observation. This cutoff is an experimental assumption. Missing, delayed or unknown updates reset the streak. Both directions count as transitions, excluding initialization. Wait hours count valid slots held for confirmation, including interrupted attempts. **Max h** counts the longest continuous stretch of those slots through the cursor.
+
+The separate indoor model compares fixed air exchange rates using the same valid hours. It starts each uninterrupted segment at 6 µg/m³ with full outdoor penetration, no indoor source and deposition of 0.6 per hour. These results do not estimate physical switching, exposure or energy savings.
+
+Run `node outdoor-test.js` with the existing browser test dependencies. Add `--live` to check the public endpoint. Browser tests cover playback, reduced motion, connection failure, delayed and missing inputs, and restart comparisons.
+
 ## Review a synthetic record anomaly
 
 At minute 17, select the pending minute-15 sample. Enter a short exercise note and choose **Confirm & log note**. The reference is the latest sample available then (minute 10). The delayed minute-15 reading arrives at minute 19 but predates the note. At minute 20 the first newly sampled reading is compared with minute 10. At minute 35, select the missing event and log a second note. Advance to minute 40 to compare samples 30 and 40.

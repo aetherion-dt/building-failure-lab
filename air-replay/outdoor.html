@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Outdoor PM₂.₅ · Aetherion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#17364b;background:#f5f8fa;font:16px/1.45 system-ui;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:auto;padding:16px 4%}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{font:600 13px monospace;border-top:4px solid #155d88;padding-top:12px}
+h1{letter-spacing:-.04em;font-size:clamp(25px,4vw,38px);margin:14px 0 0}
+p,small,footer{color:#465f71;margin:6px 0 12px;font-size:14px}
+a{color:#12567c}button,select{font:inherit;color:inherit;background:white;min-height:46px;border:1px solid #92adbc;border-radius:5px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.6}#latest,#play{background:#165e89;color:white}
+nav{justify-content:flex-start}#status{margin-top:12px;font-weight:650}#status.error{color:#952d12}
+section{padding:14px;background:white;border-top:3px solid #16628d;margin:14px 0}
+#readouts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+strong{font-size:clamp(21px,3vw,30px);display:block}
+.out{color:#115985}.inside{color:#994505}
+svg{display:block;width:100%}
+#time{font-weight:600}input[type=range]{width:100%;height:32px;accent-color:#155d88}
+#motion{width:18px;height:18px;vertical-align:middle}
+label{display:inline-block}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+footer{border-top:1px solid #bdccd4;padding-top:12px}
+@media(max-width:520px){section{padding:9px}#readouts{font-size:14px}button,select{font-size:15px;padding:8px}#time{font-size:14px}}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+th,td{padding:6px;border-bottom:1px solid #cad9e0}
+tr.selected{background:#e5f1f8;font-weight:650}
+#coverage{font-weight:600;color:#17364b}
+#resume{margin:10px 0;padding:10px 0;border-block:1px solid #ccd8e0}
+#resume select{min-height:44px}
+#resume td,#resume th{padding:5px 2px;font-size:13px}
+.strip{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;margin:4px 0;text-align:center;font-size:11px}
+.Run{background:#d4e8f4;color:#134b70}.Hold{background:#f2d7c8;color:#7a320f}.Wait{background:#faeab0;color:#574210}
+#trade{font-weight:600;color:#144a6a}
+#review{background:#edf4f8;padding:12px;margin:8px 0}
+#jumps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#jumps button{min-width:60px;padding:6px;font-variant-numeric:tabular-nums}
+#jumps [aria-current=true]{background:#165e89;color:white}
+#reason{margin:6px 0;color:#17364b;font-size:15px}
+#review small{display:block}#review button{min-height:46px}
+#review .row button{flex:1}
+.strip span:last-child{outline:2px solid #194968}
+</style>
+<main>
+<header>AETHERION <a href="index.html">Indoor replay</a></header>
+<h1>Outdoor air → indoor response</h1>
+<p>Central Singapore · Hourly outdoor PM₂.₅ readings and a simulated room. No indoor sensor.</p>
+<nav><button id="latest">Fetch latest</button><button id="archive">Saved day</button><button id="example">Simulate gaps</button><button id="bursts">Intermittent loss</button></nav>
+<div role="status" id="status"></div><p id="stamp"></p>
+<section>
+<div id="readouts"><div class="out">━ Outdoor reading<strong id="out"></strong></div><div class="inside">┄ Indoor model<strong id="inside"></strong></div></div>
+<small>PM₂.₅ · µg/m³</small>
+<svg id="chart" role="img" aria-label="Hourly outdoor measurements and simulated indoor PM2.5"></svg>
+<div class="row"><button id="play">Play</button><output id="time"></output><button id="end">Last hour</button></div>
+<input id="seek" type="range" min="0" step="1" aria-label="Observation index">
+<div class="row"><label>Air exchange <select id="rate"><option value="0.3">0.3 / h</option><option value="1" selected>1 / h</option><option value="3">3 / h</option></select></label>
+<label><input type="checkbox" id="motion"> Reduce motion</label></div>
+<p id="delta" role="status"></p>
+<small>× Missing · D Update over 60 min · ? Unknown timing</small>
+<div id="resume">
+<div class="row"><b>Ventilation restart · simulation</b><label>Confirm <select id="confirm"><option value="2">2 normal hours</option><option value="3">3 normal hours</option></select></label></div>
+<table aria-label="Restart rules compared through current hour"><thead><tr><th>Samples</th><th>State</th><th>Switches</th><th>Wait h</th><th>Max h</th><th>Last start</th></tr></thead><tbody id="policy"></tbody></table>
+<small>Max h is the longest uninterrupted wait on normal readings. The shaded row is the selected rule.</small>
+<div id="strips"></div>
+<small>Top 1 sample · Bottom selected rule · ● Run　× Hold　· Wait</small>
+<p id="trade"></p>
+<div id="review">
+<b>Normal hours held back</b>
+<small>Jump to an hour when only the immediate rule would run. SGT through the cursor.</small>
+<div id="jumps" role="group" aria-label="Waiting hours"></div>
+<p id="reason" role="status"></p>
+<div class="row"><button id="nextWait">Next wait</button><button id="returnEnd">Full window</button></div>
+</div>
+<details><summary>How restart works</summary><p>Any missing, delayed or unknown update puts the simulated mode on hold and resets confirmation. Restart after consecutive normal hourly slots. Count both directions, excluding the initial state. Wait counts only normal slots spent confirming. Intermittent loss also removes 10:00 and 12:00 from Simulate gaps. These are retrospective data-quality decisions, separate from the fixed-ACH model. No physical fan commands or safety judgments.</p></details>
+</div>
+<p id="coverage"></p>
+<table><caption>Modeled indoor PM₂.₅ through cursor · µg/m³</caption><thead><tr><th>ACH</th><th>Hourly mean</th><th>Peak</th></tr></thead><tbody id="results"></tbody></table>
+<small>Only normal hours count. Each new segment starts at 6 µg/m³. Shading follows the selected air exchange rate.</small>
+</section>
+<footer>Outdoor data · National Environment Agency, Singapore · <a href="https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view">PM₂.₅ via data.gov.sg</a> · Accessed <span id="access"></span> · <a href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence v1.0</a>.</footer>
+<small>Fetch latest requests public regional values only. No automatic polling. Play advances through downloaded or saved hours. All times are Singapore time (UTC+8).</small>
+<details><summary>Model assumptions</summary><p>The indoor model starts at 6 µg/m³. Each outdoor reading represents the preceding hour, held constant for a one-hour mass balance. The room is well mixed, with full outdoor penetration, no indoor sources and particle removal of 0.6/h. Changing air exchange recomputes the entire displayed window. The 24 slots end at the latest observation. Delay is measured from observation to the provider’s update timestamp, not first delivery. The 60-minute cutoff is a demo assumption. Simulate gaps removes 08:00 and assigns a 90-minute update lag to 16:00 on the saved day. Neither issue occurred in the original archive. No assessment of safety or actual building performance.</p></details>
+</main>
+<script src="air.js"></script><script src="outdoor.js"></script></html>

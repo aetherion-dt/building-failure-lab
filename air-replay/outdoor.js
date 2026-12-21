@@ -1,0 +1,246 @@
+const endpoint='https://api-open.data.gov.sg/v2/real-time/api/pm25'
+const hour=3600000
+const local=t=>new Date(t+8*hour).toISOString().slice(0,16).replace('T',' ')
+// Official updatedTimestamp offsets from each hourly timestamp, in seconds.
+const offsets=[2734,2731,2728,2729,2734,2729,2734,2731,2730,2734,2729,2737,2764,2738,2730,2730,2733,2729,2741,2731,2734,2730,2730,2729]
+const saved=[4,4,8,5,3,7,6,5,4,5,6,9,4,3,3,4,11,4,3,3,5,6,6,11]
+  .map((pm,i)=>{
+    const at=Date.parse('2026-12-20T00:00:00+08:00')+i*hour
+    return {at,pm,updated:at+offsets[i]*1000}
+  })
+function parse(data){
+  if(data.code!==0||!Array.isArray(data.data?.items))throw Error('Invalid API response')
+  return data.data.items.map(r=>({at:Date.parse(r.timestamp),updated:Date.parse(r.updatedTimestamp),pm:r.readings?.pm25_one_hourly?.central}))
+    .filter(r=>Number.isFinite(r.at)&&Number.isFinite(r.pm)&&r.pm>=0)
+}
+function window24(rows,last){
+  const map=new Map(rows.map(r=>[r.at,r]))
+  return Array.from({length:24},(_,i)=>{
+    const at=last-(23-i)*hour
+    return map.get(at)??{at,pm:null}
+  })
+}
+function quality(r){
+  if(!Number.isFinite(r.pm)||r.pm<0)return 'Missing'
+  if(!Number.isFinite(r.updated)||r.updated<r.at)return 'Unknown'
+  return r.updated-r.at>hour?'Delayed':'Normal'
+}
+function example(){
+  return window24(saved.filter((_,i)=>i!==8).map((r,i)=>
+    r.at===saved[16].at?{...r,updated:r.at+90*60000}:r),saved.at(-1).at)
+}
+function intermittent(){
+  return example().map((r,i)=>i===10||i===12?{at:r.at,pm:null}:r)
+}
+// Compare hypothetical resume decisions, independent of the concentration solver.
+function recovery(rows,required){
+  let active=true,streak=0,switches=0,waiting=0,longest=0
+  const resumed=[]
+  const states=rows.map((r,i)=>{
+    const previous=active
+    if(quality(r)!=='Normal'){
+      active=false
+      streak=0
+    }else if(!active){
+      active=++streak>=required
+      if(active)resumed.push(r.at)
+      else {waiting++;longest=Math.max(longest,streak)}
+    }
+    if(i>0 && active!==previous)switches++
+    return active?'Run':streak?'Wait':'Hold'
+  })
+  return {states,switches,waiting,resumed,longest}
+}
+function indoors(rows,ach){
+  const advance=typeof module==='undefined'?step:require('./air').step
+  let c=6
+  return rows.map(r=>{
+    if(quality(r)!=='Normal'){c=6;return null}
+    return c=advance(c,0,ach*r.pm,ach+.6)
+  })
+}
+function compare(rows){
+  return [0.3,1,3].map(rate=>{
+    const points=indoors(rows,rate).filter(Number.isFinite)
+    const n=points.length
+    return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
+  })
+}
+if(typeof module!=='undefined')module.exports={saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof document!=='undefined')initOutdoor()
+function initOutdoor(){
+  const $=id=>document.getElementById(id)
+  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  let rows=saved,source='Saved observations',access='2026-12-21',timer,request
+  function pause(){
+    clearInterval(timer)
+    timer=null
+    $('play').textContent=$('motion').checked?'Step':'Play'
+  }
+  function jump(index){
+    pause()
+    $('seek').value=index
+    render()
+    const current=$('jumps').querySelector('[aria-current=true]')
+    ;(current||$('returnEnd')).focus({preventScroll:true})
+    $('review').scrollIntoView({block:'nearest',behavior:'instant'})
+  }
+  $('returnEnd').onclick=()=>jump(rows.length-1)
+  $('nextWait').onclick=()=>{
+    const next=recovery(rows,+$('confirm').value).states.findIndex((s,i)=>i>+$('seek').value&&s==='Wait')
+    if(next>=0)jump(next)
+    else $('reason').textContent='No later wait in this snapshot. '+decision
+  }
+  let decision=''
+  function explain(slice,run,required){
+    const i=slice.length-1
+    const time=j=>local(slice[j].at).slice(11)
+    const waits=run.states.flatMap((state,j)=>state==='Wait'?[j]:[])
+    const group=$('jumps')
+    const signature=waits.join(',')+'|'+slice[0].at+'|'+i
+    if(group.dataset.signature!==signature){
+      group.dataset.signature=signature
+      group.replaceChildren()
+      if(!waits.length)group.textContent='No waiting hours so far.'
+      for(const j of waits){
+        const button=document.createElement('button')
+        button.textContent=time(j)
+        button.setAttribute('aria-label','Review '+local(slice[j].at)+' SGT')
+        button.setAttribute('aria-current',String(j===i))
+        button.onclick=()=>jump(j)
+        group.append(button)
+      }
+    }
+    $('nextWait').disabled=i===rows.length-1
+    const state=run.states[i]
+    const lastHold=run.states.lastIndexOf('Hold')
+    const current=local(slice[i].at)+' SGT · '
+    if(state==='Hold'){
+      decision=current+quality(slice[i])+' update. Both rules hold. Confirmation reset to 0/'+required+'.'
+    }else if(state==='Wait'){
+      const count=i-lastHold
+      decision=current+'Outdoor '+slice[i].pm+' µg/m³. '+quality(slice[lastHold])+' at '+time(lastHold)+
+        ' reset the count. Immediate: run. Selected: wait ('+count+'/'+required+' normal). Need '+(required-count)+' more.'
+    }else{
+      decision=current+'Both rules run. '+(lastHold<0?'No interruption so far.':
+        'Confirmed '+required+' consecutive normal hours at '+time(lastHold+required)+'.')
+    }
+    if($('reason').textContent!==decision)$('reason').textContent=decision
+  }
+  function drawRecovery(slice){
+    const required=+$('confirm').value
+    const policies=[1,2,3].map(n=>recovery(slice,n))
+    const runs=[policies[0],policies[required-1]]
+    explain(slice,runs[1],required)
+    $('policy').innerHTML=policies.map((r,i)=>{
+      const n=i+1
+      const state=r.states.at(-1)
+      const resume=r.resumed.length?local(r.resumed.at(-1)).slice(11):'—'
+      return '<tr class="'+(n===required?'selected':'')+'"><td>'+n+'</td><td>'+state+'</td><td>'+r.switches+'</td><td>'+r.waiting+'</td><td>'+r.longest+'</td><td>'+resume+'</td></tr>'
+    }).join('')
+    $('strips').innerHTML=runs.map((r,i)=>'<div class="strip" aria-label="'+(i?required:1)+' sample rule">'+
+      r.states.map((v,j)=>'<span class="'+v+'" title="'+local(slice[j].at)+' '+v+'">'+({Run:'●',Hold:'×',Wait:'·'})[v]+'</span>').join('')+'</div>').join('')
+    $('trade').textContent=(runs[0].switches-runs[1].switches)+' fewer transitions · '+runs[1].waiting+' extra normal hours held through '+local(slice.at(-1).at).slice(11)+' SGT'
+  }
+  function render(){
+    const i=+$('seek').value
+    const model=indoors(rows,+$('rate').value)
+    const sample=rows[i],state=quality(sample)
+    const known=state==='Normal'
+    const fmt=v=>Number.isFinite(v)?v.toFixed(1):'—'
+    $('out').textContent=fmt(sample.pm)
+    $('inside').textContent=fmt(model[i])
+    $('time').textContent=local(sample.at)+' SGT'
+    const diff=model[i]-(model[i-1]??6)
+    const lag=Number.isFinite(sample.updated)&&sample.updated>=sample.at?' · Update +'+((sample.updated-sample.at)/60000).toFixed(1)+' min':''
+    $('delta').textContent=state+lag+(known?' · Indoor Δ '+(diff>0?'+':'')+diff.toFixed(2)+' µg/m³'+(model[i-1]==null?' · Starts at 6':''):' · Excluded from every scenario')
+    const slice=rows.slice(0,i+1)
+    drawRecovery(slice)
+    const gaps=slice.filter(r=>quality(r)!=='Normal')
+    $('coverage').textContent=(slice.length-gaps.length)+' of '+slice.length+' hours compared'+
+      gaps.map(r=>' · '+local(r.at).slice(11)+' '+quality(r)).join('')
+    $('results').innerHTML=compare(slice).map(r=>'<tr class="'+(r.rate===+$('rate').value?'selected':'')+'"><td>'+r.rate+'</td><td>'+fmt(r.mean)+'</td><td>'+fmt(r.peak)+'</td></tr>').join('')
+    const width=Math.max(245,$('chart').clientWidth),top=Math.ceil(Math.max(6,...rows.map(r=>r.pm))/5)*5
+    const x=j=>30+(width-54)*j/Math.max(1,rows.length-1),y=v=>176-154*v/top
+    const markers=slice.map((r,j)=>{
+      const q=quality(r)
+      if(q==='Normal')return ''
+      return '<g data-quality="'+q+'"><path d="M'+x(j)+' 21V176" stroke="#896139" stroke-dasharray="2 3"/><text x="'+x(j)+'" y="15" text-anchor="middle">'+({Missing:'×',Delayed:'D',Unknown:'?'})[q]+'</text></g>'
+    }).join('')
+    const line=(values,key,color,dash)=>values.slice(0,i+1).map((v,j)=>{
+      if(!Number.isFinite(v))return ''
+      const point='<circle cx="'+x(j)+'" cy="'+y(v)+'" r="'+(j===i?4:2)+'" fill="'+color+'"><title>'+key+' '+v.toFixed(1)+'</title></circle>'
+      if(!j||!Number.isFinite(values[j-1])||model[j]===null||model[j-1]===null)return point
+      return '<line x1="'+x(j-1)+'" y1="'+y(values[j-1])+'" x2="'+x(j)+'" y2="'+y(v)+'" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="'+dash+'"/>'+point
+    }).join('')
+    $('chart').setAttribute('viewBox','0 0 '+width+' 210')
+    $('chart').innerHTML='<g fill="#465f71" font-size="12">'+[0,top/2,top].map(v=>'<path d="M30 '+y(v)+'H'+(width-24)+'" stroke="#d7e1e7"/><text x="24" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>').join('')+
+      rows.map((r,j)=>j===rows.length-1||((rows.length-1-j)%Math.ceil(50*(rows.length-1)/(width-54))===0)?'<text x="'+x(j)+'" y="196" text-anchor="middle">'+local(r.at).slice(11)+'</text>':'').join('')+
+      markers+'<path d="M'+x(i)+' 16V176" stroke="#7d929e"/>'+line(rows.map(r=>r.pm),'Outdoor','#115985','none')+line(model,'Indoor','#994505','6 4')+'</g>'
+  }
+  function display(next,label,when){
+    pause()
+    rows=next
+    source=label
+    access=when
+    $('status').className=''
+    $('status').textContent=source
+    $('access').textContent=access.slice(0,10)
+    $('stamp').textContent=rows.length+' hourly slots · Last observation '+local(rows.at(-1).at)+' SGT · Retrieved '+access
+    $('seek').max=rows.length-1
+    $('seek').value=rows.length-1
+    $('play').disabled=rows.length<2
+    render()
+  }
+  async function read(url,signal){
+    const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal})
+    if(!res.ok)throw Error('HTTP '+res.status)
+    return parse(await res.json())
+  }
+  $('latest').onclick=async()=>{
+    pause()
+    const controller=new AbortController()
+    request=controller
+    const timeout=setTimeout(()=>controller.abort(),12000)
+    $('latest').disabled=true
+    $('status').textContent='Fetching public readings… Showing '+source
+    try{
+      const [latest]=await read(endpoint,controller.signal)
+      if(!latest||latest.at>Date.now()+60000)throw Error('Invalid timestamp')
+      const dates=[...new Set([latest.at,latest.at-23*hour].map(t=>local(t).slice(0,10)))]
+      const parts=await Promise.all(dates.map(date=>read(endpoint+'?date='+date,controller.signal)))
+      if(request!==controller)return
+      const next=window24([...parts.flat(),latest],latest.at)
+      display(next,'API snapshot'+(Date.now()-latest.at>2*hour?' · stale (>2 h)':''),local(Date.now())+' SGT')
+    }catch{
+      if(request===controller){
+        $('status').className='error'
+        $('status').textContent='Fetch failed · Still showing '+source
+      }
+    }finally{
+      clearTimeout(timeout)
+      if(request===controller){request=null;$('latest').disabled=false}
+    }
+  }
+  for(const id of ['archive','example','bursts'])$(id).onclick=()=>{
+    request?.abort();request=null;$('latest').disabled=false
+    if(id==='bursts')display(intermittent(),'Saved observations · SIMULATED intermittent loss','2026-12-21')
+    else if(id==='example')display(example(),'Saved observations · SIMULATED gap and delay','2026-12-21')
+    else display(saved,'Saved observations','2026-12-21')
+  }
+  $('play').onclick=()=>{
+    if(timer)return pause()
+    const next=()=>{$('seek').value=(+$('seek').value+1)%rows.length;render();if(+$('seek').value===rows.length-1)pause()}
+    next()
+    if(!$('motion').checked&&+$('seek').value!==rows.length-1){$('play').textContent='Pause';timer=setInterval(next,850)}
+  }
+  $('seek').oninput=()=>{pause();render()}
+  $('end').onclick=()=>{pause();$('seek').value=rows.length-1;render()}
+  $('confirm').onchange=render
+  $('rate').onchange=render
+  $('motion').checked=motion.matches
+  $('motion').onchange=pause
+  motion.onchange=()=>{$('motion').checked=motion.matches;pause()}
+  display(saved,source,access)
+  new ResizeObserver(render).observe($('chart'))
+}

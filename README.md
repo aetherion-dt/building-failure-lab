@@ -1,5 +1,9 @@
 # Building Failure Lab
 
+### Outdoor PM₂.₅ and ventilation restart
+
+[Open the experiment guide](air-replay/README.md#outdoor-observations-and-restart-rules) to compare one, two or three normal hourly updates before a simulated restart. The example uses Singapore outdoor observations with clearly marked synthetic interruptions. The indoor response is modeled.
+
 ### Indoor air quality
 
 [Kitchen hood delay simulator](https://labs.atrn.ai/demo/building-failure-lab/air-replay/) · [Air replay model and tests](air-replay/)
@@ -166,7 +170,7 @@ The suite also tests touch selection, intake loss, reset and duration changes, c
 
 Peak CO₂ is the largest room value at the end of the interval. Affected population counts loss of supply only. It does not measure exposure or health risk. Idle energy is already included in total fan energy. Zero energy during a complete outage means ventilation has stopped.
 
-The model assumes ideal mixing and simultaneous faults. It omits leakage, recirculation, independent intake paths, startup energy and thermal loads. The browser uses fixed fault, start command and repair times. Adjustable delays approximate startup and air transport. The model omits gradual fan acceleration, variable duct velocities and staged repairs. The two start outcomes have no assigned probabilities. The checks establish agreement with synthetic expectations only. No field measurements were used. Use the simulator for scenario exploration only.
+The model assumes ideal mixing and simultaneous faults. It omits leakage, recirculation, independent intake paths, startup energy and thermal loads. The browser uses fixed fault, start command and repair times. Adjustable delays approximate startup and air transport. The model omits gradual fan acceleration, variable duct velocities and staged repairs. The two start outcomes have no assigned probabilities. The checks establish agreement with synthetic expectations only. The building fault model uses no field measurements. The separate outdoor replay uses attributed public observations. Use the simulator for scenario exploration only.
 
 ## License
 

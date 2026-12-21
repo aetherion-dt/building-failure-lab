@@ -52,7 +52,7 @@ function replay(log,now){
       retries:received.slice(1).map(r=>r.arrival)}
   })
 }
-if(typeof module!=='undefined') module.exports={presets,simulateAir,records,replay}
+if(typeof module!=='undefined') module.exports={step,presets,simulateAir,records,replay}
 
 // Annotations live outside the monitor log. Only received samples can be compared.
 function reviews(log,notes,scenario,now){
