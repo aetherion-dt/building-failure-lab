@@ -121,3 +121,9 @@ Rewind to exclude later transitions or change the confirmation rule to recompute
 Open **Restart workload** in the intermittent example at the end of the replay. Immediate restart produces four simulated restarts and zero waiting hours. Two confirmations produce two restarts and four waiting hours. Three confirmations produce two restarts and six waiting hours. Both confirmation rules skip two completed brief runs, so their total waits per avoided restart are 2.0 and 3.0 hours respectively.
 
 Starts exclude the initial running state. Wait includes every normal hour spent waiting through the cursor, including pending waits. Only a complete Hold → Wait → Hold sequence counts as avoided. A pending restart may still occur, so a lower start count alone does not prove avoidance. The ratio is undefined (—) until at least one avoidance is confirmed. This comparison measures simulated restart activity and delay, without assigning monetary cost, equipment wear or staffing effort.
+
+### Check recovery after a data interruption
+
+Open **Restart follow-up** for the selected rule. Review the first flagged observation and the restart time in SGT. Repeated holds during confirmation stay in one incident. A simulated restart remains pending until the next consecutive hourly slot. Another Run confirms that single follow-up. A new Hold marks the previous restart as interrupted and opens another incident. A timestamp gap prevents confirmation.
+
+In the intermittent example, two confirmations restart at 14:00 and pass the 15:00 follow-up. Three confirmations restart at 15:00 and encounter a delayed record at 16:00. Rewind to inspect only evidence available through the cursor. This checks continuity of a simulated decision, not airflow, fan condition or indoor safety.

@@ -107,6 +107,13 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <small>Jump to an hour when only the immediate rule would run. SGT through the cursor.</small>
 <div id="jumps" role="group" aria-label="Waiting hours"></div>
 <p id="reason" role="status"></p>
+<details id="incidentLog">
+<summary id="incidentTitle">Restart follow-up</summary>
+<table id="incidentTable" aria-label="Simulated restart follow-up in SGT">
+<thead><tr><th>First hold</th><th>Restart</th><th>Follow-up</th></tr></thead>
+<tbody id="incidentRows"></tbody></table>
+<small>Check the flagged observation first. Run confirmed requires one more hourly Run after the simulated restart. This checks data continuity only. Fan operation is not measured.</small>
+</details>
 <div class="row"><button id="nextWait">Next wait</button><button id="returnEnd">Full window</button></div>
 </div>
 <details><summary>How restart works</summary><p>Any missing, delayed or unknown update puts the simulated mode on hold and resets confirmation. Restart after consecutive normal hourly slots. Count both directions, excluding the initial state. Wait counts only normal slots spent confirming. Intermittent loss also removes 10:00 and 12:00 from Simulate gaps. These are retrospective data-quality decisions, separate from the fixed-ACH model. No physical fan commands or safety judgments.</p></details>

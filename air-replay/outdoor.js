@@ -131,6 +131,31 @@ function burden(rows,run){
   return {starts:run.resumed.length,wait:run.waiting,avoided,
     hoursPerAvoided:avoided?run.waiting/avoided:null}
 }
+// Track one incident across repeated holds until restart, then check the next hour.
+function incidentLog(rows,states){
+  const log=[]
+  let open=null
+  states.forEach((state,i)=>{
+    if(i && rows[i].at-rows[i-1].at!==hour){
+      if(open)open.status='History gap'
+      open=null
+    }
+    if(open && open.restart!==null){
+      open.status=state==='Run'?'Run confirmed':'Interrupted again'
+      open=null
+    }
+    if(!open && state==='Hold'){
+      open={start:i,restart:null,status:'On hold'}
+      log.push(open)
+    }
+    if(!open)return
+    if(state==='Run'){
+      open.restart=i
+      open.status='Follow-up pending'
+    }else open.status=state==='Hold'?'On hold':'Confirming'
+  })
+  return log
+}
 function recovery(rows,required,verified=-1){
   let active=true,streak=0,switches=0,waiting=0,longest=0
   const resumed=[]
@@ -170,7 +195,7 @@ function compare(rows){
     return {rate,n,mean:n?points.reduce((a,b)=>a+b,0)/n:null,peak:n?Math.max(...points):null}
   })
 }
-if(typeof module!=='undefined')module.exports={burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
+if(typeof module!=='undefined')module.exports={incidentLog,burden,avoidedStarts,transitions,verification,changesSince,evidence,saved,parse,window24,quality,example,compare,indoors,intermittent,recovery}
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
@@ -342,6 +367,17 @@ function initOutdoor(){
     $('eventTable').hidden=!events.length
     $('eventEmpty').hidden=!!events.length
     explain(slice,runs[1],required)
+    const incidents=incidentLog(slice,runs[1].states)
+    $('incidentTitle').textContent='Restart follow-up · '+(incidents.at(-1)?.status??'No hold observed')
+    $('incidentTable').hidden=!incidents.length
+    $('incidentRows').replaceChildren(...incidents.reverse().map(({start,restart,status})=>{
+      const row=document.createElement('tr')
+      const time=i=>local(slice[i].at).slice(11)
+      row.insertCell().textContent=time(start)+' '+quality(slice[start])
+      row.insertCell().textContent=restart===null?'—':time(restart)
+      row.insertCell().textContent=status
+      return row
+    }))
     const avoided=avoidedStarts(slice,runs[1].states)
     const latest=avoided.at(-1)
     const inspect=$('avoidedStart')
