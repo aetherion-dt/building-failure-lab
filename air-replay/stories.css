@@ -57,3 +57,16 @@ body:has(#story) h1+p{margin:3px 0 8px;font-size:14px}
 #story #bimPanel small{margin-top:4px}#story #spaceInfo:empty{display:none}
 #story .st-line:has(#bimView) button{font-size:13px;padding:5px 8px}
 @media(max-width:600px){#story #bimPanel :is(button,select){min-height:41px}}
+#story canvas.flowView{aspect-ratio:520/374}
+#story #airPath{font-size:13px;line-height:1.48;margin:6px 0}
+#airPath .flowStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-variant-numeric:tabular-nums;font-weight:650;gap:4px}
+#airPath .flowStats span{font-size:clamp(12px,1vw,14px);border-radius:5px;padding:5px 3px;text-align:center;color:#183649;background:#edf2f6}
+#airPath .flowStats span:nth-child(2){color:#006559;background:#e0f4ed}
+#airPath .flowStats span:nth-child(3){color:#a1370c;background:#fff0e6}
+#airPath .flowStats span:after{content:" mg/min";font-size:.83em;white-space:nowrap;font-weight:500}
+#airPath .flowCaption{margin:6px 1px 0;color:#3e5a68;min-height:3em}
+html[data-theme=dark] #airPath .flowCaption{color:#d2e3ec}
+@media(max-width:620px){
+ #airPath .flowStats span:after{display:block}
+ #story #airPath{font-size:12px}
+}

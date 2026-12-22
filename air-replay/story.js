@@ -21,6 +21,7 @@
  let frame=0,step=-1,interval,anim=0,visible=false,last=0
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let initial=null
+ const flow=window.installAirFlow(canvas,t=>{get('stMin').value=t;get('stMin').dispatchEvent(new Event('input',{bubbles:true}))})
  const scene=create()
  let spatial=false
  const tabs=document.createElement('div')
@@ -54,6 +55,7 @@
   btn.setAttribute('aria-pressed',useBim)
   if(bim)bim.panel.hidden=!useBim
   spatial=on
+  flow.show(!on)
   canvas.onclick=on?null:flatClick
   camera.enable(on)
   controls.hidden=!on
@@ -183,7 +185,7 @@
  for(const ev of ['input','click','change'])document.addEventListener(ev,manual,true)
  window.refreshStory=update
  update()
- switchView(!!bim,!!bim)
+ switchView(!!bim&&location.hash!=='#flow',!!bim&&location.hash!=='#flow')
  const airLink='https://www.airgradient.com/documentation/kb/global-indoor-air-quality-dataset/'
  const dataPanel=get('stData')
  const link=get('stSensor')
@@ -275,35 +277,7 @@ function create(){
  function paint(f){
   if(showingBim)return bim.render(c,{series:q.map(r=>r.pm),baseline:p.map(r=>r.pm),active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
   if(spatial)return renderSpace({active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
-  const n=q[t].pm
-  text('PM₂.₅',18,29,18);text('발생 10–35분  ·  입자 표현은 개념도',503,28,16,gray,500,'right')
-  rect(16,42,488,126,'#dce9e9',8)
-  rect(38,137,160,22,'#809a9e');rect(68,128,94,12,ink)
-  rect(99,42,29,27,ink);rect(47,64,133,14,active?teal:gray)
-  rect(410,62,72,61,'#fff',6)
-  for(let j=0;j<4;j++){
-   const a=(vent.checked?f*2:0)+j*Math.PI/2
-   line(446,93,446+21*Math.cos(a),93+21*Math.sin(a),vent.checked?teal:gray,8)
-  }
-  for(let j=0;j<Math.min(135,Math.round(n*.28));j++){
-   const x=(j*53+f*(vent.checked?29:4))%465
-   dot(25+x,53+(j*23)%103+Math.sin(j+f)*4,2.9,'#ac5628a0')
-  }
-  if(source)for(let j=0;j<25;j++){
-   const m=(j*.037+f*.48)%1
-   dot(85+j%7*9+m*m*(active?3:163),125-m*45,2.7,rust)
-  }
-  if(active)for(let i=0;i<3;i++){let y=91+(f*25)%17;line(77+i*36,y+8,77+i*36,y-7,teal,3)}
-  text('즉시 가동',18,194,17,teal);text('선택 조건',126,194,17,rust);text('60분 예측',500,194,16,gray,500,'right')
-  const max=Math.max(...q.map(a=>a.pm),...p.map(a=>a.pm),1)
-  const x=i=>22+i*7.9,y=n=>272-65*n/max
-  rect(x(10),202,x(35)-x(10),73,'#f6e8d4',0)
-  for(const [arr,col] of [[q,rust],[p,teal]]){
-   for(let i=1;i<=60;i++)line(x(i-1),y(arr[i-1].pm),x(i),y(arr[i].pm),col,3)
-   dot(x(t),y(arr[t].pm),5,col)
-  }
-  line(x(t),201,x(t),277,ink,1.5)
-  for(let i=0;i<=60;i+=15)text(i+'′',x(i),297,16,gray,500,'center')
+  flow.draw({q,p,t,active,vent:vent.checked,place:place.value,lag,source,hood:hood.checked},f)
  }
  return {motion:true,update:values,paint,steps:[
  ['발생 전입니다. 10분부터 입자가 발생합니다. 5분 지연을 눌러 조리 중 농도를 확인하세요.',()=>setCase(9,5)],

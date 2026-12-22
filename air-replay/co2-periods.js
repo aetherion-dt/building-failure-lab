@@ -1,5 +1,6 @@
 ;(()=>{
   function periods(values,limit){
+    if(!Number.isFinite(limit))throw new RangeError('Invalid comparison level')
     const entries=[]
     let total=0,missing=0
     for(let i=0;i<values.length;){
@@ -14,6 +15,14 @@
     }
     return {entries,total,missing}
   }
+  function weekly(archive,limit){
+    return Object.entries(archive).map(([date,[values]])=>{
+      const {entries,total,missing}=periods(values,limit)
+      return {date,minutes:total*15,valid:values.length-missing,missing,intervals:entries.length,
+        target:entries[0]?.start??Math.max(0,values.findIndex(Number.isFinite))}
+    })
+  }
+  periods.weekly=weekly
   if(typeof module!=='undefined' && module.exports){module.exports=periods;return}
   const host=document.querySelector('#week[data-week="air"]')
   const root=host?.shadowRoot
@@ -50,6 +59,47 @@
   const limit=find('input'),list=find('select'),track=find('.cpTrack')
   const [start,finish]=panel.querySelectorAll('button')
   const min=t(' min','분','分')
+  const week=document.createElement('div')
+  week.className='cpWeek'
+  week.setAttribute('role','group')
+  const caption=document.createElement('small')
+  caption.textContent=t('Minutes ≥ level · valid slots / 96','기준 이상 시간(분) · 유효 기록 / 96','基準以上の時間（分）· 有効記録 / 96')
+  week.setAttribute('aria-label',caption.textContent)
+  find('.cpNow').before(caption,week)
+  const buttons=Object.keys(window.taltechWeek).map(day=>{
+    const button=document.createElement('button')
+    button.type='button'
+    button.innerHTML='<b></b><i></i><span>'+day.slice(5).replace('-','/')+'</span><span></span>'
+    button.onclick=()=>{
+      date.value=day
+      date.dispatchEvent(new Event('change'))
+      slider.value=button.dataset.target
+      slider.dispatchEvent(new Event('input'))
+      render()
+    }
+    week.append(button)
+    return button
+  })
+  function drawDays(valid,n){
+    const stats=weekly(window.taltechWeek,valid?n:Number.MAX_VALUE)
+    const max=Math.max(1,...stats.map(d=>d.minutes))
+    const current=stats.find(d=>d.date===date.value)
+    summary.textContent=current.date+' · '+t('Intervals ','구간 ','区間 ')+(valid&&current.valid?current.intervals:'—')+' · '+t('Missing ','결측 ','欠測 ')+current.missing
+    stats.forEach((d,i)=>{
+      const b=buttons[i]
+      const value=valid&&d.valid?d.minutes:'—'
+      b.disabled=!valid
+      b.dataset.target=d.target
+      b.setAttribute('aria-pressed',String(date.value===d.date))
+      b.firstChild.textContent=value
+      b.lastChild.textContent=d.valid+'/96'
+      b.style.setProperty('--fill',valid?100*d.minutes/max+'%':'0%')
+      b.classList.toggle('partial',!!d.missing)
+      b.title=d.date+' · '+value+min+' · '+d.valid+'/96 · '+t('Missing ','결측 ','欠測 ')+d.missing+
+        (valid&&d.valid?' · '+t('Intervals ','구간 ','区間 ')+d.intervals:'')
+      b.setAttribute('aria-label',b.title)
+    })
+  }
   let key,entries=[]
   function actions(){
     const e=entries[list.selectedIndex]
@@ -75,9 +125,10 @@
     const valid=limit.validity.valid
     const result=valid?periods(a,n):{entries:[],total:0,missing:0}
     entries=result.entries
+    drawDays(valid,n)
     limit.setAttribute('aria-invalid',String(!valid))
     find('.cpCount').textContent=!valid?t('Enter an integer 0–9999','0~9999 정수 입력','0～9999の整数を入力'):
-      '≥ '+n+' ppm · '+result.total*15+min+' · '+t('Missing ','결측 ','欠測 ')+result.missing*15+min
+      '≥ '+n+' ppm · '+(result.missing===96?'—':result.total*15+min)+' · '+t('Missing ','결측 ','欠測 ')+result.missing*15+min
     track.replaceChildren(...a.map((v,i)=>{
       const cell=document.createElement('i')
       cell.dataset.i=i

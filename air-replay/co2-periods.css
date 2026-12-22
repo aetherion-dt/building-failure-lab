@@ -19,3 +19,13 @@
 #coPeriods.night :is(summary,small){color:#c4e4fa}
 .cpBody option{background:Canvas;color:CanvasText}
 #coPeriods .cpNow{display:block;color:inherit;background:transparent;font:inherit;font-variant-numeric:tabular-nums;text-align:left;padding:0;margin:0}
+.cpWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cpWeek button{display:grid;justify-items:center;gap:1px;line-height:15px;padding:3px 0;font-size:11px;font-variant-numeric:tabular-nums}
+.cpWeek button[aria-pressed=true]{background:#11756d14;box-shadow:inset 0 0 0 2px #127970}
+.night .cpWeek button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #74ded1}
+.cpWeek i{display:flex;align-items:end;width:58%;height:36px;background:#839aaa26;border-radius:3px;overflow:hidden}
+.cpWeek i::before{content:"";width:100%;height:var(--fill);background:#20837c}
+.night .cpWeek i::before{background:#67c7bb}
+.cpWeek .partial i{background:repeating-linear-gradient(135deg,#8797a670 0 2px,transparent 2px 5px)}
+.cpWeek button span:last-child{font-size:10px}
+@container(max-width:390px){.cpWeek{gap:2px}.cpWeek button{font-size:10px;letter-spacing:-.3px}.cpWeek button span:last-child{font-size:9px}}

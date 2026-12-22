@@ -2,6 +2,16 @@
 
 [Browser demo](https://labs.atrn.ai/demo/building-failure-lab/air-replay/) · [Model](air.js) · [Checks](test.js)
 
+### Where do the particles go?
+
+[Trace the two air paths](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en#flow). Move between minutes 14 and 15 in the kitchen scenario. The source emits 18 mg/min from minute 10 up to minute 35. With a five-minute delay the hood starts at minute 15 and captures 13.5 mg/min. The remaining 4.5 mg/min enters the room.
+
+![Hood capture, room dispersion and ventilation at minute 17](../docs/hood-flow.png)
+
+Green arrows mark source capture, orange marks dispersion and blue shows the separate room fan and outdoor air exchange. Turning off that fan leaves passive exchange at 0.3 changes per hour. The model tracks a well-mixed room. The moving dots are schematic. The hood model ends at capture and makes no assumption about downstream filtration or discharge. Run `node air-flow.test.cjs` to reconcile the displayed rates with each one-minute model step.
+
+The weekly CO₂ bars below the simulation use archived measurements. Select a day to inspect its intervals. A missing reading leaves the duration unobserved.
+
 ![TalTech readings in the same quarter hour across seven days](../docs/time-comparison.png)
 
 ### How long did CO₂ meet or exceed the comparison level?
