@@ -6,6 +6,8 @@
 
 ### Indoor air quality
 
+Open [TalTech sensor replay](https://labs.atrn.ai/demo/building-failure-lab/air-replay/#week) to compare seven days of indoor measurements. [Data sources and gaps](air-replay/SOURCES.md).
+
 [Kitchen hood delay simulator](https://labs.atrn.ai/demo/building-failure-lab/air-replay/) · [Air replay model and tests](air-replay/)
 
 ![Particle concentration under two hood start times](air-replay/docs/guided.png)

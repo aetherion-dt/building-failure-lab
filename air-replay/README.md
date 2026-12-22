@@ -2,6 +2,8 @@
 
 [Browser demo](https://labs.atrn.ai/demo/building-failure-lab/air-replay/) · [Model](air.js) · [Checks](test.js)
 
+Open **TalTech sensor replay** and select PM₂.₅ on 22 March 2025. Jump to the peak and scrub through nearby intervals. Gray bands mark missing samples. The particulate record comes from a different device than temperature, humidity and CO₂. The [archived readings](SOURCES.md) have no confirmed connection to a kitchen or a ventilation incident. The link under the chart opens the same interval in the 3D building model, where temperature and CO₂ can be used as hypothetical initial conditions.
+
 Press **자동 시연** to explore the emission interval, extraction delay and post-release decay. The top chart compares immediate capture with the selected delay. The lower baseline plots retain the original initial conditions. Particle dots illustrate changes in a single well-mixed zone. They do not represent a computed flow field or individual exposure.
 
 **Public reference data.** The outdoor lookup sends a request to [NEA PM2.5 via data.gov.sg](https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view) under the [Singapore Open Data Licence](https://developers.data.gov.sg/open-data-licence). Readings are shown separately with their timestamps.
