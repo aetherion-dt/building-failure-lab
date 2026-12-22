@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="stories.css"><title>Air replay · Aetherion</title>
+<link rel="stylesheet" href="stories.css"><link rel="stylesheet" href="../spatial.css"><title>Air replay · Aetherion</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:white;color:#192f43;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}
 main{max-width:1140px;margin:auto;padding:0 4% 30px}
@@ -167,7 +167,7 @@ function plot(sim,log,t,place){
       const top=y(r[key])
       return r.state==='Late'?`<path data-sample="${r.at}" d="M${left} ${top}m0 -6l6 6 -6 6 -6 -6z" stroke="#a74809" fill="white" stroke-width="2"/>`:`<circle data-sample="${r.at}" cx="${left}" cy="${top}" r="4.5" fill="#a74809" stroke="white"/>`
     }).join('')
-    const flags=actions.map(m=>`<g class="flag"><link rel="stylesheet" href="stories.css"><title>Action at minute ${m}</title><path d="M${x(m)} 23V142" stroke="#704099" stroke-dasharray="5 3"/><path d="M${x(m)} 30l-5 -8h10z" fill="#704099"/></g>`).join('')
+    const flags=actions.map(m=>`<g class="flag"><link rel="stylesheet" href="stories.css"><link rel="stylesheet" href="../spatial.css"><title>Action at minute ${m}</title><path d="M${x(m)} 23V142" stroke="#704099" stroke-dasharray="5 3"/><path d="M${x(m)} 30l-5 -8h10z" fill="#704099"/></g>`).join('')
     return `<article><div class="row"><span>${gas?'CO₂':'PM₂.₅'}</span><strong id="${key}">${sim[t][key].toFixed(gas?0:1)}${range?'–'+sim[t].upper.toFixed(0):''} ${unit}</strong><span class="rust">Sample at ${received.at} min · ${received[key]} ${unit}</span></div>
     <svg viewBox="0 0 ${width} 170" fill="#374f61" font-size="12" aria-label="${key} over elapsed minutes">
     ${gas?'':`<rect x="${x(10)}" y="22" width="${x(35)-x(10)}" height="120" fill="#f3eee1"/>`}${grid}${ticks}
@@ -214,4 +214,4 @@ for(const id of ['place','vent','hood','seek'])el(id).oninput=()=>{pause();rende
 el('delay').oninput=()=>{showTrial();globalThis.refreshStory?.()}
 bindWindow()
 render()
-</script><script src="taltech.js"></script><script src="story.js"></script><script src="measurements.js"></script><script src="history-view.js"></script></html>
+</script><script src="../orbit.js"></script><script src="taltech.js"></script><script src="story.js"></script><script src="measurements.js"></script><script src="history-view.js"></script></html>

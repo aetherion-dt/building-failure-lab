@@ -9,15 +9,16 @@ function createOrbit(surface,home,update,tap){
  const state={}
  const pointers=new Map()
  let drag,frame,skipClick=false
+ let enabled=true
  const ac=new AbortController()
  function on(node,event,listener,options={}){
-  node.addEventListener(event,listener,{...options,signal:ac.signal})
+  node.addEventListener(event,e=>{if(enabled)listener(e)},{...options,signal:ac.signal})
  }
  function refresh(){
   if(!frame)frame=requestAnimationFrame(()=>{frame=null;update()})
  }
  function reset(){
-  Object.assign(state,home,{target:home.target.slice()})
+  Object.assign(state,home,{target:home.target.slice(),dx:0,dy:0})
   refresh()
  }
  function view(){
@@ -53,14 +54,22 @@ function createOrbit(surface,home,update,tap){
  function zoom(factor,x,y){
   const {distance,target}=state
   const next=clamp(distance*factor,home.distance*.42,home.distance*1.9)
-  if(x!=null){
+  if(home.screen&&x!=null){
+   const ratio=distance/next
+   translate((1-ratio)*(x-surface.clientWidth/2-state.dx),(1-ratio)*(y-surface.clientHeight/2-state.dy))
+  }else if(x!=null){
    const p=view().hit(x,y,target[2]),k=1-next/distance
    if(p)center(target[0]+(p[0]-target[0])*k,target[1]+(p[1]-target[1])*k)
   }
   state.distance=next
   refresh()
  }
+ function translate(dx,dy){
+  state.dx=clamp(state.dx+dx,-surface.clientWidth*.75,surface.clientWidth*.75)
+  state.dy=clamp(state.dy+dy,-surface.clientHeight*.75,surface.clientHeight*.75)
+ }
  function pan(x,y,dx,dy){
+  if(home.screen){translate(dx,dy);refresh();return}
   const {hit,target}=view(),z=target[2]
   const a=hit(x,y,z),b=hit(x+dx,y+dy,z)
   if(a&&b)center(target[0]+a[0]-b[0],target[1]+a[1]-b[1])
@@ -68,7 +77,7 @@ function createOrbit(surface,home,update,tap){
  }
  function turn(dx,dy){
   state.yaw=(state.yaw-dx)%360
-  state.pitch=clamp(state.pitch+dy,24,88)
+  state.pitch=clamp(state.pitch+dy,home.minPitch??Math.min(24,home.pitch),home.maxPitch??88)
   refresh()
  }
  function point(e){
@@ -133,19 +142,94 @@ function createOrbit(surface,home,update,tap){
   zoom(Math.exp(clamp(delta*(e.ctrlKey ? .008 : .0015),-.35,.35)),...point(e))
  },{passive:false})
  on(surface,'keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select'))return
   const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}
   if(Object.hasOwn(dirs,e.key)){
    const [x,y]=dirs[e.key]
    if(e.shiftKey)pan(surface.clientWidth/2,surface.clientHeight/2,x*18,y*18)
    else turn(x*5,y*5)
-  }else if(e.key==='Home')reset()
+  }else if(e.key==='Home'){reset();home.onReset?.()}
   else if(e.key==='+'||e.key==='=')zoom(.85)
   else if(e.key==='-')zoom(1/.85)
   else return
   e.preventDefault()
  })
  reset()
- return {view,reset,zoom,turn,projection(value){state.perspective=value;refresh()},
+ return {view,reset,zoom,turn,
+  screenView:()=>({azimuth:(home.yaw-state.yaw)*rad,elevation:(state.pitch-home.pitch)*rad,
+   scale:home.distance/state.distance,dx:state.dx,dy:state.dy}),
+  enable(on){enabled=on;if(!on){pointers.clear();drag=null;delete surface.dataset.drag;skipClick=false}},
+  projection(value){state.perspective=value;refresh()},
   dispose(){ac.abort();cancelAnimationFrame(frame);pointers.clear()}}
+}
+
+// Common controls for projected canvases and depth-tested scenes.
+function orbitBar(canvas,options,controls){
+ const lang=(options.lang||document.documentElement.lang||navigator.language).slice(0,2)
+ const tr=(en,ko,ja)=>lang==='ko'?ko:lang==='ja'?ja:en
+ const bar=document.createElement('div')
+ bar.className='orbitBar'
+ bar.translate=false
+ bar.setAttribute('role','group')
+ bar.setAttribute('aria-label',tr('Camera controls','시점 조작','視点操作'))
+ const hint=document.createElement('span'),keys=document.createElement('div')
+ hint.className='orbitHint';keys.className='orbitKeys'
+ for(const [type,title] of [
+  ['pointerText',tr('Drag to orbit · Right-drag to pan · Scroll to zoom','드래그로 회전 · 오른쪽 드래그로 이동 · 휠로 확대·축소','ドラッグで回転・右ドラッグで移動・ホイールで拡大縮小')],
+  ['touchText',tr('One finger to orbit · Two to pan or pinch','한 손가락으로 회전 · 두 손가락으로 이동·확대','1本指で回転・2本指で移動と拡大縮小')]
+ ]){
+  const text=document.createElement('span')
+  text.className=type;text.textContent=title;hint.append(text)
+ }
+ bar.append(hint,keys)
+ function button(key,title,caption,run){
+  const b=document.createElement('button')
+  b.type='button';b.dataset.orbit=key
+  b.title=title;b.setAttribute('aria-label',title)
+  b.textContent=caption
+  b.addEventListener('click',e=>{e.stopPropagation();run()})
+  keys.append(b)
+  return b
+ }
+ if(controls.projection){
+  const select=document.createElement('select')
+  select.dataset.orbit='projection'
+  select.setAttribute('aria-label',tr('Projection','투영 방식','投影方式'))
+  select.add(new Option(tr('Perspective','원근 투영','透視投影'),'perspective'))
+  select.add(new Option(tr('Orthographic','직교 투영','平行投影'),'orthographic'))
+  select.onchange=()=>controls.projection(select.value==='perspective')
+  keys.append(select)
+ }
+ button('turn',tr('Rotate 30°','30도 회전','30度回転'),'↻',()=>controls.turn(-30,0))
+ button('out',tr('Zoom out','축소','縮小'),'−',()=>controls.zoom(1/.83))
+ button('in',tr('Zoom in','확대','拡大'),'+',()=>controls.zoom(.83))
+ if(controls.labels){
+  const b=button('marks',tr('Labels','이름표','ラベル'),'',
+   ()=>b.setAttribute('aria-pressed',String(controls.labels())))
+  b.setAttribute('aria-pressed','true')
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/></svg>'
+ }
+ button('home',tr('Reset view','기본 시점으로 돌아가기','初期視点に戻す'),tr('Reset','기본 시점','初期視点'),()=>{controls.reset();options.onReset?.()})
+ if(options.container)options.container.append(bar)
+ else (options.after||canvas).after(bar)
+ return bar
+}
+
+function attachOrbit(canvas,options={}){
+ if(canvas.tabIndex<0)canvas.tabIndex=0
+ const home={distance:1,target:[0,0,0],yaw:0,pitch:options.pitch??50,minPitch:options.minPitch,maxPitch:options.maxPitch,span:[1,1],perspective:false,
+  screen:true,onReset:options.onReset}
+ const orbit=createOrbit(canvas,home,()=>options.onChange?.(orbit.screenView()),
+  (_,point)=>options.onPick?.(...point))
+ const bar=orbitBar(canvas,options,{turn:orbit.turn,zoom:orbit.zoom,reset:orbit.reset})
+ const original=canvas.style.touchAction
+ function enable(on){
+  bar.hidden=!on
+  orbit.enable(on)
+  canvas.style.touchAction=on?'none':original
+  canvas.classList.toggle('orbitActive',on)
+ }
+ enable(true)
+ return {read:orbit.screenView,reset:orbit.reset,rotate:rad=>orbit.turn(rad*180/Math.PI,0),
+  zoom:orbit.zoom,enable,bar,destroy(){enable(false);orbit.dispose();bar.remove()}}
 }

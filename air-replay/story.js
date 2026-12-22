@@ -22,14 +22,29 @@
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let initial=null
  const scene=create()
- let spatial=false,yaw=.52,grab=null
+ let spatial=false
  const tabs=document.createElement('div')
  tabs.className='st-line';tabs.style.cssText='margin:0 0 7px;gap:5px'
- tabs.innerHTML='<button id="flatView" aria-pressed="true">2D 분석</button><button id="spaceView" aria-pressed="false">3D 공간</button><button hidden id="turnView">회전 ↻</button><small id="spaceInfo"></small>'
+ tabs.innerHTML='<button id="flatView" aria-pressed="true">2D 분석</button><button id="spaceView" aria-pressed="false">3D 공간</button><small id="spaceInfo"></small>'
  canvas.before(tabs)
  const flatClick=canvas.onclick
- const bim=window.taltechView?.(canvas,tabs,()=>repaint())
  let showingBim=false
+ const controls=document.createElement('div')
+ controls.id='orbitControls'
+ const camera=window.attachOrbit(canvas,{
+  lang:new URLSearchParams(location.search).get('lang')||document.documentElement.lang,
+  container:controls,
+  onChange(){if(spatial)repaint()},
+  onPick(x,y){if(showingBim)bim.pickAt(x,y)},
+  onReset(){if(showingBim)bim.home()}
+ })
+ function view(){
+  const v=camera.read(),b=canvas.getBoundingClientRect()
+  return {...v,dx:v.dx*520/(b.width||520),dy:v.dy*306/(b.height||306)}
+ }
+ const bim=window.taltechView?.(canvas,tabs,()=>repaint(),view,()=>camera.reset())
+ canvas.after(controls)
+ new ResizeObserver(()=>{if(spatial)repaint()}).observe(canvas)
  const btn=document.createElement('button')
  btn.id='bimView';btn.textContent='BIM 3D';btn.hidden=!bim;tabs.prepend(btn)
  btn.onclick=()=>switchView(true,true)
@@ -40,26 +55,24 @@
   if(bim)bim.panel.hidden=!useBim
   spatial=on
   canvas.onclick=on?null:flatClick
-  canvas.style.touchAction=on?'pan-y':'auto'
+  camera.enable(on)
+  controls.hidden=!on
   canvas.style.cursor=on?'grab':'pointer'
   get('flatView').setAttribute('aria-pressed',!on);get('spaceView').setAttribute('aria-pressed',on&&!useBim)
-  get('turnView').hidden=!on
-  get('spaceInfo').textContent=useBim?'드래그 회전 · 방 선택':on?'가상 공간 · 좌우로 회전':''
+  get('spaceInfo').textContent=''
   canvas.setAttribute('aria-label',spec[0]+(on?' 3D 모의 공간':' 2D 분석'))
   repaint()
  }
  get('flatView').onclick=()=>switchView(false)
  get('spaceView').onclick=()=>switchView(true)
- get('turnView').onclick=()=>{if(showingBim)return bim.turn();yaw+=Math.PI/4;repaint()}
- canvas.onpointerdown=e=>{if(showingBim){canvas.setPointerCapture(e.pointerId);return bim.down(e)}if(spatial){grab=[e.clientX,yaw];canvas.setPointerCapture(e.pointerId)}}
- canvas.onpointermove=e=>{if(showingBim)return bim.move(e);if(spatial&&grab){yaw=grab[1]+(e.clientX-grab[0])*.012;repaint()}}
- canvas.onpointerup=canvas.onpointercancel=e=>{if(showingBim)bim.up(e);grab=null}
  function renderSpace(state,f){
-  const cos=Math.cos(yaw),sin=Math.sin(yaw),scale=air?35:29,tilt=air?.48:.18
-  const sceneFaces=[]
+  const v=view(),yaw=.52-v.azimuth,cos=Math.cos(yaw),sin=Math.sin(yaw)
+  const scale=(air?35:29)*v.scale
+  const tilt=Math.sin(Math.max(.05,Math.min(1.45,Math.asin(air?.48:.18)+v.elevation)))
+  const zoom=v.scale,sceneFaces=[]
   function project(x,y,z){
    const d=x*sin+z*cos
-   return [260+(x*cos-z*sin)*scale,151+(d*tilt-y*Math.sqrt(1-tilt*tilt))*scale,d*Math.sqrt(1-tilt*tilt)+y*tilt]
+   return [260+v.dx+(x*cos-z*sin)*scale,151+v.dy+(d*tilt-y*Math.sqrt(1-tilt*tilt))*scale,d*Math.sqrt(1-tilt*tilt)+y*tilt]
   }
   function box(x,y,z,w,h,l,fill){
    const pts=Array.from({length:8},(_,i)=>project(x+(i&1?w:-w)/2,y+(i&2?h:-h)/2,z+(i&4?l:-l)/2))
@@ -72,10 +85,10 @@
   }
   function dot(x,y,z,r,col){
    const [u,v,d]=project(x,y,z)
-   sceneFaces.push([d,()=>{c.fillStyle=col;c.beginPath();c.arc(u,v,r,0,Math.PI*2);c.fill()}])
+   sceneFaces.push([d,()=>{c.fillStyle=col;c.beginPath();c.arc(u,v,r*zoom,0,Math.PI*2);c.fill()}])
   }
   const grad=c.createLinearGradient(0,0,0,306);grad.addColorStop(0,'#f4f8fa');grad.addColorStop(1,'#dbe8ed');c.fillStyle=grad;c.fillRect(0,0,520,306)
-  c.save();c.translate(260,air?210:249);c.scale(1,.27);c.filter='blur(12px)';c.fillStyle='#25455e33';c.beginPath();c.arc(0,0,air?150:122,0,Math.PI*2);c.fill();c.restore()
+  c.save();c.translate(260+v.dx,151+v.dy+(air?59:98)*zoom);c.scale(zoom,.27*zoom);c.filter='blur(12px)';c.fillStyle='#25455e33';c.beginPath();c.arc(0,0,air?150:122,0,Math.PI*2);c.fill();c.restore()
   if(air){
    const {active,source,pm,ventOn,t}=state
    box(0,-1.57,0,9,.3,5.8,'#d0dee4')
@@ -163,14 +176,14 @@
   },3300)
  }
  function manual(e){
-  if(e.target.closest('#bimPanel,#bimView,#flatView,#spaceView,#turnView,#stAuto,#stBack,#stNext,#stData'))return
+  if(e.target.closest('#bimPanel,#bimView,#flatView,#spaceView,#orbitControls,#stAuto,#stBack,#stNext,#stData'))return
   halt()
   if(step!==-1){step=-1;set('stStep','직접 체험');set('stHint','조건이 바뀌었습니다. 현재 결과를 확인하거나 안내를 다시 시작하세요.');get('stBack').disabled=true;set('stNext','다시 시작')}
  }
  for(const ev of ['input','click','change'])document.addEventListener(ev,manual,true)
  window.refreshStory=update
  update()
- if(bim)switchView(true,true)
+ switchView(!!bim,!!bim)
  const airLink='https://www.airgradient.com/documentation/kb/global-indoor-air-quality-dataset/'
  const dataPanel=get('stData')
  const link=get('stSensor')

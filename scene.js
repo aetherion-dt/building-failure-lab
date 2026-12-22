@@ -342,6 +342,9 @@ function supplyScene(names, states, T, pick){
  el('touchHelp').textContent=T('한 손가락으로 회전 · 두 손가락으로 이동·확대','One finger to orbit · Two to pan or pinch','1本指で回転・2本指で移動と拡大縮小')
  el('viewModes').hidden=false
  spare.onclick=()=>selectMode(false);flat.onclick=()=>selectMode(true)
+ el('turnView').onclick=()=>orbit.turn(-30,0)
+ el('turnView').title=T('30도 회전','Rotate 30°','30度回転')
+ el('turnView').setAttribute('aria-label',el('turnView').title)
  el('zoomIn').onclick=()=>orbit.zoom(.83)
  el('zoomOut').onclick=()=>orbit.zoom(1/.83)
  el('homeView').onclick=orbit.reset

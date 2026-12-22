@@ -37,10 +37,10 @@
     <div id="camera" hidden>
      <div id="navHelp"><span id="mouseHelp"></span><span id="touchHelp"></span></div>
      <div class="tools">
-      <select id="projection"><option value="perspective"></option><option value="orthographic"></option></select>
-      <button id="zoomOut">−</button><button id="zoomIn">+</button>
-      <button id="markView" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
-      <button id="homeView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg><span></span></button>
+      <select id="projection" data-orbit="projection"><option value="perspective"></option><option value="orthographic"></option></select>
+      <button id="turnView" data-orbit="turn">↻</button><button id="zoomOut" data-orbit="out">−</button><button id="zoomIn" data-orbit="in">+</button>
+      <button id="markView" data-orbit="marks" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+      <button id="homeView" data-orbit="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg><span></span></button>
      </div>
     </div>
     <div class="key"><span id="primaryKey"></span><span id="spareKey"></span><span id="offKey"></span></div>
