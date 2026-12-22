@@ -2,6 +2,8 @@
 
 [Browser demo](https://labs.atrn.ai/demo/building-failure-lab/air-replay/) · [Model](air.js) · [Checks](test.js)
 
+In **A week at a glance**, select any two-hour cell to jump to the highest observed quarter-hour mean. Color intensity uses the selected variable’s weekly range. Stripes indicate incomplete sampling. A cell with no samples is unavailable.
+
 Choose **Compare dates** in the sensor replay and set a reference day. The mean difference uses only 15-minute intervals where both dates have a reading. **Largest gap** jumps to the greatest absolute difference. A missing pair is excluded. The chart uses a dashed line or hollow points for the reference. Differences in relative humidity are in percentage points.
 
 Open **TalTech sensor replay** and select PM₂.₅ on 22 March 2025. Jump to the peak and scrub through nearby intervals. Gray bands mark missing samples. The particulate record comes from a different device than temperature, humidity and CO₂. The [archived readings](SOURCES.md) have no confirmed connection to a kitchen or a ventilation incident. The link under the chart opens the same interval in the 3D building model, where temperature and CO₂ can be used as hypothetical initial conditions.
