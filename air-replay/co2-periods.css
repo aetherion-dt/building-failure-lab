@@ -1,0 +1,21 @@
+#coPeriods{border-radius:9px;margin:6px 0;font-size:13px}
+#coPeriods summary{padding:10px;font-weight:650;min-height:44px}
+.cpBody{padding:0 10px 10px;display:grid;gap:5px}
+.cpBody label,.cpAxis{display:flex;align-items:center;justify-content:space-between}
+.cpBody input,.cpBody select,.cpBody button{min-height:44px;min-width:0;font:inherit;border:1px solid #8297a6;border-radius:7px;padding:5px;color:inherit;background:transparent}
+.cpBody input{width:94px;margin:0}
+.cpBody select{width:100%;font-size:12px}
+.cpBody button:disabled{border-style:dashed;cursor:default}
+.cpCount{font-weight:650}
+.cpTrack{display:grid;grid-template-columns:repeat(96,1fr);height:27px;align-items:center;position:relative;background:#839aaa19}
+.cpTrack i.above{height:65%;background:#228f89}
+.cpTrack i.above.chosen{height:100%;background:#177fa9}
+.cpTrack i.below{height:2px;background:#778e9d}
+.cpTrack i.gap{height:100%;background:repeating-linear-gradient(145deg,#88949c 0 2px,transparent 2px 4px)}
+.cpTrack:after{content:'';position:absolute;height:100%;left:var(--time);width:2px;transform:translateX(-50%);background:currentColor;box-shadow:0 0 0 1px var(--night-surface,#fff)}
+.cpAxis{font-size:11px}
+.cpActions{display:grid;grid-template-columns:1fr 1.4fr;gap:6px}
+#coPeriods.night{background:#172b39;color:#eef7ff;color-scheme:dark}
+#coPeriods.night :is(summary,small){color:#c4e4fa}
+.cpBody option{background:Canvas;color:CanvasText}
+#coPeriods .cpNow{display:block;color:inherit;background:transparent;font:inherit;font-variant-numeric:tabular-nums;text-align:left;padding:0;margin:0}
