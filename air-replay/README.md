@@ -4,6 +4,16 @@
 
 ![TalTech readings in the same quarter hour across seven days](../docs/time-comparison.png)
 
+### How long did CO₂ meet or exceed the comparison level?
+
+[Open the archive](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en#week), expand **TalTech sensor replay**, select 22 March 2025 and expand **Recorded CO₂ · intervals & recovery**. Set the comparison level to 800 ppm and select **Start**. The first qualifying 15-minute average is 997 ppm at 08:15. All 63 remaining intervals, including that one, meet or exceed the comparison level. They account for 945 minutes.
+
+![Recorded CO₂ from 08:15 to midnight with no confirmed recovery](../docs/co2-intervals.png)
+
+A recovery requires an immediately following reading below the comparison level. A gap or the end of the day leaves the recovery time unknown. The level is an input for exploring recorded data. It carries no health or regulatory interpretation. The separate BIM simulation does not supply these readings. Run `node --test co2-periods.test.cjs` to check all seven days.
+
+### Comparing observations
+
 Open the one-hour comparison to inspect four 15-minute readings on either side of a selected time. A missing interval or day boundary suppresses the difference. These recorded values have no associated repair event.
 
 **Same time on other days** locates the selected reading within the distribution of the other six dates at that quarter hour. At least three valid comparison dates are required. A week of observations cannot establish a fault.
