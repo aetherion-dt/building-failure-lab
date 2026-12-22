@@ -26,7 +26,7 @@ This offline HVAC fault simulator lets building engineers and researchers trace 
 
 **Synthetic scenario.** All equipment, room and occupancy inputs are simulated.
 
-Drag the **3D** view to rotate the six rooms. Select **Forum** at minute 31 and compare 1,305 ppm with the standby fan running against 1,575 ppm if it fails to start. Switch to **Diagram** to trace the ducts without losing the room, time or fan settings. The schematic opens automatically if WebGL is unavailable. The 3D layout is illustrative and uses no surveyed building geometry.
+Drag the **3D** view to rotate around the building. Right-drag to pan, use the wheel to zoom and select **Reset** to restore the original camera. Use one finger to rotate and two to pan or pinch. The camera starts in perspective. Orthographic projection keeps parallel edges parallel. Keyboard controls include arrows, Shift with arrows, plus, minus and Home. Select **Forum** at minute 31 and compare 1,305 ppm with the standby fan running against 1,575 ppm if it fails to start. Switch to **Diagram** to trace the ducts without losing the room, time or fan settings. The schematic opens automatically if WebGL is unavailable. The 3D layout is illustrative and uses no surveyed building geometry.
 
 ![Minute 49 of the ventilation simulation. The standby fan supplies North in blue. Orange ducts show Lab, Office and Gallery still offline on South, with 32 occupants affected.](docs/standby-recovery.png)
 
@@ -44,10 +44,10 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 ## Quick start
 
-Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [response.js](response.js), [scene.js](scene.js), [ventilation.js](ventilation.js) and [ventilation.css](ventilation.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
+Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [response.js](response.js), [orbit.js](orbit.js), [scene.js](scene.js), [ventilation.js](ventilation.js) and [ventilation.css](ventilation.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
 
 - **Fixed run** compares a fixed duration with and without standby coverage. Append `?mode=instant` to open this view directly.
-- **Timeline** opens at minute 16, during the outage. Keep both branches selected, advance to minute 49 and choose **People affected** to reproduce the recovery view. The moon icon switches to the dark palette without changing simulation time.
+- **Timeline** opens at minute 5, before the outage. Keep both branches selected, advance to minute 49 and choose **People affected** to reproduce the recovery view. The moon icon switches to the dark palette without changing simulation time.
 
 ## Compare standby fan outcomes
 
@@ -99,6 +99,10 @@ To reproduce the table below, open **Faults** and set both delay sliders to zero
 | 60 | Failure | 0 | 1652 | 0.6198 |
 
 The table uses zero delay. In this preset each event changes connectivity immediately. Concentration and energy remain continuous. For each supplied interval of length Δt seconds, the model carries forward the previous concentration C using Cₑ + (C − Cₑ) exp(−kΔt), where Cₑ = 420 + S/k. During an outage it adds SΔt. Energy accumulates over each interval. The healthy column uses the same elapsed time with no faults. A repaired room can still have elevated CO₂.
+
+The timeline shows the number of people receiving air, delivered volume per hour, cumulative fan energy and the highest CO₂ reading across the six rooms. Select the next event to advance to its timestamp. The solid trace shows elapsed simulation time and the dashed line shows the rest of the selected run.
+
+Pausing holds the simulated clock. Operating fan symbols and duct tracers still indicate which branches are active. A blue rotor represents the shared standby supply. At minute 23 the spare is moving air into the duct, but delivery to the north rooms starts at minute 25. The model uses a fixed duct delay. Animation speed is illustrative. Reduced motion disables continuous movement.
 
 ## Measure recovery delay
 

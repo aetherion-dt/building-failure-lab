@@ -5,7 +5,7 @@
 function supplyScene(names, states, T, pick){
  const el=id=>document.getElementById(id)
  const canvas=el('ventModel'),host=el('modelFrame'),tags=el('labels')
- const depth=el('depth'),stage=el('building')
+ const stage=el('building')
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,depth:true})
  const spare=el('modelView'),flat=el('planView')
  const fallback=()=>{
@@ -17,11 +17,20 @@ function supplyScene(names, states, T, pick){
  const vertex=`attribute vec3 position;
  attribute vec3 color;
  uniform vec3 rightAxis,upAxis,depthAxis;
- uniform vec2 offset,scale;
+ uniform vec2 scale;
+ uniform vec3 pivot;
+ uniform float rangeToTarget,perspective;
  varying vec3 tint;
  void main(){
-   vec2 p=vec2(dot(rightAxis,position),dot(upAxis,position));
-   gl_Position=vec4((p-offset)*scale,dot(depthAxis,position)/45.,1.);
+   vec3 local=position-pivot;
+   vec2 p=vec2(dot(rightAxis,local),dot(upAxis,local));
+   float d=rangeToTarget+dot(depthAxis,local);
+   const float n=.3, f=160.;
+   if(perspective>.5){
+     gl_Position=vec4(p*scale,((f+n)*d-2.*f*n)/(f-n),d);
+   }else{
+     gl_Position=vec4(p*scale/rangeToTarget,(2.*d-f-n)/(f-n),1.);
+   }
    tint=color;
  }`
  const fragment=`precision mediump float;
@@ -39,11 +48,11 @@ function supplyScene(names, states, T, pick){
  gl.useProgram(program)
  gl.enable(gl.DEPTH_TEST)
  const uniforms={}
- for(const key of ['rightAxis','upAxis','depthAxis','offset','scale'])uniforms[key]=gl.getUniformLocation(program,key)
+ for(const key of ['rightAxis','upAxis','depthAxis','pivot','scale','rangeToTarget','perspective'])uniforms[key]=gl.getUniformLocation(program,key)
  const pos=gl.getAttribLocation(program,'position'),tint=gl.getAttribLocation(program,'color')
  gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(tint)
  const shell=gl.createBuffer(),rotors=gl.createBuffer()
- let mesh=[],count=0,camera,signature='',last,chosen=-1,plan=false,spin=0,stamp=0,dirty=true
+ let mesh=[],count=0,signature='',last,chosen=-1,plan=false,spin=0,stamp=0,dirty=true
  const colors=new Map(),pi=Math.PI,rad=a=>a*pi/180
  function tone(hex,f=1){
   if(!colors.has(hex))colors.set(hex,[16,8,0].map(i=>(hex>>i&255)/255))
@@ -74,12 +83,7 @@ function supplyScene(names, states, T, pick){
   const id=k?'South':'North'
   return last.offline.has(id)?2:last.backup===id?1:0
  }
- function valve(k){
-  if(branch(k)!==2)return branch(k)
-  if(last.event==='Supply in transit')return 0
-  if(last.status==='Running · air in transit'&&(k===0||!last.offline.has('North')))return 1
-  return 2
- }
+ function valve(k){return fanMode(last,k)}
  function chair(x,y,col){
   disc(x,y,.035,.32,.016,shadow,8)
   disc(x,y,.06,.075,.32,steel,6)
@@ -157,7 +161,7 @@ function supplyScene(names, states, T, pick){
   mesh=[]
   box(-2.36,-.09,-.55,20.57,15.46,.32,0x8ba6be)
   box(-2.28,-.06,-.23,20.38,15.25,.2,0xc2d2df)
-  const inlet=last.offline.has('Intake')?hue[2]:hue[0]
+  const inlet=last.offline.has('Intake')&&last.event!=='Supply in transit'?hue[2]:hue[0]
   box(-1.44,.43,0,.62,14.05,.48,steel)
   box(-1.31,.43,.49,.36,14.05,.09,inlet)
   for(let k=0;k<2;k++){
@@ -191,7 +195,7 @@ function supplyScene(names, states, T, pick){
    const y=front(k)+5.21,run=valve(k)!==2
    const at=(a,r)=>[-1.13+r*Math.cos(a),y+r*Math.sin(a),3.27]
    for(let i=0;i<6;i++){
-    const a=i*pi/3+(run?spin*3:0)
+    const a=i*pi/3+(run?spin*3.9:0)
     face(at(a,.09),at(a+.1,.53),at(a+.67,.48),at(a+.5,.11),white)
    }
    disc(-1.13,y,3.27,.125,.025,white,10)
@@ -199,9 +203,13 @@ function supplyScene(names, states, T, pick){
    for(let i=0;i<8;i++)box((i+spin%1)*1.85,y-.094,3.25,.32,.188,.02,white)
    for(let j=0;j<3;j++){
     if(last.zones[k*3+j].stopped)continue
-    for(let n=0;n<2;n++){
-     const z=2.67-(spin%1+n)*.88
-     box(3+j*6-.05,y-1.69,z,.1,.1,.22,hue[branch(k)])
+    for(let n=0;n<3;n++){
+     const phase=(spin*.75+n/3)%1
+     const z=2.73-phase*1.57
+     for(const side of [-1,1]){
+      const x=3+j*6+side*(.16+.47*phase)
+      box(x-.045,y-1.78-phase*.84,z,.09,.13,.17,hue[branch(k)])
+     }
     }
    }
   }
@@ -211,7 +219,8 @@ function supplyScene(names, states, T, pick){
   const button=document.createElement('button')
   button.className='roomMark'
   button.dataset.index=i
-  button.innerHTML='<b>'+names[id]+'</b><span></span>'
+  const n=rooms[i][1]
+  button.innerHTML='<b>'+names[id]+' <i>'+n+T('명','','人')+'</i></b><span></span>'
   button.onclick=()=>pick(i)
   tags.append(button)
   return button
@@ -222,107 +231,132 @@ function supplyScene(names, states, T, pick){
   tags.append(badge)
   return badge
  })
- const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
- const clamp=(v,l,h)=>Math.min(h,Math.max(l,v))
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let active=true,animation,visible=true
+ const refresh=()=>{dirty=true;repaint()}
+ const initialDistance=44
+ const orbit=createOrbit(host,{
+  distance:initialDistance,target:[7.9,7.6,.12],pitch:47,yaw:-11,span:[26.6,19.5],panLimit:10,perspective:true
+ },refresh,p=>{
+  if(!p)return
+  const [x,y]=p
+  if(x>=0&&x<18&&(y>=0&&y<6||y>=9.2&&y<15.2))pick(Math.floor(x/6)+(y<6?3:0))
+ })
  function pose(){
-  const w=host.clientWidth,h=host.clientHeight
+  const {w,h,target,right,up,forward,perspective,distance,project,lens}=orbit.view()
   if(!w||!h)return
   const dpr=Math.min(2.5,window.devicePixelRatio||1)
-  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
-  gl.viewport(0,0,canvas.width,canvas.height)
-  const a=rad(+depth.value),b=rad(tilt)
-  const c=Math.cos(a),s=Math.sin(a),r=Math.sin(b),q=Math.cos(b)
-  const right=[c,s,0],up=[-r*s,r*c,q],back=[-q*s,q*c,-r]
-  const center=[7.85,7.6,1.34]
-  const u=dot(right,center),v=dot(up,center)
-  const size=Math.min((w-12)/(20.7*c+15.55*Math.abs(s)),(h-15)/(r*(20.7*Math.abs(s)+15.55*c)+4*q))
+  const width=Math.round(w*dpr),height=Math.round(h*dpr)
+  if(canvas.width!==width||canvas.height!==height){
+   canvas.width=width;canvas.height=height
+   gl.viewport(0,0,width,height)
+  }
   gl.uniform3fv(uniforms.rightAxis,right)
   gl.uniform3fv(uniforms.upAxis,up)
-  gl.uniform3fv(uniforms.depthAxis,back)
-  gl.uniform2f(uniforms.offset,u,v)
-  gl.uniform2f(uniforms.scale,2*size/w,2*size/h)
-  const project=p=>[w/2+(dot(p,right)-u)*size,h/2-(dot(p,up)-v)*size]
-  camera=(x,y)=>{
-   const px=(x-w/2)/size+u,py=((h/2-y)/size+v)/r
-   return [c*px-s*py,s*px+c*py]
-  }
-  // Separate interactive labels in screen space at steep camera angles.
-  for(let k=0;k<2;k++){
-   const nodes=[drive[k],...roomsUI.slice(3*k,3*k+3)]
-   const points=[project([-1.08,front(k)+1.98,.4]),...[3,9,15].map(x=>project([x,front(k)+.94,.1]))]
-   const half=nodes.map(e=>e.offsetWidth/2)
-   for(let j=0;j<4;j++){
-    const low=j?points[j-1][0]+half[j-1]+5:1
-    points[j][0]=Math.max(points[j][0],low+half[j])
-   }
-   for(let j=3;j>=0;j--){
-    const high=j===3?w-1:points[j+1][0]-half[j+1]-5
-    points[j][0]=Math.min(points[j][0],high-half[j])
-    const dy=nodes[j].offsetHeight/2+1
-    nodes[j].style.left=points[j][0]+'px'
-    nodes[j].style.top=clamp(points[j][1],dy,h-dy)+'px'
-   }
-  }
+  gl.uniform3fv(uniforms.depthAxis,forward)
+  gl.uniform3fv(uniforms.pivot,target)
+  gl.uniform1f(uniforms.rangeToTarget,distance)
+  gl.uniform1f(uniforms.perspective,perspective?1:0)
+  gl.uniform2f(uniforms.scale,2*lens/w,2*lens/h)
+  el('zoomLevel').hidden=Math.abs(distance-initialDistance)<.02
+  el('zoomLevel').textContent=Math.round(100*initialDistance/distance)+'%'
+  el('projection').value=perspective?'perspective':'orthographic'
+  if(!tags.hidden)placeLabels(project,w,h)
   dirty=false
  }
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ // Place each label near its projected anchor, irrespective of viewing order.
+ function placeLabels(project,w,h){
+  const placed=[]
+  const bounds=(n,l,u)=>Math.min(u,Math.max(n,l))
+  for(const [i,node] of [...roomsUI,...drive].entries()){
+   const [x,y,d]=project(i<6?[(i%3)*6+3,front(i<3?0:1)+1.05,.25]:[-1.08,front(i-6)+1.98,.4])
+   const a=node.offsetWidth/2,b=node.offsetHeight/2
+   const xs=[bounds(x,a+3,w-a-3)],ys=[bounds(y,b+3,h-b-3)]
+   let best,score=Infinity
+   if(d>.5&&x>=0&&x<=w&&y>=0&&y<=h){
+    for(const r of placed){
+     xs.push(r.x-r.a-a-4,r.x+r.a+a+4)
+     ys.push(r.y-r.b-b-4,r.y+r.b+b+4)
+    }
+    for(const px of xs)for(const py of ys){
+     if(px<a+2||py<b+2||px>w-a-2||py>h-b-2)continue
+     const cost=(px-x)**2+(py-y)**2
+     if(cost>=score||placed.some(r=>Math.abs(px-r.x)<r.a+a+3&&Math.abs(py-r.y)<r.b+b+3))continue
+     best={x:px,y:py,a,b};score=cost
+    }
+   }
+   node.style.visibility=best?'visible':'hidden'
+   if(best){
+    placed.push(best)
+    node.style.left=best.x+'px';node.style.top=best.y+'px'
+   }
+  }
+ }
  function repaint(advancing=false){
   if(!last||plan||host.hidden||gl.isContextLost())return
   const next=[chosen,last.status,last.event,last.backup,...last.offline].join('|')
   const rebuild=next!==signature
   if(rebuild){build();signature=next}
-  if(!dirty&&!rebuild&&(!advancing||reduced.matches))return
+  if(!dirty&&!rebuild&&!advancing)return
   if(dirty)pose()
   const now=performance.now()
-  if(advancing&&!reduced.matches)spin+=Math.min(90,now-stamp)/680
+  if(advancing)spin+=Math.min(72,now-stamp)/900
   stamp=now
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   draw(shell,count);moving()
  }
- let tilt=48,drag=null
- const refresh=()=>{dirty=true;repaint()}
+ function animate(){
+  animation=null
+  if(!last||plan||!visible||document.hidden||!active||reduced.matches)return
+  if(performance.now()-stamp>=29)repaint(true)
+  animation=requestAnimationFrame(animate)
+ }
+ function wake(){
+  if(!animation&&last&&active&&!plan&&visible&&!document.hidden&&!reduced.matches)
+   animation=requestAnimationFrame(animate)
+ }
  const selectMode=value=>{
   plan=value
   host.hidden=plan;stage.toggleAttribute('hidden',!plan);el('camera').hidden=plan
   spare.setAttribute('aria-pressed',!plan);flat.setAttribute('aria-pressed',plan)
-  refresh()
+  refresh();wake()
  }
- const title=T('급기 설비 모형 · 좌우로 회전','Supply model · drag to rotate','給気設備模型・ドラッグで回転')
+ const title=T('급기 설비 모형','Supply model','給気設備模型')
  canvas.setAttribute('aria-label',title)
+ host.setAttribute('aria-label',title)
  spare.textContent='3D';flat.textContent=T('급기 도면','Diagram','系統図')
- el('homeView').textContent=T('시점 초기화','Reset view','視点を戻す')
- el('angle').textContent=T('회전','Rotate','回転')
+ const label=(id,title)=>{
+  el(id).setAttribute('aria-label',title)
+  el(id).title=title
+ }
+ label('projection',T('투영 방식','Projection','投影方式'))
+ el('projection').options[0].text=T('원근 투영','Perspective','透視投影')
+ el('projection').options[1].text=T('직교 투영','Orthographic','平行投影')
+ el('projection').onchange=e=>orbit.projection(e.target.value==='perspective')
+ label('homeView',T('기본 시점으로 돌아가기','Reset view','初期視点に戻す'))
+ el('homeView').querySelector('span').textContent=T('기본 시점','Reset','初期視点')
+ label('zoomIn',T('확대','Zoom in','拡大'))
+ label('zoomOut',T('축소','Zoom out','縮小'))
+ label('markView',T('방 이름과 농도 표시','Show room names and readings','部屋名と濃度を表示'))
+ el('mouseHelp').textContent=T('드래그로 회전 · 오른쪽 드래그로 이동 · 휠로 확대·축소','Drag to orbit · Right-drag to pan · Scroll to zoom','ドラッグで回転・右ドラッグで移動・ホイールで拡大縮小')
+ el('touchHelp').textContent=T('한 손가락으로 회전 · 두 손가락으로 이동·확대','One finger to orbit · Two to pan or pinch','1本指で回転・2本指で移動と拡大縮小')
  el('viewModes').hidden=false
  spare.onclick=()=>selectMode(false);flat.onclick=()=>selectMode(true)
- depth.oninput=refresh
- el('homeView').onclick=()=>{depth.value=-11;tilt=48;refresh()}
- canvas.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return
-  drag={x:e.clientX,y:e.clientY,yaw:+depth.value,tilt,id:e.pointerId,turned:false}
-  canvas.setPointerCapture(e.pointerId)
- }
- canvas.onpointermove=e=>{
-  if(!drag||drag.id!==e.pointerId)return
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-  if(Math.abs(dx)+Math.abs(dy)<4&&!drag.turned)return
-  drag.turned=true
-  depth.value=Math.round(drag.yaw+dx*95/host.clientWidth)
-  tilt=clamp(drag.tilt+dy*60/host.clientHeight,38,68)
+ el('zoomIn').onclick=()=>orbit.zoom(.83)
+ el('zoomOut').onclick=()=>orbit.zoom(1/.83)
+ el('homeView').onclick=orbit.reset
+ el('markView').onclick=()=>{
+  tags.hidden=!tags.hidden
+  el('markView').setAttribute('aria-pressed',!tags.hidden)
   refresh()
  }
- canvas.onpointerup=e=>{
-  if(!drag||drag.id!==e.pointerId)return
-  if(!drag.turned&&camera){
-   const rect=canvas.getBoundingClientRect()
-   const [x,y]=camera(e.clientX-rect.left,e.clientY-rect.top)
-   if(x>=0&&x<18&&(y>=0&&y<6||y>=9.2&&y<15.2))pick(Math.floor(x/6)+(y<6?3:0))
-  }
-  drag=null
- }
- canvas.onlostpointercapture=()=>{drag=null}
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();plan=true;fallback()})
  new ResizeObserver(refresh).observe(host)
+ new IntersectionObserver(rows=>{visible=rows[0].isIntersecting;wake()}).observe(host)
+ document.addEventListener('visibilitychange',wake)
+ reduced.addEventListener('change',wake)
  selectMode(false)
+
  return (r,focus)=>{
   last=r;chosen=focus
   roomsUI.forEach((btn,i)=>{
@@ -330,7 +364,7 @@ function supplyScene(names, states, T, pick){
    const value=Math.round(zone.ppm)+' ppm'
    btn.dataset.air=color
    btn.setAttribute('aria-pressed',focus===i)
-   btn.setAttribute('aria-label',names[zone.name]+' · '+states[color]+' · '+value)
+   btn.setAttribute('aria-label',names[zone.name]+' · '+zone.people+T('명',' people','人')+' · '+states[color]+' · CO₂ '+value)
    if(btn.lastChild.textContent!==value)btn.lastChild.textContent=value
   })
   drive.forEach((node,i)=>{
@@ -338,6 +372,7 @@ function supplyScene(names, states, T, pick){
    if(!node.textContent){node.textContent=i?names.South:names.North;dirty=true}
    node.title=states[valve(i)]
   })
-  repaint(el('vent').classList.contains('playing'))
+  active=valve(0)!==2||valve(1)!==2
+  repaint();wake()
  }
 }

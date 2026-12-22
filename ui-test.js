@@ -57,7 +57,7 @@ async function test(){
       await page.waitForFunction(()=>+document.querySelector('#seek').value>=1 &&
         +document.querySelector('#seek').value<90)
       await page.tap('#play')
-      assert.equal(await page.innerText('#play'),'▶ Play')
+      assert.equal(await page.getAttribute('#play','aria-label'),'Play')
       await page.tap('#success')
       await page.tap('#setup')
       await page.locator('#fan').fill('0')
@@ -79,14 +79,26 @@ async function test(){
       await check(['0','0','1856','0.5788','0.1675'])
       assert.equal(await page.textContent('[data-room="Office"] text:last-child'),'1856 ppm')
       if(await page.isVisible('#modelFrame')){
-        for(const yaw of [-26,-11,0,11,26]){
-          await page.locator('#depth').fill(String(yaw))
+        const position=()=>page.locator('.roomMark').evaluateAll(nodes=>nodes.map(n=>[n.style.left,n.style.top]))
+        const home=await position()
+        assert.equal(await page.inputValue('#projection'),'perspective')
+        for(const key of ['ArrowLeft','ArrowUp','ArrowRight','ArrowDown']){
+          await page.press('#modelFrame',key)
+          await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>r())))
           assert.ok(await page.evaluate(()=>{
             const boxes=Array.from(document.querySelectorAll('#labels>*'),e=>e.getBoundingClientRect())
             return boxes.length===8 && boxes.every((r,i)=>boxes.slice(i+1).every(s=>
               s.left>=r.right||s.right<=r.left||s.top>=r.bottom||s.bottom<=r.top))
           }))
         }
+        await page.tap('#zoomIn')
+        await page.waitForSelector('#zoomLevel')
+        assert.notDeepEqual(await position(),home)
+        await page.selectOption('#projection','orthographic')
+        await page.tap('#homeView')
+        await page.waitForSelector('#zoomLevel',{state:'hidden'})
+        assert.deepEqual(await position(),home)
+        assert.equal(await page.inputValue('#projection'),'perspective')
         await page.tap('.roomMark[data-index="1"]')
         assert.equal(await page.inputValue('#room'),'1')
         await page.tap('#planView')

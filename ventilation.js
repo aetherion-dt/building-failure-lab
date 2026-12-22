@@ -21,7 +21,7 @@
  const keys=Object.keys(names)
  const faults=new Set(['North','South'])
  const tab=(id,pressed)=>$(id).setAttribute('aria-pressed',String(pressed))
- let timed=request.get('mode')!=='instant',ok=true,focus=-1,frame=null,at=16,duration=60
+ let timed=request.get('mode')!=='instant',ok=true,focus=-1,frame=null,at=5,duration=60
  const seek=$('seek')
 
  const timeText=t=>[Math.floor(t),Math.floor(t*60+1e-6)%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -53,12 +53,10 @@
  set('returnScene',T('결과 보기','View results','結果を見る'))
  set('fanName',T('팬 기동 지연','Fan start delay','ファン起動の遅れ'))
  set('ductName',T('덕트 통과 시간','Duct transit','ダクト通過時間'))
- set('viewTitle',T('구역별 급기','Zone supply','エリア別の給気'))
- set('angle',T('보기 각도','Angle','表示角度'))
+ set('viewTitle',T('재실 · CO₂','Occupancy · CO₂','在室人数・CO₂'))
  set('primaryKey',T('주 팬','Primary','主機'))
  set('spareKey',T('예비 팬','Standby','予備機'))
  set('offKey',T('급기 중단','No supply','給気停止'))
- set('elapsed',T('경과 시간 · 분:초','Elapsed · min:sec','経過時間・分:秒'))
  $('speed').setAttribute('aria-label',T('재생 속도','Playback speed','再生速度'))
  seek.setAttribute('aria-label',T('경과 시간','Elapsed time','経過時間'))
  $('instantTime').querySelector('label').textContent=T('고정 조건 유지 시간','Run duration','固定条件の継続時間')
@@ -112,6 +110,85 @@
   render()
  }
  $('building').setAttribute('aria-label',T('방을 선택해 CO₂ 추이 보기','Select a room to plot CO₂','部屋を選択してCO₂推移を表示'))
+ const timelineLabels={
+  served:T('급기 인원','People served','給気あり'),
+  flow:T('실내 급기량','Room airflow','室内給気量'),
+  energy:T('팬 전력량','Fan energy','電力量'),
+  air:T('최고 CO₂','Peak CO₂','最高CO₂'),
+  next:T('다음','Next','次'),
+  elapsed:T('모의 경과 시간','Simulated time','経過時間'),
+  start:T('예비 팬 기동','Standby starts','予備機起動'),
+  mains:T('주 팬 기동','Fans restart','主機再起動')
+ }
+ const unitSecond=T('초','s','秒')
+ const unitMinute=T('분','m','分')
+ set('elapsed',timelineLabels.elapsed)
+ set('flowName',timelineLabels.flow)
+ set('peopleName',timelineLabels.served)
+ set('energyName',timelineLabels.energy)
+ set('airName',timelineLabels.air)
+ set('minuteUnit',unitMinute);set('secondUnit',unitSecond)
+ const total=rooms.reduce((a,r)=>a+r[1],0)
+ const maxFlow=rooms.reduce((a,r)=>a+3*r[2],0)
+ let runKey='',path,chartY,nextAt
+ const segments=Array.from({length:18},()=>document.createElement('i'))
+ $('peopleStrip').append(...segments)
+ $('upcoming').onclick=()=>jump(nextAt)
+ function instrument(r,t,ids){
+  const sec=Math.floor(t*60+1e-6)
+  const [mins,secs]=timeText(t).split(':')
+  set('mins',mins);set('secs',secs)
+  $('clock').dateTime='PT'+sec+'S'
+  seek.setAttribute('aria-valuetext',mins+unitMinute+' '+secs+unitSecond)
+  const flow=r.zones.reduce((sum,z,i)=>sum+(z.stopped?0:rooms[i][2]*3),0)
+  const served=total-r.people
+  set('flowNow',flow.toLocaleString('en-US'))
+  $('flowRing').style.setProperty('--share',100*flow/maxFlow+'%')
+  set('peopleNow',served+' / '+total)
+  segments.forEach((el,i)=>el.classList.toggle('on',i<Math.round(segments.length*served/total)))
+  set('energyNow',r.energy.toFixed(3))
+  set('peakNow',Math.round(r.peak))
+  const key=JSON.stringify([ids,ok,fanDelay(),ductDelay()])
+  if(runKey!==key){
+   runKey=key
+   const peak=Array.from({length:181},(_,i)=>timeline(ids,i/2,ok,fanDelay(),ductDelay()).peak)
+   const max=Math.max(700,...peak)
+   chartY=v=>36-32*(v-420)/(max-420)
+   path=peak.map((v,i)=>[i*3,chartY(v)].join(',')).join(' ')
+   $('airFull').setAttribute('points',path)
+   $('airPast').setAttribute('d','M0 39 L'+path+' L540 39 Z')
+  }
+  const x=t*6
+  $('traceClip').setAttribute('width',x)
+  $('atLine').setAttribute('transform','translate('+x+' 0)')
+  $('nowDot').setAttribute('cy',chartY(r.peak))
+  const changes=[]
+  if(ids.length){
+   changes.push([10,actions[1]])
+   if(ids.some(id=>['North','South'].includes(id))&&!ids.includes('Intake')){
+    changes.push([20,actions[2]])
+    if(r.spareArrival!=null){
+     changes.push([r.spareArrival-ductDelay(),timelineLabels.start],[r.spareArrival,events['Standby supply']])
+    }
+   }
+   changes.push([45,actions[3]])
+   if(r.restored>45){
+    if(r.restored-ductDelay()>45)changes.push([r.restored-ductDelay(),timelineLabels.mains])
+    changes.push([r.restored,events['Primary restored']])
+   }
+  }
+  changes.push([90,actions[4]])
+  const next=changes.find(([when])=>when>t)
+  nextAt=next?next[0]:0
+  const remaining=nextAt*60-sec
+  set('nextEvent',next?timelineLabels.next+' · '+next[1]:'↺ '+actions[0])
+  set('countdown',next?timeText(remaining/60).replace(':',unitMinute+' ')+unitSecond+T(' 후','','後'):'')
+  const upcoming=$('upcoming')
+  upcoming.title=next?next[1]+' · '+nextAt+minute:actions[0]
+  upcoming.setAttribute('aria-label',upcoming.title)
+ }
+
+
  const drawBuilding=cutaway($('building'),names,states,select)
  const model=supplyScene(names,states,T,select)
  const plot=recoveryPlot($('response'),T,jump)
@@ -131,10 +208,11 @@
   set('time',duration+minute)
   set('fanOut',fanDelay()+minute);set('ductOut',ductDelay()+minute)
   if(timed){
-   seek.value=at;seek.setAttribute('aria-valuetext',timeText(at))
-   set('clock',timeText(at))
+   seek.value=at
+   instrument(r,at,ids)
    const eventText=r.status==='Start failed'?failure:r.event==='Transfer window'&&r.status!=='Starting'?events['Fault window']:events[r.event]
    set('phase',ids.length?eventText:events['Normal supply'])
+   $('phase').dataset.motor=String(r.backup?1:r.count?2:0)
    const current=buttons.filter(b=>+b.dataset.at<=at).pop()
    buttons.forEach(b=>b.setAttribute('aria-current',b===current?'step':'false'))
    $('vent').style.setProperty('--position',at/90*100+'%')
@@ -204,7 +282,7 @@
    if($('roomHint').innerHTML!==line)$('roomHint').innerHTML=line
   }
   const z=r.zones[focus]||r.zones.reduce((a,b)=>a.ppm>=b.ppm?a:b)
-  set('roomState',(focus<0?T('최고 농도','Highest','最高値')+' · ':'')+names[z.name]+'　'+z.people+people+'　'+Math.round(z.ppm)+' ppm')
+  set('roomState',(focus<0?T('최고 농도','Highest','最高値')+' · ':'')+names[z.name]+'　'+z.people+people+'　'+Math.round(z.ppm)+' ppm · '+(z.stopped?0:3*rooms.find(a=>a[0]===z.name)[2])+' m³/h')
   all('#comparison tbody tr').forEach((row,i)=>runs.forEach((rr,k)=>{
    const td=row.children[k+1]
    const v=[rr.count,rr.people,Math.round(rr.peak),rr.energy.toFixed(4),rr.waste.toFixed(4),rr.zones.filter(zone=>zone.stopped).map(zone=>names[zone.name]).join(', ')||'—'][i]
@@ -227,9 +305,15 @@
   $('setup').setAttribute('aria-expanded',open)
   if(!open)$('setup').focus({preventScroll:true})
  }
+ function playLabel(on){
+  const name=on?T('일시정지','Pause','一時停止'):T('재생','Play','再生')
+  set('play',on?'Ⅱ':'▶')
+  $('play').setAttribute('aria-label',name)
+  $('play').title=name
+ }
  function stop(){
   cancelAnimationFrame(frame);frame=null
-  set('play','▶ '+T('재생','Play','再生'))
+  playLabel(false)
   $('vent').classList.remove('playing')
  }
  function jump(t){
@@ -241,13 +325,19 @@
  $('play').onclick=()=>{
   if(frame!==null)return stop()
   if(at>=90)at=0
-  set('play','Ⅱ '+T('멈춤','Pause','停止'))
+  const bottom=$('events').getBoundingClientRect().bottom
+  if(bottom>innerHeight-8){
+   const view=document.querySelector('#vent .view').getBoundingClientRect()
+   const dy=Math.min(view.top-58,bottom-innerHeight+12)
+   if(dy>0)window.scrollBy({top:dy,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  }
+  playLabel(true)
   $('vent').classList.add('playing')
   let last=performance.now(),stamp=last
   const tick=now=>{
    at=Math.min(90,at+Math.min(200,Math.max(0,now-last))*+$('speed').value/1000)
    last=now
-   if(now-stamp>=50||at>=90){stamp=now;render()}
+   if(now-stamp>=32||at>=90){stamp=now;render()}
    if(at>=90)stop()
    else frame=requestAnimationFrame(tick)
   }

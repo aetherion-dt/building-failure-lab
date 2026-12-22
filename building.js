@@ -1,3 +1,13 @@
+// Branch motor: primary (0), standby (1) or stopped (2).
+// A running motor may still be filling a duct upstream of a stopped room.
+function fanMode(run,k){
+ const id=k?'South':'North'
+ if(!run.offline.has(id))return run.backup===id?1:0
+ if(run.event==='Supply in transit')return 0
+ if(run.status==='Running · air in transit'&&(k===0||!run.offline.has('North')))return 1
+ return 2
+}
+
 'use strict'
 
 // Two stacked branches, north above south. Only the camera changes the projection.
@@ -80,15 +90,18 @@ function cutaway(svg, names, labels, onPick) {
  }
  return (run,depth,selected)=>{
   if(previousDepth!==depth){build(depth);previousDepth=depth}
-  const inlet=run.offline.has('Intake')?2:0
+  const inlet=run.offline.has('Intake')&&run.event!=='Supply in transit'?2:0
   tint($('intake'),inlet);tint($('inlet'),inlet)
+  $('inlet').classList.toggle('idle',branches.every((_,k)=>fanMode(run,k)===2))
   branches.forEach((b,k)=>{
    const state=run.offline.has(b)?2:run.backup===b?1:0
-   tint($('feed'+k),state)
+   const motor=fanMode(run,k)
+   tint($('feed'+k),motor)
    const fan=$('fan'+k)
-   tint(fan,state)
+   tint(fan,motor)
+   fan.dataset.motor=motor
    fan.querySelector('.state').textContent=labels[state]
-   const inTransit=state===2&&((run.event==='Standby air in transit'&&run.status==='Running · air in transit'&&k===branches.findIndex(n=>run.offline.has(n)))||run.event==='Supply in transit')
+   const inTransit=state===2&&motor!==2
    fan.classList.toggle('inTransit',inTransit)
    if(inTransit)fan.querySelector('.state').textContent=labels[3]
    run.zones.slice(3*k,3*k+3).forEach((z,j)=>{
