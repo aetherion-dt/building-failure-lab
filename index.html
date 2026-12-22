@@ -1,195 +1,92 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Building Failure Lab · Aetherion</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101819;color:#eff5ef;font:15px system-ui}main{max-width:1120px;margin:auto;padding:26px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #374344;padding-bottom:20px;font-size:18px;font-weight:650}small,label,button,select{font:12px monospace;letter-spacing:.04em;color:#adbfbd}header small{border:1px solid #506360;padding:7px 10px;border-radius:30px}i{color:#99efbc;font-style:normal}h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.05em;margin:30px 0 6px}p{color:#afbfbe;line-height:1.6;margin:6px 0 22px}nav,section,article{background:#192425;border:1px solid #344243;border-radius:15px;padding:18px}nav{justify-content:flex-start}button,select{background:#101819;border:1px solid #465554;border-radius:8px;padding:12px;color:white;cursor:pointer;font-size:14px}button{background:#a2f5c2;color:#11271b;font-weight:bold;margin-left:auto}select{margin-left:8px}input{accent-color:#a2f5c2;vertical-align:middle;width:120px}output{color:white;display:inline-block;width:60px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}strong{display:block;font-size:clamp(26px,3vw,40px);font-weight:550;letter-spacing:-.04em;margin:7px 0}em{font:13px monospace;color:#a7bbb8}.bad{color:#ff9474}section{background:radial-gradient(#304040 .8px,transparent 1px) 0 0/16px 16px,#152021}h2{font-size:17px;margin:0}svg{display:block;width:100%;max-height:480px;margin:12px auto}text{fill:#f5faf8;font:600 16px system-ui}.meta{font:13px monospace;fill:#c0d4cf}g{cursor:pointer}g:hover rect,g:focus rect{stroke:white;stroke-width:3}footer{margin:18px 0;color:#b7c8c5;line-height:1.6;font-size:13px}@media(max-width:730px){.cards{grid-template-columns:1fr 1fr}article,section,nav{padding:12px}nav label{width:100%}button{width:100%}input{width:42%}svg{max-height:none}small{font-size:11px}}
-#faults,.switch{display:flex;flex-wrap:wrap;gap:6px;width:100%}
-#faults button,.switch button{width:auto;margin:0;background:#111b1c;color:#dae6e3;border:1px solid #435352;font-size:13px}
-#faults [aria-pressed=true]{background:#432b25;color:#ffad91;border-color:#ff9474}
-.switch [aria-pressed=true]{background:#a2f5c2;color:#10251b}
-article{margin:14px 0}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-td,th{padding:10px 4px;text-align:right;border-bottom:1px solid #334546}
-td:first-child,th:first-child{text-align:left;width:31%}
-td{vertical-align:top}td.active{background:#223838;color:#a2f5c2}
-#status{color:#a2f5c2;margin:14px 0}
-@media(max-width:530px){table{font-size:12px}td,th{padding:9px 2px}#faults button,.switch button{padding:11px 8px}}
-[hidden]{display:none!important}
-#building{max-width:780px;height:auto;max-height:none}
-#building g{cursor:default}
-#scene{margin-top:14px}
-#seek{width:100%;margin:12px 0}
-#events button{flex:1;padding:10px 5px}
-#arrivals button{margin:0;font-size:13px;padding:10px;background:#233a38;color:#a2f5c2}
-#arrivals button:disabled{opacity:.65;cursor:default}
-#clock{font:600 16px monospace;color:#a2f5c2;margin:12px 0}
-#metrics{font:15px monospace;color:#ebfaf3;line-height:1.7}
-#depth{width:85px}
-#scene .row{margin:10px 0}
-#controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
-#controls .switch{width:auto}
-#response{background:#101c21;color:#eefafa;padding:10px 14px;border-radius:12px;font-size:13px;font-variant-numeric:tabular-nums}
-#response svg{display:block;height:84px;width:100%;overflow:visible;margin-top:8px}
-#response polyline{fill:none;stroke-width:2.4px;vector-effect:non-scaling-stroke}
-#response .legend{display:flex;gap:6px 18px;flex-wrap:wrap;color:#78e2bc}
-#response .legend span+span{color:#ffa67f}
-#response .row{margin:2px 0;flex-wrap:wrap;gap:2px 8px}
-#response output{color:#bad0d8;width:auto;white-space:nowrap}
-#seek{margin:0;min-height:38px;accent-color:#83dcbd;cursor:ew-resize}
-#clock{font:700 18px/1.45 system-ui;min-height:2.9em;font-variant-numeric:tabular-nums}
-@media(min-width:720px){#clock{min-height:1.45em}}
-</style>
-<a data-campus-entry href="campus/campus.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>100층 환기 장애 대응 · Ventilation across 100 floors</span><span aria-hidden="true">→</span></a><main>
-<header><span><i>◩</i> Aetherion</span><small>SYNTHETIC DATA</small></header>
-<h1>Building Failure Lab</h1>
-<p>Toggle multiple faults. One shared standby fan covers one branch, with North first.</p>
-<nav><small>INJECT FAULTS · SELECT ALL THAT APPLY</small><div id="faults"></div>
-<label id="instantTime">Duration <input id="duration" type="range" min="15" max="180" step="15" value="60"> <output id="time"></output></label>
-<button id="reset">Restore supply ↺</button></nav>
-<section id="scene">
-<div id="controls">
-<div class="switch"><button id="instant">Instant transfer</button><button id="timed">Timeline</button></div>
-<div class="switch"><button id="success">Start succeeds</button><button id="failure">Start fails</button></div></div>
-<div id="transport" hidden>
-<div class="row">
-<label>Fan start <input type="range" id="fan" min="0" max="10" value="0"> <output id="fanOut"></output></label>
-<label>Duct transit <input type="range" id="duct" min="0" max="10" value="0"> <output id="ductOut"></output></label>
-</div>
-<div class="row" id="arrivals"></div>
-<div id="clock"></div><div id="response" translate="no"></div>
-<input type="range" id="seek" aria-label="Elapsed minutes" min="0" max="90" value="0">
-<div class="switch" id="events"><button id="play">Play</button><button data-at="0">0′ Base</button><button data-at="10">10′ Fault</button><button data-at="20">20′ Start</button><button data-at="45">45′ Repair</button><button data-at="90">90′ End</button></div>
-</div>
-<div class="row"><h2>Building cutaway</h2><label>View angle <input id="depth" type="range" min="12" max="76" value="54"></label></div>
-<div id="status"></div><div id="metrics"></div>
-<svg id="building" viewBox="0 0 640 365" role="img" aria-label="Two floors with room carbon dioxide concentrations and supply paths"></svg>
-<small><i>● Primary</i>　<span style="color:#86cfff">● Standby</span>　<span class="bad">┄ Offline</span>　CO₂ in ppm</small>
-</section>
-<article><h2 id="heading">Transfer comparison</h2><div id="comparison" aria-live="polite"></div></article>
-<section><div class="row"><h2>Supply network</h2><small><i>● Online</i>　<span class="bad">┄ Offline</span></small></div>
-<svg aria-label="Ventilation dependencies"></svg>
-<small>Select nodes to toggle faults. Thick borders mark injected faults. Each room shows occupants and current CO₂ in ppm.</small></section>
-<footer id="summary"></footer>
-<footer>Simulation only · Fixed occupancy, ideal mixing, 3 air changes/hour when online. Idle fan energy assumes empty rooms need no airflow. An outage can lower this estimate while interrupting service.</footer>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventilation response · Aetherion</title>
+<link rel="stylesheet" href="ventilation.css">
+</head>
+<body>
+<main id="vent" translate="no">
+ <header>
+  <div><small id="eyebrow"></small><h1></h1></div>
+  <a id="campus" href="campus/campus.html"></a>
+  <button id="skin"></button>
+ </header>
+ <div class="controls">
+  <div class="modes"><button id="timed"></button><button id="instant"></button></div>
+  <div class="modes choice"><button id="success"></button><button id="failure"></button></div>
+  <button id="setup" aria-expanded="false" aria-controls="settings"></button>
+ </div>
+ <section id="settings" hidden>
+  <div class="head"><h2 id="faultTitle"></h2><button id="reset"></button></div>
+  <div id="faults"></div>
+  <div class="delays">
+   <label><span id="fanName"></span><output id="fanOut"></output><input type="range" id="fan" min="0" max="10" value="0"></label>
+   <label><span id="ductName"></span><output id="ductOut"></output><input type="range" id="duct" min="0" max="10" value="0"></label>
+   <div id="arrivals"><button></button><button></button></div>
+  </div>
+  <button id="returnScene"></button>
+ </section>
+ <div class="workspace" id="scene">
+  <section class="view">
+   <div class="head"><h2 id="viewTitle"></h2><label class="angle"><span id="angle"></span><input id="depth" type="range" min="12" max="76" value="46"></label></div>
+   <div class="stage">
+    <svg id="building" viewBox="0 0 720 372" role="group"></svg>
+    <div class="key"><span id="primaryKey"></span><span id="spareKey"></span><span id="offKey"></span></div>
+    <div id="roomHint"></div>
+   </div>
+   <div id="transport">
+    <div class="clockRow">
+     <div class="clock"><small id="elapsed"></small><time id="clock"></time></div>
+     <span id="phase"></span>
+     <button id="play"></button>
+     <select id="speed"><option value="1">1×</option><option value="3">3×</option><option value="6">6×</option></select>
+    </div>
+    <div class="rail"><input type="range" id="seek" min="0" max="90" step="0.05" value="16"></div>
+    <div id="events"><button data-at="0"></button><button data-at="10"></button><button data-at="20"></button><button data-at="45"></button><button data-at="90"></button></div>
+   </div>
+   <div id="instantTime" hidden><div class="head"><label for="duration"></label><output id="time"></output></div><input type="range" id="duration" min="15" max="180" step="15" value="60"><p></p></div>
+  </section>
+  <section class="inspector">
+   <div id="metrics">
+    <div><small></small><b></b></div><div><small></small><b></b></div><div><small></small><b></b></div>
+   </div>
+   <div class="readout"><strong id="status"></strong><p id="insight"></p></div>
+   <div id="response">
+    <div class="head"><h2 id="plotTitle"></h2><select id="measure"></select></div>
+    <div id="lines"><div><span></span><b></b></div><div><span></span><b></b></div></div>
+    <div id="plot">
+     <div class="axis"><span></span><span></span><span></span></div>
+     <div class="chart">
+      <svg viewBox="0 0 540 148" preserveAspectRatio="none" aria-hidden="true">
+       <path class="guides" d="M0 4H540 M0 74H540 M0 144H540"/>
+       <path class="interval"/><polyline/><polyline/><line y1="0" y2="148"/>
+       <circle r="5"/><circle r="5"/>
+      </svg>
+      <input id="plotSeek" type="range" min="0" max="90" value="16" step=".05">
+      <div class="ticks"></div>
+     </div>
+    </div>
+    <div id="readPair"><span></span><strong></strong></div>
+   </div>
+   <label class="focus"><span id="roomTitle"></span><select id="room"></select></label>
+   <div id="roomState"></div>
+  </section>
+ </div>
+ <details id="details">
+  <summary id="heading"></summary>
+  <div id="comparison"></div>
+  <p id="interpret"></p>
+ </details>
+ <details id="supply">
+  <summary></summary>
+  <p></p><div id="network"></div>
+ </details>
+ <footer><p id="method"></p><div><a id="air" href="air-replay/"></a><a href="https://github.com/aetherion-dt/building-failure-lab">GitHub ↗</a></div></footer>
 </main>
-<script src="model.js"></script><script src="response.js"></script>
+<script src="model.js"></script>
 <script src="building.js"></script>
-<script>
-const get = s => document.querySelector(s)
-const range = get('#duration'), svg = get('section:last-of-type svg')
-const faults = new Set(['North','South'])
-let transfer = true, timed = false, timer = null
-const seek = get('#seek')
-let drawResponse
-function pause(){
-  clearInterval(timer)
-  timer=null
-  get('#play').textContent='Play'
-}
-function jump(minute){
-  pause()
-  seek.value=minute
-  render()
-}
-for(const button of document.querySelectorAll('[data-at]'))
-  button.onclick=()=>jump(+button.dataset.at)
-get('#play').onclick=()=>{
-  if(timer) return pause()
-  if(+seek.value===90) seek.value=0
-  get('#play').textContent='Pause'
-  render()
-  timer=setInterval(()=>{
-    seek.value=+seek.value+1
-    render()
-    if(+seek.value===90) pause()
-  },400)
-}
-get('#fan').oninput=get('#duct').oninput=()=>jump(+seek.value)
-seek.oninput=()=>jump(+seek.value)
-get('#depth').oninput=()=>render()
-get('#instant').onclick=()=>{pause();timed=false;render()}
-get('#timed').onclick=()=>{timed=true;render()}
-for(const id of Object.keys(feeds)){
-  const button = document.createElement('button')
-  button.textContent = id
-  button.onclick = () => choose(id)
-  get('#faults').append(button)
-}
-function render(){
-  const t=timed?+seek.value:+range.value
-  const fan=+get('#fan').value, duct=+get('#duct').value
-  get('#fanOut').textContent=fan+' min'
-  get('#ductOut').textContent=duct+' min'
-  const calculate=timed?((ids,m,ok)=>timeline(ids,m,ok,fan,duct)):simulate
-  const active=!timed || (t>=10 && t<45)
-  get('#transport').hidden=!timed
-  get('#instantTime').hidden=timed
-  get('#instant').setAttribute('aria-pressed',!timed)
-  get('#timed').setAttribute('aria-pressed',timed)
-  get('#heading').textContent=(timed?'Elapsed comparison':'Instant transfer')+' · '+t+' min'
-  get('#reset').textContent=timed?'Clear faults ↺':'Restore supply ↺'
-
-  const runs=[calculate('',t),calculate([...faults],t,true),calculate([...faults],t,false)]
-  const selected=transfer?1:2, run=runs[selected]
-  if(timed){
-    if(!drawResponse)drawResponse=recoveryPlot()
-    drawResponse([...faults],fan,duct,t,transfer)
-    const arrivals=get('#arrivals')
-    arrivals.replaceChildren()
-    for(const [name,at] of [['Standby air',run.spareArrival],['All rooms online',run.restored]]){
-      const button=document.createElement('button')
-      button.textContent=name+' · '+(at===null?'N/A':at+' min')
-      button.disabled=at===null
-      button.onclick=()=>jump(at)
-      arrivals.append(button)
-    }
-  }
-  get('#time').textContent=t+' min'
-  for(const button of get('#faults').children)
-    button.setAttribute('aria-pressed',faults.has(button.textContent))
-  get('#success').setAttribute('aria-pressed',transfer)
-  get('#failure').setAttribute('aria-pressed',!transfer)
-  get('#status').textContent='Standby fan · '+run.status
-  get('#clock').textContent=t+' / 90 min · '+run.event
-  get('#metrics').textContent=run.count+' offline · '+run.people+' affected · '+Math.round(run.peak)+' ppm max · '+run.energy.toFixed(4)+' kWh'
-  drawBuilding(run,+get('#depth').value/100)
-  const rows=[
-    ['Offline rooms',r=>r.count],['People affected',r=>r.people],
-    ['Peak CO₂ (ppm)',r=>Math.round(r.peak)],
-    ['Fan (kWh)',r=>r.energy.toFixed(4)],
-    ['Idle (kWh)',r=>r.waste.toFixed(4)],
-    ['Supply lost',r=>r.zones.filter(z=>z.stopped).map(z=>z.name).join(', ')||'None']
-  ]
-  get('#comparison').innerHTML='<table><thead><tr><th>Metric</th><th>Healthy</th><th>Success</th><th>Failure</th></tr></thead><tbody>'+
-    rows.map(([label,value])=>'<tr><td>'+label+'</td>'+runs.map((r,i)=>
-      '<td class="'+(i===selected?'active':'')+'">'+value(r)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
-  const mobile=innerWidth<=730
-  svg.setAttribute('viewBox',mobile?'0 0 340 490':'0 0 940 360')
-  let lines='', nodes=''
-  const pos={}
-  Object.keys(feeds).forEach((id,i)=>{
-    const j=i-3, side=i<3?i-1:Math.floor(j/3)
-    const x=mobile?(i===0?170:86+168*side):(i===0?470:i<3?236+468*side:80+156*j)
-    const y=mobile?(i===0?40:i<3?148:260+94*(j%3)):(i===0?48:i<3?169:297)
-    const off=run.offline.has(id), color=off?'#ff9474':'#89e8b0'
-    pos[id]=[x,y]
-    if(i){
-      const [a,b]=pos[feeds[id][0]]
-      const d=mobile&&i>=3?'M'+a+' '+(b+32)+' v9 H'+(x-78)+' V'+y+' H'+x:'M'+a+' '+b+' V'+((b+y)/2)+' H'+x+' V'+y
-      lines+='<path d="'+d+'" stroke="'+color+'" stroke-width="2" fill="none" '+(off?'stroke-dasharray="5 4"':'')+'/>'
-    }
-    const z=run.zones[j]
-    const info=z?z.people+' ppl · '+Math.round(z.ppm):off?'OFFLINE':run.backup===id?'ON SPARE':'ONLINE'
-    nodes+='<g tabindex="0" role="button" aria-label="'+id+' '+info+'" data-id="'+id+'" transform="translate('+x+' '+y+')"><rect x="-69" y="-33" width="138" height="66" rx="10" fill="'+(off?'#422924':'#203634')+'" stroke="'+color+'" stroke-width="'+(active && faults.has(id)?3:1)+'"/><circle cx="-54" cy="-10" r="4" fill="'+color+'"/><text text-anchor="middle" y="-5">'+id+'</text><text class="meta" text-anchor="middle" y="18">'+info+'</text></g>'
-  })
-  svg.innerHTML=lines+nodes
-  get('#summary').textContent=run.count?'Supply lost in '+run.zones.filter(z=>z.stopped).map(z=>z.name).join(', ')+'.':'All spaces have supply.'
-}
-function choose(id){pause();faults.has(id)?faults.delete(id):faults.add(id);render()}
-svg.onclick=e=>{const g=e.target.closest('g');if(g)choose(g.dataset.id)}
-svg.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose(e.target.dataset.id);svg.querySelector('[data-id="'+e.target.dataset.id+'"]').focus()}}
-get('#reset').onclick=()=>{pause();faults.clear();render()}
-get('#success').onclick=()=>{transfer=true;render()}
-get('#failure').onclick=()=>{transfer=false;render()}
-range.oninput=window.onresize=render
-render()
-</script></html>
+<script src="response.js"></script>
+<script src="ventilation.js"></script>
+</body></html>

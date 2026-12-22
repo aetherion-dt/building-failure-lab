@@ -8,43 +8,48 @@ async function test(){
       page.setDefaultTimeout(3000)
       const errors=[]
       page.on('pageerror',e=>errors.push(e.message))
-      await page.goto(require('node:url').pathToFileURL(require.resolve('./index.html')).href)
+      await page.goto(require('node:url').pathToFileURL(require.resolve('./index.html')).href+'?lang=en')
       const check=async values=>{
         assert.deepEqual((await page.locator('td.active').allTextContents()).slice(0,5),values)
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       }
+      await page.tap('#instant')
       await check(['3','32','2220','0.6750','0.1500'])
       await page.tap('#failure')
       await check(['6','72','2820','0.0000','0.0000'])
       await page.tap('#success')
+      await page.tap('#supply summary')
       await page.tap('[data-id="South"]')
       await check(['0','0','1180','1.4875','0.5250'])
       await page.tap('[data-id="Forum"]')
       await check(['1','24','2820','1.2625','0.5250'])
+      await page.tap('#setup')
       await page.tap('#faults button:first-child')
       await check(['6','72','2820','0.0000','0.0000'])
       await page.tap('#reset')
       await page.locator('#duration').press('Home')
       await check(['0','0','842','0.3719','0.1313'])
       await page.reload()
-      await page.tap('#timed')
+      assert.equal(await page.getAttribute('#timed','aria-pressed'),'true')
       for(const success of [true,false]){
         await page.tap(success?'#success':'#failure')
-        for(const minute of [0,10,20,44,45,60,90]){
-          if([44,60].includes(minute)){
+        for(const minute of [0,10,20,23,24,25,32,44,45,48,49,50,60,90]){
+          if(![0,10,20,45,90].includes(minute)){
             await page.locator('#seek').fill(String(minute))
           }else await page.tap('[data-at="'+minute+'"]')
-          const r=require('./model').timeline(['North','South'],minute,success)
+          const r=require('./model').timeline(['North','South'],minute,success,3,2)
           await check([String(r.count),String(r.people),String(Math.round(r.peak)),
             r.energy.toFixed(4),r.waste.toFixed(4)])
-          assert.equal(await page.innerText('#metrics'),
-            r.count+' offline · '+r.people+' affected · '+Math.round(r.peak)+' ppm max · '+r.energy.toFixed(4)+' kWh')
-          assert.equal(await page.innerText('#status'),'Standby fan · '+r.status)
-          const labels=await page.locator('[data-room] text:last-child').allTextContents()
+          assert.deepEqual(await page.locator('#metrics b').evaluateAll(nodes=>nodes.map(el=>+el.dataset.value)),
+            [r.people,r.count,Math.round(r.peak)])
+          const status=await page.innerText('#status')
+          if(minute>=25&&minute<45)assert.equal(status,success?'Standby serving North':'Standby start failed')
+          if(minute>=50)assert.equal(status,'Restored')
+          const labels=await page.locator('[data-room] .roomValue').allTextContents()
           const nodes=await page.locator('[data-id] .meta').allTextContents()
           for(const [i,z] of r.zones.entries()){
-            assert.equal(labels[(i+3)%6],Math.round(z.ppm)+' ppm')
-            assert.equal(nodes[i+3],z.people+' ppl · '+Math.round(z.ppm))
+            assert.equal(labels[i],Math.round(z.ppm)+' ppm')
+            assert.equal(nodes[i+3],z.people+' people · '+Math.round(z.ppm)+' ppm')
           }
         }
       }
@@ -52,8 +57,13 @@ async function test(){
       await page.waitForFunction(()=>+document.querySelector('#seek').value>=1 &&
         +document.querySelector('#seek').value<90)
       await page.tap('#play')
-      assert.equal(await page.innerText('#play'),'Play')
+      assert.equal(await page.innerText('#play'),'▶ Play')
       await page.tap('#success')
+      await page.tap('#setup')
+      await page.locator('#fan').fill('0')
+      await page.locator('#duct').fill('0')
+      await page.locator('#seek').fill('20')
+      assert.equal(await page.getAttribute('#metrics b','data-value'),'32')
       await page.locator('#fan').fill('3')
       await page.locator('#duct').fill('2')
       await page.locator('#seek').fill('24')
@@ -63,10 +73,20 @@ async function test(){
       await check(['3','32','1335','0.2704','0.0925'])
       await page.locator('#seek').fill('49')
       await check(['3','32','1826','0.5540','0.1588'])
+      await page.tap('#setup')
       await page.tap('#arrivals button:last-child')
       assert.equal(await page.inputValue('#seek'),'50')
       await check(['0','0','1856','0.5788','0.1675'])
       assert.equal(await page.textContent('[data-room="Office"] text:last-child'),'1856 ppm')
+      await page.tap('[data-room="Forum"] .zoneTag')
+      assert.equal(await page.inputValue('#room'),'1')
+      await page.selectOption('#measure','1')
+      await page.locator('#plotSeek').fill('25')
+      assert.deepEqual(await page.locator('#lines b').allTextContents(),['32 people','72 people'])
+      await page.selectOption('#measure','2')
+      assert.deepEqual(await page.locator('#lines b').allTextContents(),['0.27 kWh','0.25 kWh'])
+      await page.tap('#skin')
+      assert.equal(await page.getAttribute('html','data-theme'),'dark')
       await page.tap('#failure')
       assert.ok(await page.isDisabled('#arrivals button:first-child'))
       await page.tap('#instant')

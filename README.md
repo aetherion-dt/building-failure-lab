@@ -1,6 +1,6 @@
 # Building Failure Lab
 
-[Ventilation fault replay](https://labs.atrn.ai/demo/building-failure-lab/?lang=en) · Choose **Timeline**, set the fan and duct delays, then play the first 90 minutes. Compare the highest room CO₂ at each minute with a working or failed standby fan. The dot follows the selected simulated path.
+[Play the ventilation outage](https://labs.atrn.ai/demo/building-failure-lab/?lang=en) and watch the north branch regain air at minute 25. Select a room to see its CO₂ trace, or compare the affected population and cumulative fan energy for both start outcomes. Drag either the chart or the timeline to inspect the same instant across all six rooms.
 
 ![Standby fan responses and room concentrations](docs/response.png)
 
@@ -40,22 +40,22 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 ## Quick start
 
-Open [index.html](index.html) in a browser with scripting enabled. Keep [building.js](building.js) and [model.js](model.js) beside it. The demo needs no server, build step or network connection.
+Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [response.js](response.js), [ventilation.js](ventilation.js) and [ventilation.css](ventilation.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
 
-- **Instant transfer** compares a fixed duration with and without standby coverage.
-- **Timeline** replays the outage and repair. To reproduce the image, keep both branches selected, choose **Start succeeds**, set **Fan start** to 3 minutes and **Duct transit** to 2 minutes, then drag the timeline to minute 49.
+- **Fixed run** compares a fixed duration with and without standby coverage. Append `?mode=instant` to open this view directly.
+- **Timeline** opens at minute 16, during the outage. Keep both branches selected, advance to minute 49 and choose **People affected** to reproduce the recovery view. The moon icon switches to the dark palette without changing simulation time.
 
 ## Compare standby fan outcomes
 
-1. Reload to start with North and South selected at 60 minutes. Choose **Start succeeds** and check the highlighted column and the branch marked **ON SPARE**.
+1. Select **Fixed run** with North and South selected and the duration at 60 minutes. Choose **Fan starts**. Expand **Compare against normal operation** to see the highlighted column. North uses the spare.
 2. Choose **Start fails** without changing the faults or duration. Compare the two columns against the 60-minute results below. The healthy column uses the same duration.
-3. Choose **Restore supply**. At 60 minutes, expect zero affected people, a highest room concentration of 1,180 ppm and total fan energy of 1.4875 kWh.
+3. Choose **Faults** and then **Clear faults**. At 60 minutes, expect zero affected people, a highest room concentration of 1,180 ppm and total fan energy of 1.4875 kWh.
 
-Select any combination of equipment and room terminals to explore other failures. In **Instant transfer**, all selected faults and the chosen transfer outcome apply from the beginning of the interval. Restore supply clears all faults without simulating a recovery period.
+Open **Faults** or **Change faults on the supply network** and select any combination of equipment and room terminals to explore other failures. In **Fixed run**, all selected faults and the chosen transfer outcome apply from the beginning of the interval. Clear faults clears all faults without simulating a recovery period.
 
 ### How the shared fan routes air
 
-The initial scenario trips North and South together. One standby fan can serve one failed branch immediately at normal flow, with fixed North priority regardless of selection order. It uses the same intake and specific fan power. The other branch stays offline. An upstream intake outage blocks both paths. A failed terminal stays disconnected even if its branch recovers. The two columns agree when transfer is blocked or unnecessary.
+The initial scenario trips North and South together. One standby fan can serve one failed branch at normal flow after startup and duct transit in Timeline, or immediately in Fixed run, with fixed North priority regardless of selection order. It uses the same intake and specific fan power. The other branch stays offline. An upstream intake outage blocks both paths. A failed terminal stays disconnected even if its branch recovers. The two columns agree when transfer is blocked or unnecessary.
 
 At 60 minutes with both branches tripped, compare these synthetic outcomes.
 
@@ -78,9 +78,11 @@ At 60 minutes, restore supply, select North and choose Start fails. Studio, Foru
 
 ## Replay a fault and recovery
 
-1. Reload, keep North and South selected and choose **Timeline**. Press **Play** to advance one simulated minute every 0.4 seconds. Pause, scrub or jump to an event. Changing a fault edits the entire scenario and pauses playback.
-2. At minute 10, both primary fans trip. Follow the dashed orange ducts to the six disconnected rooms. At minute 20, compare **Start succeeds** with **Start fails**. Blue shows standby service and green shows primary service. Use **View angle** to adjust the oblique projection. The two floors represent branches in a schematic 3D cutaway. Geometry is illustrative.
-3. At minute 45 all selected faults clear together. Compare the current highest room concentration and cumulative fan energy at minutes 44, 45 and 60. Select **Instant transfer** to return to the independent duration control.
+1. Choose **Timeline** and select **Start** to return to minute 0. Press **Play**. At 1×, one second advances one simulated minute. Choose 3× or 6× to speed up. Scrubbing or changing a fault pauses playback.
+2. At minute 10, both primary fans trip. Follow the dashed orange ducts. At minute 20 the controller requests the spare. Compare **Fan starts** and **Start fails** at minute 25. Blue shows standby service and green shows primary service. Adjust **Angle** to rotate the schematic projection. The decks represent simulated branches with illustrative geometry.
+3. Repair begins at minute 45. With the default delays, air reaches the last three rooms at minute 50. Select **Office** to compare concentrations before and after supply returns. Switch to **Fixed run** for the independent duration control.
+
+To reproduce the table below, open **Faults** and set both delay sliders to zero.
 
 | Elapsed min | Start | People affected | Highest current CO₂ (ppm) | Cumulative fan kWh |
 | ---: | --- | ---: | ---: | ---: |
@@ -96,9 +98,9 @@ The table uses zero delay. In this preset each event changes connectivity immedi
 
 ## Measure recovery delay
 
-In **Timeline**, set **Fan start** and **Duct transit** independently from 0 to 10 whole minutes. Both default to zero. The arrival buttons jump to the first standby delivery and the first time all affected rooms regain supply. An unavailable event is marked N/A. The instant comparison ignores these settings.
+Under **Faults**, set **Fan start delay** and **Duct transit** independently from 0 to 10 whole minutes. The defaults are 3 and 2 minutes. **Spare air** and **All supplied** jump to the first standby delivery and full restoration. Unavailable events are disabled. Fixed runs ignore these delays.
 
-With both branches tripped, choose **Start succeeds**, 3 minutes for startup and 2 minutes for transit. The standby command at minute 20 starts powered airflow at 23. North receives air at 25. Repair at 45 starts the remaining fan, which reaches operating flow at 48. South receives air at 50. The standby keeps North supplied through handback.
+With both branches tripped, choose **Fan starts**, 3 minutes for startup and 2 minutes for transit. The standby command at minute 20 starts powered airflow at 23. North receives air at 25. Repair at 45 starts the remaining fan, which reaches operating flow at 48. South receives air at 50. The standby keeps North supplied through handback.
 
 | Minute | People without supply | Highest current CO₂ (ppm) | Fan kWh |
 | ---: | ---: | ---: | ---: |
@@ -162,13 +164,13 @@ node ui-test.js
 
 Delay checks sample both sides of startup and arrival boundaries for both outcomes and nine delay pairs, including zero and maximum settings. Browser checks also verify the four delayed checkpoints above.
 
-Timeline checks cover eight numeric checkpoints, continuity at three event boundaries, a blocked intake and a failed terminal. At each viewport, browser tests compare both outcomes at minutes 0, 10, 20, 44, 45, 60 and 90 with the model. They check the summary, selected table values, standby status and all six room concentrations in both views. Playback, pause and return to instant mode are also exercised.
+Timeline checks cover eight numeric checkpoints, continuity at three event boundaries, a blocked intake and a failed terminal. At each viewport, browser tests compare both outcomes at minutes 0, 10, 20, 23, 24, 25, 32, 44, 45, 48, 49, 50, 60 and 90 with the model. They check the summary, selected table values, standby status and all six room concentrations in both views. Playback, pause and return to a fixed run are also exercised.
 
-The suite also tests touch selection, intake loss, reset and duration changes, checks five displayed metrics and detects horizontal overflow and page errors. Mobile widths use emulation. Physical devices and other browser engines remain untested.
+The suite also tests touch selection, intake loss, reset and duration changes, checks five displayed metrics and detects horizontal overflow and page errors. Mobile widths use emulation. These checks use browser emulation. They do not exercise physical devices.
 
 ## Ventilation and CO₂ model
 
-- model.js lists each room, fixed occupants and volume in cubic metres. Intake supplies North and South. Each branch supplies three terminals. A branch node shows delivered service, including standby coverage. A thick border marks the failed primary. Only occupants of disconnected rooms count as affected.
+- model.js lists each room, fixed occupants and volume in cubic metres. Intake supplies North and South. Each branch supplies three terminals. A branch node shows delivered service, including standby coverage. A tinted button on the supply network marks a selected fault. Only occupants of disconnected rooms count as affected.
 - Each room starts at outdoor concentration (420 ppm). Each person emits 0.005 litres of CO₂ per second. For volume V and population N, the source S is 5N/V ppm per second. With air exchange rate k = 3/3600 per second and elapsed seconds t, concentration is 420 + S(1 − exp(−kt))/k. With no supply it is 420 + St.
 - Total fan energy sums specific fan power times powered airflow times hours, including air in transit. Idle energy sums 1.5 × kV × hours for powered flows to empty rooms, assuming 1.5 kW per cubic metre per second and no required empty-room ventilation. Reduced consumption during failure includes lost service.
 
