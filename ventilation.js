@@ -23,7 +23,7 @@
  const tab=(id,pressed)=>$(id).setAttribute('aria-pressed',String(pressed))
  let timed=request.get('mode')!=='instant',ok=true,focus=-1,frame=null,at=16,duration=60
  const seek=$('seek')
- const angle=$('depth')
+
  const timeText=t=>[Math.floor(t),Math.floor(t*60+1e-6)%60].map(n=>String(n).padStart(2,'0')).join(':')
  const fanDelay=()=>+$('fan').value,ductDelay=()=>+$('duct').value
  $('fan').value=3;$('duct').value=2
@@ -39,7 +39,7 @@
  const title=T('환기 장애와 복구','Ventilation recovery','換気障害と復旧')
  document.querySelector('#vent h1').textContent=title
  document.title=title+' · Aetherion'
- set('eyebrow',T('모의 실험　/　6개 실 · 72명','SIMULATION　/　6 ROOMS · 72 PEOPLE','シミュレーション　/　6室・72人'))
+ set('eyebrow',T('모의 실험 · 방 6개 · 72명','Simulation · 6 rooms · 72 people','シミュレーション　/　6室・72人'))
  set('campus',T('100층 건물','100 floors','100階建て')+' ↗')
  set('air',T('실내 공기질 기록 보기','Indoor air replay','室内空気の記録を見る')+' →')
  for(const id of ['campus','air'])$(id).search='?lang='+lang
@@ -53,7 +53,7 @@
  set('returnScene',T('결과 보기','View results','結果を見る'))
  set('fanName',T('팬 기동 지연','Fan start delay','ファン起動の遅れ'))
  set('ductName',T('덕트 통과 시간','Duct transit','ダクト通過時間'))
- set('viewTitle',T('구역별 급기','Supply by zone','エリア別の給気'))
+ set('viewTitle',T('구역별 급기','Zone supply','エリア別の給気'))
  set('angle',T('보기 각도','Angle','表示角度'))
  set('primaryKey',T('주 팬','Primary','主機'))
  set('spareKey',T('예비 팬','Standby','予備機'))
@@ -113,6 +113,7 @@
  }
  $('building').setAttribute('aria-label',T('방을 선택해 CO₂ 추이 보기','Select a room to plot CO₂','部屋を選択してCO₂推移を表示'))
  const drawBuilding=cutaway($('building'),names,states,select)
+ const model=supplyScene(names,states,T,select)
  const plot=recoveryPlot($('response'),T,jump)
  $('room').onchange=e=>select(+e.target.value)
  $('measure').onchange=()=>{if(+$('measure').value!==0){focus=-1;$('room').value=-1}render()}
@@ -191,7 +192,8 @@
    const unit=[people,' / 6',' ppm'][i]
    if(el.dataset.value!==String(val)){el.innerHTML=val+'<span>'+unit+'</span>';el.dataset.value=val}
   })
-  drawBuilding(r,+angle.value/100,focus)
+  drawBuilding(r,0,focus)
+  model(r,focus)
   const caption=focus<0?peakLabel:names[rooms[focus][0]]+' CO₂'
   if($('measure').options[0].text!==caption)$('measure').options[0].text=caption
   plot(timed,ids,fanDelay(),ductDelay(),focus,t,ok,runs)
@@ -261,7 +263,7 @@
  $('duration').oninput=e=>jump(+e.target.value)
  seek.oninput=()=>jump(+seek.value)
  for(const slider of [$('fan'),$('duct')])slider.oninput=()=>{stop();render()}
- angle.oninput=render
+
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  stop();render()
 })()

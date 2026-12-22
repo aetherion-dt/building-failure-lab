@@ -29,6 +29,60 @@ function search(){
   get('help').textContent=matches.length?'Open faults first. Search includes all units.':'Try A-AHU-01 or reset the search.'
   show()
 }
+const impactLang=(new URLSearchParams(location.search).get('lang')||document.documentElement.lang).split('-')[0]
+const localImpact=(en,ko,ja)=>impactLang==='ko'?ko:impactLang==='ja'?ja:en
+const metric=get('impactMetric')
+metric.setAttribute('aria-label',localImpact('Floor comparison metric','층별 비교 지표','階別比較の指標'))
+function floorImpact(u,s,done,animate=false){
+  const key=metric.value
+  const tr=localImpact
+  const phase=!s.count?'missing':!u.fault?'normal':done?'restored':'reduced'
+  get('detail').dataset.phase=phase
+  const unit=key==='co2'?' ppm':' µg/m³'
+  const format=v=>(v>0?'+':'')+v.toFixed(1)
+  const base=u.fault?s.reduced:s.before
+  const label=!u.fault?tr('Normal','정상','正常'):done?tr('Recovered','복구','復旧'):tr('Preview','복구 예측','復旧予測')
+  get('impactStatus').textContent=s.count?label+' · '+format(s.restored[key]-base[key])+unit:tr('Comparison unavailable','비교 불가','比較不可')
+  get('impactNote').textContent=tr('Simulated floor Δ · ','층별 모의 변화량 · ','階別の試算差 · ')+
+    (u.fault?tr('Recovery − reduced at +15 min','15분 후 복구 − 저하 유지','15分後の復旧 − 低下継続'):tr('Normal at +15 min − snapshot','15분 후 정상 − 현재','15分後の正常 − 現在'))+
+    tr(' · Bars scaled to largest absolute floor difference.',' · 가장 큰 층별 절댓값 기준',' · 階別の最大絶対値を基準に表示')
+  const floors=[...get('floors').children]
+  const values=floors.map((_,i)=>{
+    const a=assess(u.zones.filter(z=>z.floor===u.first+3-i))
+    return a.count?a.restored[key]-(u.fault?a.reduced:a.before)[key]:null
+  })
+  const max=Math.max(...values.map(Math.abs))||1
+  floors.forEach((floor,i)=>{
+    const effect=floor.querySelector('.effect')||document.createElement('span')
+    effect.className='effect'
+    effect.translate=false
+    effect.textContent=values[i]===null?'—':format(values[i])
+    effect.style.setProperty('--ratio',Math.abs(values[i])/max)
+    if(!effect.parentNode)floor.append(effect)
+  })
+  if(!s.count)return
+  const rows=get('compare').querySelectorAll('tbody tr')
+  const active=done||!u.fault?rows.length-1:1
+  const data=u.fault?[s.before,s.reduced,s.restored]:[s.before,s.restored]
+  rows[active].setAttribute('data-active','')
+  rows[active].setAttribute('aria-current','true')
+  for(const [col,k] of ['co2','pm'].entries()){
+    const max=Math.max(...data.map(d=>d[k]))||1
+    rows.forEach((row,j)=>{
+      const cell=row.cells[col+1]
+      cell.classList.add('meter')
+      cell.style.setProperty('--bar',j===0?'var(--ink)':j===1&&u.fault?'var(--reduced)':'var(--restored)')
+      const end=data[j][k]/max
+      cell.style.setProperty('--ratio',end)
+      if(animate&&typeof KeyframeEffect!=="undefined"&&"pseudoElement" in KeyframeEffect.prototype&&j===active&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&cell.animate){
+        const start=data[done?1:2][k]/max
+        cell.animate([{transform:'scaleX('+start+')'},{transform:'scaleX('+end+')'}],
+          {pseudoElement:'::after',duration:520,easing:'ease-out'})
+      }
+    })
+  }
+}
+metric.onchange=()=>{if(selected)floorImpact(selected,assess(selected.zones),model.reviewed(selected))}
 function show(message=''){
   selected=units.find(u=>u.id===selector.value)
   get('detail').hidden=!selected
@@ -54,6 +108,7 @@ function show(message=''){
     row(!u.fault?'Normal · +15 min':done?'Recovered · +15 min':'Preview · +15 min',s.restored)+'</tbody></table>'+
     '<small>Same '+s.count+' zones · +15 min modeled</small>':
     '<p role="alert">No current readings. Comparison unavailable. Check data coverage.</p>'
+  floorImpact(u,s,done,!!message)
   get('readings').open=false
   get('rows').innerHTML=zones.map(z=>'<tr><td>'+z.id+'</td><td>'+(z.age===null?'Missing':z.age+' min')+'</td>'+
     (quality(z)==='Current'?'<td>'+z.co2+'</td><td>'+z.pm+'</td>':'<td colspan="2">Excluded</td>')+'</tr>').join('')

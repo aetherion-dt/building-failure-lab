@@ -78,6 +78,22 @@ async function test(){
       assert.equal(await page.inputValue('#seek'),'50')
       await check(['0','0','1856','0.5788','0.1675'])
       assert.equal(await page.textContent('[data-room="Office"] text:last-child'),'1856 ppm')
+      if(await page.isVisible('#modelFrame')){
+        for(const yaw of [-26,-11,0,11,26]){
+          await page.locator('#depth').fill(String(yaw))
+          assert.ok(await page.evaluate(()=>{
+            const boxes=Array.from(document.querySelectorAll('#labels>*'),e=>e.getBoundingClientRect())
+            return boxes.length===8 && boxes.every((r,i)=>boxes.slice(i+1).every(s=>
+              s.left>=r.right||s.right<=r.left||s.top>=r.bottom||s.bottom<=r.top))
+          }))
+        }
+        await page.tap('.roomMark[data-index="1"]')
+        assert.equal(await page.inputValue('#room'),'1')
+        await page.tap('#planView')
+        assert.equal(await page.getAttribute('#zone1','aria-pressed'),'true')
+        assert.equal(await page.inputValue('#seek'),'50')
+        await page.tap('[data-room="Forum"] .zoneTag')
+      }
       await page.tap('[data-room="Forum"] .zoneTag')
       assert.equal(await page.inputValue('#room'),'1')
       await page.selectOption('#measure','1')

@@ -30,9 +30,11 @@
  </section>
  <div class="workspace" id="scene">
   <section class="view">
-   <div class="head"><h2 id="viewTitle"></h2><label class="angle"><span id="angle"></span><input id="depth" type="range" min="12" max="76" value="46"></label></div>
+   <div class="head"><h2 id="viewTitle"></h2><div id="viewModes" class="modes" hidden><button id="modelView"></button><button id="planView"></button></div></div>
    <div class="stage">
+    <div id="modelFrame" hidden><canvas id="ventModel" role="img"></canvas><div id="labels"></div></div>
     <svg id="building" viewBox="0 0 720 372" role="group"></svg>
+    <div id="camera" hidden><label class="angle"><span id="angle"></span><input id="depth" type="range" min="-26" max="26" value="-11"></label><button id="homeView"></button></div>
     <div class="key"><span id="primaryKey"></span><span id="spareKey"></span><span id="offKey"></span></div>
     <div id="roomHint"></div>
    </div>
@@ -88,5 +90,6 @@
 <script src="model.js"></script>
 <script src="building.js"></script>
 <script src="response.js"></script>
+<script src="scene.js"></script>
 <script src="ventilation.js"></script>
 </body></html>

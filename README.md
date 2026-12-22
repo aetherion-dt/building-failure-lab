@@ -26,11 +26,15 @@ This offline HVAC fault simulator lets building engineers and researchers trace 
 
 **Synthetic scenario.** All equipment, room and occupancy inputs are simulated.
 
-![Minute 49 of the ventilation simulation. The standby fan supplies North in blue. Dashed orange ducts show Lab, Office and Gallery still offline on South, with 32 occupants affected.](docs/standby-recovery.png)
+Drag the **3D** view to rotate the six rooms. Select **Forum** at minute 31 and compare 1,305 ppm with the standby fan running against 1,575 ppm if it fails to start. Switch to **Diagram** to trace the ducts without losing the room, time or fan settings. The schematic opens automatically if WebGL is unavailable. The 3D layout is illustrative and uses no surveyed building geometry.
+
+![Minute 49 of the ventilation simulation. The standby fan supplies North in blue. Orange ducts show Lab, Office and Gallery still offline on South, with 32 occupants affected.](docs/standby-recovery.png)
 
 **One minute before full recovery.** The South fan started moving air at minute 48. At minute 49, Office still has the highest CO₂ concentration (1,826 ppm). Air reaches South at minute 50, when Office reaches 1,856 ppm. Restoring airflow takes the affected count to zero immediately, while CO₂ takes time to fall.
 
 ## [Ventilation across 100 floors](https://labs.atrn.ai/demo/building-failure-lab/campus/campus.html)
+
+Compare the restoration sequence by air handler. The bars update when you change the measure or step through the work queue.
 
 Find an air handling unit, simulate recovery and inspect the affected zones. The model illustrates operational dependencies and cannot certify indoor air quality.
 
@@ -40,7 +44,7 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 ## Quick start
 
-Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [response.js](response.js), [ventilation.js](ventilation.js) and [ventilation.css](ventilation.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
+Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [response.js](response.js), [scene.js](scene.js), [ventilation.js](ventilation.js) and [ventilation.css](ventilation.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
 
 - **Fixed run** compares a fixed duration with and without standby coverage. Append `?mode=instant` to open this view directly.
 - **Timeline** opens at minute 16, during the outage. Keep both branches selected, advance to minute 49 and choose **People affected** to reproduce the recovery view. The moon icon switches to the dark palette without changing simulation time.
