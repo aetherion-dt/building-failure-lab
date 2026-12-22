@@ -4,6 +4,8 @@
 
 ![TalTech readings in the same quarter hour across seven days](../docs/time-comparison.png)
 
+Open the one-hour comparison to inspect four 15-minute readings on either side of a selected time. A missing interval or day boundary suppresses the difference. These recorded values have no associated repair event.
+
 **Same time on other days** locates the selected reading within the distribution of the other six dates at that quarter hour. At least three valid comparison dates are required. A week of observations cannot establish a fault.
 
 **Largest 1 h change** jumps to the end of the largest absolute net change within the selected date and highlights the hour. All five consecutive quarter-hour means must exist. The earliest tie wins. No jump is offered for flat or incomplete series. This does not diagnose a fault.

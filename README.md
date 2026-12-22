@@ -1,5 +1,9 @@
 # Building Failure Lab
 
+[Ventilation fault replay](https://labs.atrn.ai/demo/building-failure-lab/?lang=en) · Choose **Timeline**, set the fan and duct delays, then play the first 90 minutes. Compare the highest room CO₂ at each minute with a working or failed standby fan. The dot follows the selected simulated path.
+
+![Standby fan responses and room concentrations](docs/response.png)
+
 ### Outdoor PM₂.₅ and ventilation restart
 
 [Open the experiment guide](air-replay/README.md#outdoor-observations-and-restart-rules) to compare one, two or three normal hourly updates before a simulated restart. The example uses Singapore outdoor observations with clearly marked synthetic interruptions. The indoor response is modeled.

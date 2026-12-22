@@ -27,6 +27,16 @@ td{vertical-align:top}td.active{background:#223838;color:#a2f5c2}
 #scene .row{margin:10px 0}
 #controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
 #controls .switch{width:auto}
+#response{background:#101c21;color:#eefafa;padding:10px 14px;border-radius:12px;font-size:13px;font-variant-numeric:tabular-nums}
+#response svg{display:block;height:84px;width:100%;overflow:visible;margin-top:8px}
+#response polyline{fill:none;stroke-width:2.4px;vector-effect:non-scaling-stroke}
+#response .legend{display:flex;gap:6px 18px;flex-wrap:wrap;color:#78e2bc}
+#response .legend span+span{color:#ffa67f}
+#response .row{margin:2px 0;flex-wrap:wrap;gap:2px 8px}
+#response output{color:#bad0d8;width:auto;white-space:nowrap}
+#seek{margin:0;min-height:38px;accent-color:#83dcbd;cursor:ew-resize}
+#clock{font:700 18px/1.45 system-ui;min-height:2.9em;font-variant-numeric:tabular-nums}
+@media(min-width:720px){#clock{min-height:1.45em}}
 </style>
 <a data-campus-entry href="campus/campus.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>100층 환기 장애 대응 · Ventilation across 100 floors</span><span aria-hidden="true">→</span></a><main>
 <header><span><i>◩</i> Aetherion</span><small>SYNTHETIC DATA</small></header>
@@ -45,7 +55,7 @@ td{vertical-align:top}td.active{background:#223838;color:#a2f5c2}
 <label>Duct transit <input type="range" id="duct" min="0" max="10" value="0"> <output id="ductOut"></output></label>
 </div>
 <div class="row" id="arrivals"></div>
-<div id="clock"></div>
+<div id="clock"></div><div id="response" translate="no"></div>
 <input type="range" id="seek" aria-label="Elapsed minutes" min="0" max="90" value="0">
 <div class="switch" id="events"><button id="play">Play</button><button data-at="0">0′ Base</button><button data-at="10">10′ Fault</button><button data-at="20">20′ Start</button><button data-at="45">45′ Repair</button><button data-at="90">90′ End</button></div>
 </div>
@@ -61,7 +71,7 @@ td{vertical-align:top}td.active{background:#223838;color:#a2f5c2}
 <footer id="summary"></footer>
 <footer>Simulation only · Fixed occupancy, ideal mixing, 3 air changes/hour when online. Idle fan energy assumes empty rooms need no airflow. An outage can lower this estimate while interrupting service.</footer>
 </main>
-<script src="model.js"></script>
+<script src="model.js"></script><script src="response.js"></script>
 <script src="building.js"></script>
 <script>
 const get = s => document.querySelector(s)
@@ -69,6 +79,7 @@ const range = get('#duration'), svg = get('section:last-of-type svg')
 const faults = new Set(['North','South'])
 let transfer = true, timed = false, timer = null
 const seek = get('#seek')
+let drawResponse
 function pause(){
   clearInterval(timer)
   timer=null
@@ -120,6 +131,8 @@ function render(){
   const runs=[calculate('',t),calculate([...faults],t,true),calculate([...faults],t,false)]
   const selected=transfer?1:2, run=runs[selected]
   if(timed){
+    if(!drawResponse)drawResponse=recoveryPlot()
+    drawResponse([...faults],fan,duct,t,transfer)
     const arrivals=get('#arrivals')
     arrivals.replaceChildren()
     for(const [name,at] of [['Standby air',run.spareArrival],['All rooms online',run.restored]]){
