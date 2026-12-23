@@ -70,3 +70,12 @@ html[data-theme=dark] #airPath .flowCaption{color:#d2e3ec}
  #airPath .flowStats span:after{display:block}
  #story #airPath{font-size:12px}
 }
+
+#story .orbitKeys button[data-orbit]{
+ min-width:36px;
+ flex:0 0 auto;
+}
+@media(pointer:coarse){
+ #story .orbitKeys button[data-orbit]{min-width:40px;min-height:42px}
+ #story .orbitKeys{row-gap:6px}
+}

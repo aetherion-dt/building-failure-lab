@@ -164,4 +164,14 @@
   const observer=new MutationObserver(render)
   observer.observe(slider,{attributes:true,attributeFilter:['aria-valuetext']})
   render()
+
+  function openWeek(){
+    if(location.hash!=='#week')return
+    root.querySelector('details').open=true
+    panel.open=true
+    if(co.getAttribute('aria-pressed')!=='true')co.click()
+    requestAnimationFrame(()=>host.scrollIntoView({block:'start'}))
+  }
+  window.addEventListener('hashchange',openWeek)
+  openWeek()
 })()
