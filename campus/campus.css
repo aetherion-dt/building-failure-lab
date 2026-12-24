@@ -1,0 +1,165 @@
+/* Faults on 100 floors. The ranked list, the drawing, the repair and its result share one view. */
+#lab{overflow-wrap:anywhere}
+#triage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:var(--gap);margin-bottom:var(--gap)}
+#lab #triage>.card{margin:0}
+#lab #ranks{display:flex;flex-direction:column}
+#lab #rule{margin:4px 0 12px}
+#rule .short{display:none}
+
+/* The list */
+#faults{display:grid;gap:6px;flex:1}
+#lab #faults button{display:grid;grid-template:"order name high" auto "order why high" auto/30px minmax(0,1fr) auto;align-content:center;align-items:center;gap:1px 10px;min-height:58px;padding:4px 14px 4px 10px;text-align:left}
+#faults .why{grid-area:why}
+#faults .high{grid-area:high}
+#lab #faults b{grid-area:name;font-weight:750}
+#lab #faults :is(.why,.high){font-weight:600;white-space:nowrap}
+#lab #faults .high{color:var(--muted);font-weight:500;text-align:right}
+#faults .order{grid-area:order;font-style:normal;font-weight:800;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--off);color:var(--paper)}
+#faults [data-stage=fixed] .order{background:var(--supply)}
+#faults [data-stage=blind] .order{background:none;border:2px dashed var(--edge);color:var(--muted)}
+#faults [data-stage=broken] .why{color:var(--off)}
+#faults [data-stage=fixed] .why{color:var(--supply)}
+#lab #faults [data-stage=blind] .why{color:var(--muted)}
+#lab #faults [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+
+/* The selected floors */
+#unitCard .head{display:flex;align-items:center;gap:12px}
+#unitCard .names{flex:1}
+#lab #unitName{font-size:18px}
+#lab #unitCode{display:block;font-size:14px}
+#unitCard .line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+#lab #caption{font-weight:700;color:var(--off)}
+#lab #key{flex:none;display:flex;align-items:center;white-space:pre;color:var(--muted)}
+#key i{flex:none;width:15px;height:15px;margin-right:6px;border:1.5px solid var(--off);border-radius:4px;background:color-mix(in srgb,var(--off) 16%,var(--paper))}
+#unitCard[data-stage=fixed] #key i{border-color:var(--supply);background:color-mix(in srgb,var(--supply) 14%,var(--paper))}
+#unitCard[data-stage=fixed] #caption{color:var(--supply)}
+#unitCard[data-stage=blind] #caption{color:var(--muted)}
+#lab #share{white-space:nowrap;min-width:92px}
+#locator{display:none}
+#floors{margin:6px 0 12px}
+#floors svg{display:block;width:100%;overflow:visible}
+:is(#floors,#locator) svg text{font:650 12px system-ui,sans-serif;fill:var(--muted)}
+#floors .tower{font-size:13px;font-weight:750;fill:var(--ink)}
+#floors .frame{fill:var(--stage);stroke:var(--edge);stroke-width:1.5}
+#floors .lens{fill:var(--accent);opacity:.13}
+:is(#floors,#locator) .hull{fill:var(--paper);stroke:var(--edge);stroke-width:1.5}
+:is(#floors,#locator) .cell rect{fill:var(--open);stroke:var(--edge);stroke-width:.5}
+:is(#floors,#locator) .cell.broken rect{fill:var(--off)}
+:is(#floors,#locator) .cell.fixed rect{fill:var(--supply)}
+:is(#floors,#locator) .cell.blind rect{fill:var(--paper);stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 2}
+#floors .cell text{font-weight:800;fill:var(--paper)}
+#floors .cell.blind text{fill:var(--ink)}
+#floors .cell[data-unit]{cursor:pointer}
+:is(#floors,#locator) .chosen{fill:none;stroke:var(--accent);stroke-width:2.5;pointer-events:none}
+#floors .pipe{fill:none;stroke:var(--line)}
+#floors .stream{fill:none;stroke:var(--supply)}
+#floors .head{fill:var(--supply)}
+#floors .leave{fill:none;stroke:var(--muted)}
+#floors .leaveHead{fill:var(--muted)}
+#floors .chevron{fill:none;stroke:var(--paper);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#floors .fan circle{fill:var(--paper);stroke:var(--supply);stroke-width:2.5}
+#floors .fan path{fill:var(--supply)}
+#floors .fan.failing circle{stroke:var(--off)}
+#floors .fan.failing path{fill:var(--off);opacity:.45}
+#floors text.bad{fill:var(--off);font-weight:750}
+#floors text.good{fill:var(--supply);font-weight:750}
+#floors text.floor{font-weight:750;fill:var(--ink)}
+#floors .zone rect{fill:var(--paper);stroke:var(--line);stroke-width:1.2}
+#floors .zone .value{font-size:13px;font-weight:750;fill:var(--ink)}
+#floors .zone.over rect{fill:color-mix(in srgb,var(--off) 16%,var(--paper));stroke:var(--off)}
+#floors .zone.over text{fill:color-mix(in srgb,var(--off) 78%,var(--ink))}
+#floors .zone.eased rect{fill:color-mix(in srgb,var(--supply) 14%,var(--paper));stroke:var(--supply)}
+#floors .zone.eased text{fill:color-mix(in srgb,var(--supply) 78%,var(--ink))}
+#floors .zone.empty text{fill:var(--muted)}
+#floors .who{fill:var(--muted)}
+#floors .over .who{fill:var(--off)}
+#floors .eased .who{fill:var(--supply)}
+#floors .zone.unknown rect{fill:none;stroke:var(--edge);stroke-dasharray:4 3}
+#floors .zone.found rect{stroke:var(--accent);stroke-width:3}
+
+/* One action with its result beside and below it */
+#repair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:10px 14px}
+#lab #work{min-height:46px;font-size:15px;padding:0 8px}
+#lab #undo{min-height:46px;white-space:nowrap;justify-self:end}
+#undo[data-off=true]{visibility:hidden}
+#lab #told{grid-column:2/4;align-self:stretch;display:flex;align-items:center;line-height:1.45}
+#lab #repair dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin:0;grid-row:2;grid-column:span 2;align-self:stretch}
+#repair dl>div{border-top:3px solid var(--still);padding-top:6px}
+#repair #here>div{border-color:var(--off)}
+[data-stage=fixed] #repair #here>div{border-color:var(--supply)}
+[data-stage=blind] #repair #here>div{border-color:var(--still)}
+#repair dt{font-size:13px;color:var(--muted)}
+#repair dd{margin:0;font-size:16px;font-weight:650;white-space:nowrap}
+#repair b{font-size:18px;font-weight:800}
+#repair.viewOnly #told{grid-column:1/-1;grid-row:1}
+@media(prefers-reduced-motion:no-preference){
+ .eased #floors .zone.eased rect{animation:eased .7s ease-out}
+ @keyframes eased{0%{fill:color-mix(in srgb,var(--off) 16%,var(--paper));stroke:var(--off)}}
+}
+
+/* Below the main view */
+#lab #finder .body{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1.4fr) auto;align-items:center;gap:8px 12px}
+#finder #found{grid-column:1/-1;min-height:22px}
+#lab #finder :is(input,select){width:100%}
+#lab #readings h3{margin:4px 0 2px}
+#lab #readings .sheet+h3{margin-top:18px}
+#lab #readings td{white-space:nowrap}
+#lab #readings th{overflow-wrap:normal}
+#lab #means tr+tr th:first-child{text-align:right}
+#lab #readings tbody tr:last-child td{font-weight:700}
+#lab #readings #rows tbody tr:last-child td{font-weight:500}
+#lab #readings .found td{background:color-mix(in srgb,var(--accent) 12%,var(--paper))}
+#lab #limits{margin:0 0 var(--gap)}
+@media(max-width:899px){
+ #triage{grid-template-columns:minmax(0,1fr)}
+ #lab #faults button{grid-template:"order name why high" auto/30px minmax(0,1fr) auto 128px;min-height:46px}
+}
+@media(max-width:560px){
+ #lab #faults{gap:4px}
+ #lab #faults button{grid-template:"order name why" auto/24px minmax(0,1fr) auto;min-height:40px}
+ #lab #faults .high{display:none}
+ #faults .order{width:24px;height:24px}
+ #lab #triage>.card{padding:10px 12px}
+ #lab #rule{margin:2px 0 8px;line-height:1.4}
+ #rule .long{display:none}
+ #rule .short{display:inline}
+ #locator{display:block;flex:none;width:58px}
+ #locator svg{display:block;width:100%}
+ #unitCard .head{gap:10px}
+ #lab #unitName{font-size:16px}
+ #lab :is(#caption,#unitCode){line-height:1.35}
+ #unitCard .line{margin-top:6px}
+ #lab #key{line-height:1.35}
+ #lab :is(#key,#gains dt) span{display:none}
+ #lab #share{padding:0 10px;min-width:84px}
+ #floors{margin:4px 0 8px}
+ #repair{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px 12px}
+ #lab #repair dl{grid-template-columns:minmax(0,1fr);grid-column:auto;grid-row:auto;gap:0;align-self:center}
+ #repair dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;border:0;padding:0}
+ #repair dt{white-space:nowrap}
+ #repair :is(dt,dd){font-size:14px}
+ #repair b{font-size:16px}
+ #lab #told{grid-column:1/-1;grid-row:2;align-items:flex-start;min-height:42px;line-height:20px;padding-right:88px}
+ #lab #undo{grid-column:2;grid-row:2;align-self:center;min-height:42px;padding:0 10px}
+ #lab #repair #here{grid-column:1/-1;grid-row:3;border-top:1px solid var(--line);padding-top:6px}
+ #lab #readings :is(td,th){padding-inline:4px}
+ #lab #rows td span{display:none}
+ #lab #finder .body{grid-template-columns:minmax(0,1fr) auto}
+ #lab #finder .body label,#lab #finder .body select{grid-column:1/-1}
+ #lab #finder #query{grid-column:1}
+ #lab #finder #clear{grid-column:2;grid-row:2}
+ #lab :is(small,#related a,#limits,summary,th,.fold p){font-size:14px}
+}
+/* Very narrow phones: two lines per air handler, and the counts move below the button. */
+@media(max-width:374px){
+ #lab #faults button{grid-template:"order name" auto "order why" auto/24px minmax(0,1fr);min-height:50px}
+ #lab #faults .why{text-align:left}
+ #floors .zone .value{font-size:12px}
+ #repair{grid-template-columns:minmax(0,1fr)}
+ #lab #repair :is(#gains,#here){grid-column:1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+ #repair dl>div{display:block}
+ #repair dt{white-space:normal}
+ #lab #repair #told{grid-row:3;min-height:60px}
+ #lab #undo{grid-column:1;grid-row:3}
+ #lab #repair #here{grid-row:4}
+}

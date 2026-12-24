@@ -89,19 +89,19 @@ const checks={
   return rows
  },
  'campus/campus.html':()=>{
-  const rows=[],cells=i=>[...document.querySelectorAll('#compare tbody tr')].map(r=>r.cells[i].textContent)
-  for(const {value} of [...document.querySelectorAll('#unit option')])for(const key of ['co2','pm']){
-   set('#unit',value,'change');set('#impactMetric',key,'change')
-   const status=()=>{
-    const shown=cells(key==='co2'?1:2)
-    if(shown.length)rows.push([text('#impactStatus').split(' · ')[1],shown.at(-1),shown.at(-2)])
+  const rows=[]
+  for(const {value} of [...document.querySelectorAll('#unit option')]){
+   set('#unit',value,'change')
+   for(const row of document.querySelectorAll('#means tbody tr')){
+    const c=[...row.cells].map(e=>e.textContent)
+    for(const i of [1,4])if(c[i]!=='—')rows.push([c[i+2],c[i+1],c[i]])
    }
-   status()
-   if(document.querySelector('#work').disabled)continue
-   document.querySelector('#work').click();status()
-   const parts=text('#compare p').split(' · ')
-   for(const i of [1,2])rows.push([parts[i].replace(/^\D+₂(\.₅)? /,''),cells(i).at(-1),cells(i).at(-2)])
-   document.querySelector('#work').click()
+   const work=document.querySelector('#work')
+   if(work.disabled||work.dataset.next)continue
+   work.click()
+   const [before,after]=texts('#here dd').at(-1).split(' → ')
+   rows.push([text('#told').match(/average is ([\d,]+)/)[1],before,after])
+   document.querySelector('#undo').click()
   }
   return rows
  }
