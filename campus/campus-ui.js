@@ -228,7 +228,7 @@
  }
  function fill(list){
   const order=u=>u.fault?faults.indexOf(u)-units.length:0
-  get('unit').replaceChildren(...[...list].sort((a,b)=>order(a)-order(b)).map(u=>new Option(`${brief(u)} · ${spread(u.zones.slice(0,6))}${T('구역','','区画')} · ${u.id}${u.fault?T(' · 고장',' · fault','・故障'):''}`,u.id)))
+  get('unit').replaceChildren(...[...list].sort((a,b)=>order(a)-order(b)).map(u=>new Option(`${brief(u)} · ${spread(u.zones.slice(0,6))}${T('구역','','区画')}${u.fault?T(' · 고장',' · fault','・故障'):''} · ${u.id}`,u.id)))
  }
  get('query').oninput=()=>{
   const {list,zone}=match(get('query').value),typed=get('query').value.trim()
