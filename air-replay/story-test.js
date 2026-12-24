@@ -18,7 +18,7 @@ async function check(){
       await page.goto(url+'?lang='+lang)
       const press=s=>small?page.tap(s):page.click(s)
       const text=s=>page.innerText(s)
-      const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
 
       // The page opens on the 3D kitchen with one clock for every view.
       assert.equal(await page.getAttribute('#spaceView','aria-pressed'),'true')

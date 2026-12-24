@@ -24,7 +24,7 @@ async function check(){
             assert.equal(await page.innerText('#pm'),r.pm.toFixed(1)+' µg/m³')
             assert.equal(await page.innerText('#samples'),log)
           }
-          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
         }
       }
       const history=()=>page.innerText('#history')
@@ -70,7 +70,7 @@ async function check(){
       assert.match(await page.innerText('#events'),/15′ late .*35′ missing/)
       assert.equal(await page.locator('.flag').count(),4)
       assert.match(await history(),/Samples 30 → 40/)
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
       await seek(21)
       await page.selectOption('#event','15')
       await page.fill('#memo','Check receipt order')
@@ -88,7 +88,7 @@ async function check(){
         assert.equal(table.includes('Pending'),t<32)
         assert.equal(await page.locator('#samples tr').count(),Math.floor(t/5)+1)
         assert.equal((await page.innerText('#events')).includes('duplicate'),t>=32)
-        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
       }
       await page.tap('#reset')
       assert.equal(await history(),'')
@@ -125,7 +125,7 @@ async function check(){
       await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('Rejected'))
       assert.equal(await download('#json'),json)
       assert.equal(await download('#csv'),report)
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
       await page.tap('#vent')
       assert.equal(await page.locator('.chosen td').first().textContent(),'Off / On')
       assert.equal(await page.innerText('#samples'),snapshot)
@@ -137,7 +137,7 @@ async function check(){
       await load(json.replace('12:15','23:45').replace('null,0,3,4','null,null,0,0'))
       await page.waitForSelector('#guidance tr')
       assert.match(await page.innerText('#guidance'),/00:00 .*1d/)
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
       await page.tap('#preset')
       assert.equal(await history().then(s=>s.includes('Check gap')),false)
       await page.check('#vent')
@@ -150,7 +150,7 @@ async function check(){
       await page.uncheck('#vent')
       assert.match(await page.innerText('#trialRows'),/1569.6/)
       assert.equal(await page.innerText('#samples'),originalLog)
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
       await page.selectOption('#place','Office')
       assert.ok(await page.isHidden('#trial'))
       assert.deepEqual(errors,[])

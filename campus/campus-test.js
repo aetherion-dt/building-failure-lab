@@ -42,9 +42,9 @@ async function test(){
       await p.goto(url+'?role='+role)
       await hit('#campusLink')
       await p.waitForSelector('#floors span')
-      assert.equal(await p.locator('#floors span').count(),24)
+      assert.equal(await p.locator('#floors span[role=img]').count(),24)
       assert.match(await p.innerText('#coverage'),/21 current · 2 stale · 1 missing/)
-      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
       if(role==='owner'){
         assert.equal(await p.locator('#work').count(),0)
         continue

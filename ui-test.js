@@ -11,7 +11,7 @@ async function test(){
       await page.goto(require('node:url').pathToFileURL(require.resolve('./index.html')).href+'?lang=en')
       const check=async values=>{
         assert.deepEqual((await page.locator('td.active').allTextContents()).slice(0,5),values)
-        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
       }
       // The drawing and its clock share one phone screen and stay put as the state changes.
       const place=()=>page.evaluate(()=>['.view','.stage','#play','#seek','#events','.inspector'].map(s=>{

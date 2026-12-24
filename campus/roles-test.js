@@ -22,7 +22,7 @@ async function check(){
         const wrong=await page.evaluate(touch=>{
           const shown=e=>e.offsetWidth&&getComputedStyle(e).visibility!=='hidden'
           const out=[]
-          if(document.documentElement.scrollWidth>innerWidth)out.push('page wider than the screen')
+          if(document.documentElement.scrollWidth>document.documentElement.clientWidth)out.push('page wider than the screen')
           for(const e of document.querySelectorAll('#lab *')){
             if(!shown(e))continue
             const text=[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())
