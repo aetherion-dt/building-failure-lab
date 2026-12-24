@@ -6,7 +6,7 @@
  const root=get('story')
  const [volume,people,release,ach]=presets['School kitchen']
  root.lang=lang
- get('pageTitle').textContent=T('조리 시작과 동시에 후드를 켜야 하는 이유','Why start the hood when cooking begins?','調理開始と同時にフードを動かす理由')
+ get('pageTitle').textContent=T('후드를 5분 늦게 켜면 조리실 공기는 어떻게 달라질까요?','What does a five-minute hood delay do to kitchen air?','フードの起動が5分遅れると調理室の空気はどう変わる？')
  const minute=T('분',' min','分')
  const scenes=[
   {t:9,lag:5,hood:true,vent:true,name:T('조리 직전','Before','調理直前')},
