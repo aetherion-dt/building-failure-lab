@@ -20,6 +20,21 @@ async function test(){
       }))
       const start=await place()
       if(width<768)assert.ok(start[4][0]+start[4][1]-start[0][0]<664)
+      // Text inside the scaled drawing counts at its size on screen.
+      for(const view of ['#planView','#modelView']){
+        await page.tap(view)
+        assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#vent *')].flatMap(e=>{
+          const box=e.getBoundingClientRect()
+          if(!box.width||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))return []
+          const svg=e.ownerSVGElement&&e.closest('#building')
+          const size=parseFloat(getComputedStyle(e).fontSize)*(svg?svg.getBoundingClientRect().width/svg.viewBox.baseVal.width:1)
+          return size<(innerWidth<360?11:11.9)?[e.textContent.trim()+' '+size.toFixed(1)]:[]
+        })),[])
+        if(width<768)assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#vent button:not(#labels button),#vent select')].flatMap(e=>{
+          const box=e.getBoundingClientRect()
+          return box.height&&box.height<39.9?[(e.id||e.textContent)+' '+box.height]:[]
+        })),[])
+      }
       for(const result of ['#success','#failure'])for(const t of [0,10,20,23,25,45,48,50]){
         await page.tap(result)
         await page.locator('#seek').fill(String(t))

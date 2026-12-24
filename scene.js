@@ -278,7 +278,7 @@ function supplyScene(names, states, T, pick){
  const refresh=()=>{dirty=true;repaint()}
  const initialDistance=44
  const orbit=createOrbit(host,{
-  distance:initialDistance,target:upright?[8.1,6.9,.1]:[8.2,6.45,.12],pitch:upright?60:47,yaw:upright?-7:-11,span:upright?[23.6,20]:[24,17.8],panLimit:10,perspective:true
+  distance:initialDistance,target:upright?[8.1,7.4,.1]:[8.2,6.45,.12],pitch:upright?60:47,yaw:upright?-7:-11,span:upright?[23.6,20]:[24,17.8],panLimit:10,perspective:true
  },refresh,p=>{
   if(!p)return
   const [x,y]=p
@@ -311,14 +311,15 @@ function supplyScene(names, states, T, pick){
  const anchors=[
   ...rooms.map((_,i)=>[(i%3)*6+2.35,front(i<3?0:1)+.75,.25]),
   ...[fanY(0),fanY(1),spareY].map(y=>upright?[fanX-.8,y-1.35,.4]:[fanX-2.7,y,y===spareY?1.6:2.2]),
-  [fanX+2.6,-2.5,0],[17.6,-2.2,0]
+  [fanX+1,-2.2,0],[17.6,-2.2,0]
  ]
  function placeLabels(project,w,h){
   const placed=[]
   const bounds=(n,l,u)=>Math.min(u,Math.max(n,l))
   for(const [i,node] of [...roomsUI,...drive,...airNotes].entries()){
-   const [x,y,d]=project(anchors[i])
    const a=node.offsetWidth/2,b=node.offsetHeight/2
+   let [x,y,d]=project(anchors[i])
+   if(node===airNotes[0])x+=a // starts beside the arrows
    const xs=[bounds(x,a+3,w-a-3)],ys=[bounds(y,b+3,h-b-3)]
    let best,score=Infinity
    if(d>.5&&x>=-a&&x<=w+a&&y>=-b&&y<=h+b){
@@ -387,7 +388,7 @@ function supplyScene(names, states, T, pick){
  label('markView',T('방 이름과 농도 표시','Show room names and readings','部屋名と濃度を表示'))
  const compare=T('방을 누르면 CO₂ 비교','Select a room to compare CO₂','部屋を押すとCO₂を比較')
  el('mouseHelp').textContent=T('드래그로 회전 · 오른쪽 드래그로 이동 · 휠로 확대','Drag to orbit · Right-drag to pan · Scroll to zoom','ドラッグで回転・右ドラッグで移動・ホイールで拡大')+' · '+compare
- el('touchHelp').textContent=T('한 손가락으로 회전 · 두 손가락으로 이동·확대','One finger to orbit · Two to pan or pinch','1本指で回転・2本指で移動と拡大')+' · '+compare
+ el('touchHelp').textContent=T('드래그로 회전 · 두 손가락으로 이동·확대 · 방을 눌러 비교','Drag to orbit · Pinch to zoom · Tap a room to compare','ドラッグで回転・2本指で移動と拡大・部屋を押して比較')
  el('viewModes').hidden=false
  spare.onclick=()=>selectMode(false);flat.onclick=()=>selectMode(true)
  el('turnView').onclick=()=>orbit.turn(-30,0)

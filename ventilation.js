@@ -61,9 +61,9 @@
  set('returnScene',T('설정 닫기','Done','設定を閉じる'))
  set('fanName',T('팬 기동 지연','Fan start delay','ファン起動の遅れ'))
  set('ductName',T('덕트 통과 시간','Duct transit','ダクト通過時間'))
- set('primaryKey',T('주 팬 공기','Main fan air','主機の空気'))
- set('spareKey',T('예비 팬 공기','Spare fan air','予備機の空気'))
- set('offKey',T('정지·영향','Stopped, affected','停止・影響'))
+ set('primaryKey',T('주 팬 공기','Main fan','主機の空気'))
+ set('spareKey',T('예비 팬 공기','Spare fan','予備機の空気'))
+ set('offKey',T('정지·영향','Stopped','停止・影響'))
  set('exitKey',T('나가는 공기','Leaving air','出ていく空気'))
  $('speed').setAttribute('aria-label',T('재생 속도','Playback speed','再生速度'))
  seek.setAttribute('aria-label',T('경과 시간','Elapsed time','経過時間'))
@@ -164,7 +164,9 @@
   const remaining=nextAt*60-sec
   const coming=next?'<i>'+timelineLabels.next+' · </i>'+next[1]:'↺ '+actions[0]
   if($('nextEvent').innerHTML!==coming)$('nextEvent').innerHTML=coming
-  set('countdown',next?timeText(remaining/60).replace(':',unitMinute+' ')+unitSecond+T(' 후','','後'):'')
+  const [left,rest]=timeText(remaining/60).split(':')
+  set('leftMinutes',next?left+unitMinute:'');set('leftSeconds',next?' '+rest+unitSecond:'')
+  set('leftAfter',next?T(' 후','','後'):'')
   const upcoming=$('upcoming')
   upcoming.title=next?next[1]+' · '+nextAt+minute:actions[0]
   upcoming.setAttribute('aria-label',upcoming.title)

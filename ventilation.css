@@ -61,7 +61,6 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 #vent #viewModes{flex:none}
 #vent .stage{position:relative;margin:10px 0 12px;container-type:inline-size}
 #vent :is(#modelFrame,#building){display:block;width:100%;aspect-ratio:1.78;border-radius:12px;background:var(--stage)}
-@container (max-width:519px){#vent :is(#modelFrame,#building){aspect-ratio:1.08}}
 #vent .key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12.5px;color:var(--muted);margin-top:8px}
 #vent .key span:before{content:'';display:inline-block;background:var(--supply);height:9px;width:14px;border-radius:2px;margin-right:6px}
 #vent #spareKey:before{background:var(--backup)}
@@ -80,6 +79,7 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 /* Supply diagram: moving air keeps its fan color, still ducts are gray. */
 #vent #building{--air:var(--still);user-select:none}
 #building text{font-family:system-ui,sans-serif;font-weight:650;fill:var(--ink);pointer-events:none}
+#building :is(.unitName,.unitState){paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 #building .outside{fill:var(--open)}
 #building .shell{fill:var(--paper);stroke:var(--edge);stroke-width:3}
 #building .slab{stroke:var(--edge);stroke-width:3}
@@ -119,7 +119,7 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 #building .crowd path{fill:var(--person)}
 #building .headcount,#building .roomFlow{fill:var(--muted)}
 #building .roomValue{font-weight:750}
-#building .roomValue tspan{font-size:.74em;font-weight:650}
+#building .roomValue tspan{font-weight:650}
 #building .affected .zoneTag{fill:color-mix(in srgb,var(--off) 13%,var(--paper));stroke:var(--off)}
 #building .affected .crowd path{fill:var(--off)}
 #building .affected :is(.headcount,.roomFlow){fill:var(--off)}
@@ -173,6 +173,15 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 #vent #markView[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--paper));color:var(--accent)}
 #vent #zoomLevel{position:absolute;left:8px;top:8px;pointer-events:none;font-size:12px;font-weight:700;padding:3px 6px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
 
+@container (max-width:519px){
+ #vent :is(#modelFrame,#building){aspect-ratio:1.08}
+ /* Seated figures already show the headcount, so narrow labels keep name and reading. */
+ #vent #labels button{min-width:5.2em;padding:2px 6px}
+ #vent #labels button i{display:none}
+ #vent #camera{display:flex}
+}
+@container (max-width:310px){#vent :is(#modelFrame,#building){aspect-ratio:.98}}
+
 /* Clock, CO₂ trace and event jumps */
 #vent .clockRow{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:14px}
 #vent :is(#play,#returnScene){background:#185cce;color:#fff;border-color:#185cce}
@@ -186,10 +195,11 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 #vent #minuteUnit{margin-right:4px}
 #vent #upcoming{justify-self:end;display:grid;border:0;padding:0 4px;text-align:right;line-height:1.3;font-size:13px;color:var(--accent);background:none}
 #vent #upcoming i{font-style:normal}
+#vent #countdown{white-space:pre}
 #vent #upcoming:hover{text-decoration:underline}
 #vent #speed{padding:0 6px}
 #vent .rail{position:relative;height:56px;margin:10px 8px 6px}
-#vent #airName{position:absolute;right:0;top:0;font-size:11.5px;line-height:1;pointer-events:none}
+#vent #airName{position:absolute;right:0;top:0;font-size:12px;line-height:1;pointer-events:none}
 #vent #airTrace{display:block;width:100%;height:39px;overflow:visible}
 #vent #airTrace .markers{stroke:var(--edge);stroke-dasharray:3 3}
 #vent #airFull,#vent #airPast{stroke-width:1.6;vector-effect:non-scaling-stroke}
@@ -203,7 +213,7 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 #vent #seek::-moz-range-thumb{width:18px;height:18px;background:var(--accent);border:0;border-radius:50%;transform:translateY(17px)}
 #vent #events{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #vent #events button{padding:3px 1px;line-height:1.3;font-size:13px}
-#vent #events span{display:block;font-size:11.5px;color:var(--muted)}
+#vent #events span{display:block;font-size:12px;color:var(--muted)}
 #vent :is(#instantTime p,#insight,details p,footer p){color:var(--muted);line-height:1.55}
 #vent #leaveFixed{margin-top:10px}
 
@@ -282,6 +292,7 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 }
 @media(max-width:899px){
  #vent{--tap:40px}
+ #vent .modes button{min-height:var(--tap)}
  #vent .workspace{grid-template-columns:1fr}
  #vent .chart{min-height:176px}
  #vent #lines div{display:flex}
@@ -289,6 +300,7 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 }
 @media(pointer:coarse){
  #vent{--tap:40px}
+ #vent .modes button{min-height:var(--tap)}
  #vent #mouseHelp{display:none}
  #vent #touchHelp{display:inline}
  #vent :is(#camera button,#markView){width:40px;min-height:40px}
@@ -301,12 +313,11 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
  #vent .workspace{gap:10px}
  #vent #viewTitle{font-size:15px;line-height:1.35}
  #vent #viewTitle span{font-size:13px}
- #vent #labels>*{font-size:11px}
- #vent #labels button{padding:2px 5px}
+ #vent #labels>*{font-size:12px}
  #vent .drive{padding:1px 4px}
  #vent .key{gap:0 12px;font-size:12px;justify-content:space-between}
  #vent .key span:before{margin-right:4px;width:11px}
- #vent .hintRow{font-size:12px}
+ #vent .hintRow{font-size:13px}
  #vent .clockRow{gap:9px}
  #vent #play{min-width:88px;padding:0 8px}
  #vent #play i{margin-right:5px}
@@ -318,20 +329,22 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
  #vent .instruments{display:grid;grid-template-columns:1fr 1fr}
  #vent .instruments small{display:block}
  #vent .delays{grid-template-columns:1fr 1fr;gap:8px}
- #vent table{font-size:12px}
+ #vent table{font-size:12.5px}
+ #vent :is(#roomState,#readPair,#insight,footer,.instruments,#lines){font-size:14px}
+ #vent #upcoming{min-height:40px}
  #vent :is(th,td){padding:6px 3px}
 }
 @media(max-width:365px){
  #vent .view>.head{min-height:60px}
+ #vent .hintRow{min-height:54px}
  #vent #viewTitle{font-size:14px}
  #vent #viewTitle span{font-size:12.5px}
  #vent #outcomeName{display:none}
  #vent .outcome button{padding:0 7px}
  #vent #setup:after{content:''}
- #vent #labels>*{font-size:10px}
  #vent .clockRow{gap:6px}
  #vent #play{min-width:78px;padding:0 5px}
- #vent :is(.clock small,#upcoming i){display:none}
+ #vent :is(.clock small,#upcoming i,#leftSeconds){display:none}
  #vent #clock{font-size:18px}
  #vent #events button{font-size:12px}
  #vent .readout{min-height:108px}
