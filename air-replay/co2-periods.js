@@ -64,6 +64,22 @@
   const replay=group('replay',['.line','.cards','.stat','#largestHour','svg','input[type=range]','.axis','.comparison'])
   const side=group('side',['.weekly','.pulse','.peers'])
   section.prepend(replay,side,panel)
+  const chart=root.querySelector('svg'),plot=document.createElement('div'),scale=document.createElement('div')
+  plot.className='plot'
+  scale.className='scale'
+  scale.setAttribute('aria-hidden','true')
+  chart.replaceWith(plot)
+  plot.append(chart,scale)
+  new ResizeObserver(()=>chart.style.setProperty('--round',chart.clientHeight/98/(chart.clientWidth/480))).observe(chart)
+  // The chart runs from the lowest to the highest reading of the days it shows.
+  function drawScale(){
+    const metric=[...root.querySelectorAll('.cards button')].findIndex(b=>b.getAttribute('aria-pressed')==='true')
+    const other=root.querySelector('.days [aria-pressed=true]')?.value
+    const readings=[date.value,other].filter(Boolean).flatMap(day=>window.taltechWeek[day][metric]).filter(Number.isFinite)
+    const top=Math.max(...readings),low=Math.min(...readings)
+    const marks=top===low?[[89,low]]:[[11,top],[50,(top+low)/2],[89,low]]
+    scale.innerHTML=marks.map(([at,v])=>'<span style="--at:'+at+'">'+Number(v.toFixed(metric?1:0))+'</span>').join('')+'<span style="--at:11">'+['ppm','°C','%','µg/m³'][metric]+'</span>'
+  }
   const find=s=>panel.querySelector(s)
   const limit=find('input'),list=find('select'),track=find('.cpTrack')
   const [start,finish]=panel.querySelectorAll('button')
@@ -119,6 +135,7 @@
     for(const cell of track.children)cell.classList.toggle('chosen',!!e&&+cell.dataset.i>=e.start&&+cell.dataset.i<e.stop)
   }
   function render(){
+    drawScale()
     const slot=+slider.value
     track.style.setProperty('--time',(slot+.5)*100/96+'%')
     const ppm=window.taltechWeek[date.value][0][slot]

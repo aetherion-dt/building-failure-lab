@@ -98,6 +98,19 @@ async function check(){
       assert.deepEqual((await place()).slice(1,6),start.slice(1,6))
       await press('#spaceView')
       assert.deepEqual(await place(),start)
+      // The two peak values keep clear of both curves and of every other label, whatever the switches say.
+      for(const vent of [true,false])for(const [hood,lags] of [[true,[2,5,8,10,14,19,23,25]],[false,[0]]])for(const lag of lags){
+        await set(15,lag,hood,vent)
+        assert.deepEqual(await page.evaluate(()=>{
+          const svg=document.querySelector('#stTrace svg'),box=e=>{const b=e.getBBox();return [b.x,b.x+b.width,b.y+2,b.y+b.height-3]}
+          const labels=[...svg.querySelectorAll('.baseText,.topText,.cookingText')].map(e=>[e.textContent,box(e)])
+          const points=['.base','.chosen'].flatMap(s=>{const p=svg.querySelector(s),n=p.getTotalLength();return Array.from({length:601},(_,i)=>p.getPointAtLength(n*i/600))})
+          return labels.flatMap(([name,[l,r,t,b]],i)=>[
+            ...(points.some(p=>p.x>l&&p.x<r&&p.y>t&&p.y<b)?['curve through '+name]:[]),
+            ...labels.slice(i+1).flatMap(([other,[l2,r2,t2,b2]])=>l<r2&&l2<r&&t<b2&&t2<b?[name+' over '+other]:[])
+          ])
+        }),[],[lang,width,'delay',lag,hood,vent].join(' '))
+      }
       // The drawing, its clock and the time slider share one phone screen.
       if(small)assert.ok(await page.evaluate(()=>document.querySelector('#stMin').getBoundingClientRect().bottom-document.querySelector('.stageBox').getBoundingClientRect().top)<664)
 
@@ -171,6 +184,25 @@ async function check(){
     assert.ok(await page.isVisible('#flatFrame'))
     await page.goto('about:blank');await page.goto(url+'?lang=en#week')
     assert.ok(await page.isVisible('#week #coPeriods[open] button'))
+    // The three lines of the seven-day chart carry their values, its marks are round and the dates keep off the cells.
+    for(const width of [320,390,1440]){
+      await page.setViewportSize({width,height:844})
+      const week=()=>page.evaluate(()=>{
+        const root=document.querySelector('#week').shadowRoot,range=document.createRange(),day=root.querySelectorAll('#matrix>span')[13]
+        range.selectNodeContents(day)
+        return {
+          values:[...root.querySelectorAll('.scale span')].map(e=>e.textContent),
+          oval:[...root.querySelectorAll('svg circle')].map(e=>e.getBoundingClientRect()).filter(r=>Math.abs(r.width-r.height)>.3).length,
+          gap:day.nextElementSibling.getBoundingClientRect().left-range.getBoundingClientRect().right
+        }
+      })
+      await page.waitForFunction(()=>{const r=document.querySelector('#week').shadowRoot.querySelector('svg circle').getBoundingClientRect();return Math.abs(r.width-r.height)<.3})
+      const seen=await week()
+      assert.deepEqual(seen.values,['1962','1185','408','ppm'])
+      assert.equal(seen.oval,0)
+      assert.ok(seen.gap>=4,width+' '+seen.gap)
+    }
+    await page.setViewportSize({width:820,height:1100})
     await page.goto('about:blank');await page.goto(url+'?lang=en#records')
     await page.waitForFunction(()=>{const r=document.querySelector('#records summary').getBoundingClientRect();return document.querySelector('#records').open&&r.top>=0&&r.top<200})
     assert.deepEqual(await page.locator('#related a').evaluateAll(links=>links.map(a=>new URL(a.href).pathname.split('/').slice(-2).join('/'))),['building-failure-lab/','air-replay/outdoor.html','campus/','campus/campus.html'])

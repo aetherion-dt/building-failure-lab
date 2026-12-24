@@ -16,6 +16,8 @@ input[type=range]{accent-color:var(--night-accent)}
 .stat button{font-size:13px;min-height:40px}
 p,.axis,small,.weekly small,.peers,#largestHour{font-size:13px}
 #matrix span,.windowGrid span,.days button,.axis{font-size:12px}
+#matrix{grid-template-columns:40px repeat(12,minmax(0,1fr))}
+#matrix span:nth-child(13n+1){text-align:left}
 #matrix button{min-height:26px}
 #matrix button[aria-current=true]{outline-color:var(--night-ink)}
 #largestHour{border-color:var(--night-line)}
@@ -29,6 +31,14 @@ p,.axis,small,.weekly small,.peers,#largestHour{font-size:13px}
 @container(max-width:540px){section{padding:0 var(--pad) 10px}summary{padding:10px 40px 10px var(--pad)}summary span{margin:0}}
 
 @media(max-width:600px){:host(:not([data-week="operations"])) p:last-child{padding-bottom:0}}
+/* Values of the three lines stand left of the chart. The clock below starts where the chart does. */
+.plot{position:relative}
+.plot,.replay>:is(input,.axis){margin-left:44px}
+.replay>input{width:calc(100% - 44px)}
+.scale span{position:absolute;right:calc(100% + 6px);top:calc(var(--at)*100%/98);transform:translateY(-50%);font-size:12px;line-height:14px;white-space:nowrap;color:var(--night-hint)}
+.scale span:last-child{transform:translateY(7px)}
+/* The chart stretches to its box, so round marks are drawn narrower by the same factor. */
+svg circle{transform-box:fill-box;transform-origin:center;transform:scaleX(var(--round,1))}
 /* Chart colors follow the page theme. */
 svg [stroke="#d4e2eb"]{stroke:var(--line)}
 svg :is([stroke="#152e46"],[stroke="#233547"]){stroke:var(--ink)}
@@ -68,3 +78,4 @@ svg [stroke="#82499a"]{stroke:var(--note)}svg [fill="#82499a"]{fill:var(--note)}
 .night .cpWeek i::before{background:#67c7bb}
 .cpWeek .partial i{background:repeating-linear-gradient(135deg,#8797a670 0 2px,transparent 2px 5px)}
 @container(max-width:390px){.cpWeek{gap:3px}.cpWeek button{letter-spacing:-.3px}}
+@container(max-width:330px){.cpWeek{grid-template-columns:repeat(4,minmax(0,1fr))}#largestHour small{white-space:normal}}
