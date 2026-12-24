@@ -97,6 +97,6 @@
  #lab #valueRow select{padding:0 19px 0 6px;background-position:right 5px center}
  #lab #reason{min-height:87px}
  #lab #delta{min-height:42px}
- #verdict th{white-space:normal}
+ #verdict th{white-space:normal;overflow-wrap:normal;word-break:keep-all}
  #verdict :is(th,td):nth-child(5){display:none}
 }
