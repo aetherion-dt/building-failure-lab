@@ -13,7 +13,7 @@
 }
 body{margin:0;background:var(--bg);color:var(--ink)}
 #lab{
- max-width:1240px;margin:auto;padding:12px clamp(16px,3vw,36px) 32px;box-sizing:border-box;
+ max-width:1312px;margin:auto;padding:12px clamp(12px,3vw,36px) 32px;box-sizing:border-box;
  font:500 14px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);
  accent-color:var(--accent);--pad:clamp(12px,1.4vw,18px);--tap:38px;--gap:14px;background:none!important;
 }

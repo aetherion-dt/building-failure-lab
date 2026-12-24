@@ -13,7 +13,7 @@
 body{margin:0;background:var(--bg);color:var(--ink)}
 #vent:lang(ko){word-break:keep-all}
 #vent{
- max-width:1240px;margin:auto;padding:14px clamp(12px,3vw,36px) 30px;
+ max-width:1312px;margin:auto;padding:14px clamp(12px,3vw,36px) 30px;
  font:500 14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;
  accent-color:var(--accent);--state:var(--supply);--pad:clamp(12px,1.4vw,18px);--tap:38px;
 }
