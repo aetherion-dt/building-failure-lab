@@ -51,6 +51,16 @@ Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js),
 - **Fixed run** compares a fixed duration with and without standby coverage. Append `?mode=instant` to open this view directly.
 - **Timeline** opens at minute 5, before the outage. Keep both branches selected, advance to minute 49 and choose **People affected** to reproduce the recovery view. The moon icon switches to the dark palette without changing simulation time.
 
+The address keeps the case. A reload, another language or a copied link opens it again. Values left out are the usual ones.
+
+| Page | Parameters |
+| --- | --- |
+| `index.html` | `faults` as North, South, Intake or room names, or `none` · `start=fail` · `fan`, `duct` 0–10 minutes · `t` 0–90 · `mode=instant` with `hold` 15–180 · `room` · `measure` people, energy |
+| `air-replay/index.html` | `delay` 0–25 minutes · `hood=off` · `fan=off` · `t` 0–60 · `view` flat, bim |
+| `air-replay/outdoor.html` | `data` archive, example · `rate` 0.3, 3 · `confirm=3` · `hour` 0–22 |
+
+The request and 100-floor pages start over on reload.
+
 ## Compare standby fan outcomes
 
 1. Select **Fixed run** with North and South selected and the duration at 60 minutes. Choose **Fan starts**. Expand **Compare against normal operation** to see the highlighted column. North uses the spare.
@@ -175,6 +185,7 @@ node campus/campus-test.js
 | Compound faults | 1,024 cases passed | All 512 fault subsets under two start outcomes at 60 minutes, checked against a separate branch truth table and fixed room expectations |
 | Early primary recovery | Four timings passed | At minutes 20, 23, 24.999 and 25, check cancellation, room supply, energy and Forum CO₂ |
 | Browser interaction | Four widths passed | 320, 390, 768 and 1280 pixels at 844 pixels high |
+| Address and touch | Four widths passed | A reload and another language open the same case, unusable values fall back, a vertical swipe over the drawing scrolls the page and a sideways one turns the view |
 | Printed differences | Seven screens passed | Every difference equals a subtraction of the rounded values printed next to it |
 | Fields and lists | Eight views passed | At 320, 390 and 1440 px every drop-down list has the height of the buttons beside it, and no field on a touch phone uses text under 16 px |
 | 100-floor page | Seven widths passed | Fault order against a separate closed form, counts before and after a trial repair, links, keyboard and search. Nothing moves on a press and every value stays inside its cell |
