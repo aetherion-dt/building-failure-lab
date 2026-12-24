@@ -181,7 +181,12 @@ body{margin:0;background:var(--bg);color:var(--ink)}
  #vent #labels button i{display:none}
  #vent #camera{display:flex}
 }
-@container (max-width:310px){#vent :is(#modelFrame,#building){aspect-ratio:.98}}
+@container (max-width:310px){
+ #vent :is(#modelFrame,#building){aspect-ratio:.98}
+ /* One line fits between two room labels, so it stays beside its fan. */
+ #vent #labels .drive{padding-block:0}
+ #vent .drive.spare{display:flex;gap:4px}
+}
 
 /* Clock, CO₂ trace and event jumps */
 #vent .clockRow{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:14px}

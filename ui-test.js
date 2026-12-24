@@ -18,6 +18,11 @@ async function test(){
         const r=document.querySelector(s).getBoundingClientRect()
         return [r.top+scrollY,r.height]
       }))
+      // The spare fan label keeps to the column of the other two fans instead of standing in a room.
+      assert.ok(await page.evaluate(()=>{
+        const edges=[...document.querySelectorAll('#labels .drive')].map(e=>e.getBoundingClientRect()),[north,south,spare]=edges
+        return !north.width||Math.abs(spare.left-north.left)<8&&spare.top>north.top&&spare.top<south.top
+      }),'spare fan label at '+width)
       const start=await place()
       if(width<768)assert.ok(start[4][0]+start[4][1]-start[0][0]<664)
       // Text inside the scaled drawing counts at its size on screen.
