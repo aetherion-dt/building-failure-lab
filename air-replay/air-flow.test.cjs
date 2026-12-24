@@ -12,7 +12,13 @@ for(const [place,[volume,,release,ach]] of Object.entries(presets)){
     assert.equal(b.captured,b.emitted*(hood&&t>=10+delay?.75:0))
     assert.equal(b.exchange,vent?ach:.3)
     assert.equal(step(data[t].pm,6,b.room/volume,b.exchange/60+.01),data[t+1].pm)
+    // The balance shown at minute t gives the change up to minute t+1.
+    const now=sourceBalance(release,ach,t>=10&&t<35,hood&&t>=10+delay,vent,data[t].pm-6,volume),loss=b.exchange/60+.01
+    assert.ok(Math.abs(now.net-(now.room-now.carried-now.settled))<1e-6)
+    assert.ok(Math.abs(data[t].pm+now.net/volume*(1-Math.exp(-loss))/loss-data[t+1].pm)<1e-6)
    }
   }
  }
 }
+assert.ok(simulateAir('School kitchen',false,false).every(r=>r.pm/5<=320),'the drawing holds every dot')
+console.log('Particle balance matches the simulation')

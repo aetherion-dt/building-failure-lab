@@ -1,31 +1,70 @@
-#coPeriods{border-radius:9px;margin:6px 0;font-size:13px}
-#coPeriods summary{padding:10px;font-weight:650;min-height:44px}
-.cpBody{padding:0 10px 10px;display:grid;gap:5px}
+/* The measured viewer in the look of this page. Its own sheet is shared with other demos. */
+:host{margin:0;max-width:none;color:var(--night-ink)}
+details{border-color:var(--night-line);border-radius:16px}
+details details{border-radius:12px;margin:8px 0}
+summary{display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;list-style:none;min-height:48px;padding:10px 40px 10px var(--pad);position:relative;font-weight:700;color:var(--night-ink)}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';position:absolute;right:16px;top:50%;transform:translateY(-50%);font:500 21px/1 system-ui;color:var(--night-hint)}
+[open]>summary:after{content:'−'}
+summary:hover{color:var(--night-accent)}
+summary span{margin:0;font-size:13px;font-weight:500}
+section{padding:0 var(--pad) 14px}
+button,select{border-color:var(--night-line);min-height:40px}
+.cards button[aria-pressed=true]{border-color:var(--night-accent)}
+#playWeek{min-width:88px}
+input[type=range]{accent-color:var(--night-accent)}
+.stat button{font-size:13px;min-height:40px}
+p,.axis,small,.weekly small,.peers,#largestHour{font-size:13px}
+#matrix span,.windowGrid span,.days button,.axis{font-size:12px}
+#matrix button{min-height:26px}
+#matrix button[aria-current=true]{outline-color:var(--night-ink)}
+#largestHour{border-color:var(--night-line)}
+.weekly{margin:0 0 8px}
+@container(min-width:900px){
+ section{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0 22px;align-items:start}
+ section>:is(details,p,#apply){grid-column:1/-1}
+ .replay svg{height:auto;aspect-ratio:480/98}
+ .side .peers{grid-template-columns:1fr}
+}
+@container(max-width:540px){section{padding:0 var(--pad) 10px}summary{padding:10px 40px 10px var(--pad)}summary span{margin:0}}
+
+@media(max-width:600px){:host(:not([data-week="operations"])) p:last-child{padding-bottom:0}}
+/* Chart colors follow the page theme. */
+svg [stroke="#d4e2eb"]{stroke:var(--line)}
+svg :is([stroke="#152e46"],[stroke="#233547"]){stroke:var(--ink)}
+svg [fill="#adb8c6"]{fill:var(--still)}
+svg [stroke="#07736d"]{stroke:var(--supply)}svg [fill="#07736d"]{fill:var(--supply)}
+svg [stroke="#b45317"]{stroke:var(--off)}svg [fill="#b45317"]{fill:var(--off)}
+svg [stroke="#2968ab"]{stroke:var(--backup)}svg [fill="#2968ab"]{fill:var(--backup)}
+svg [stroke="#82499a"]{stroke:var(--note)}svg [fill="#82499a"]{fill:var(--note)}
+
+/* Periods above a comparison level */
+#coPeriods,#hourWindows{font-size:13px;border-color:var(--night-line)}
+#coPeriods summary,#hourWindows summary{padding:8px 40px 8px 12px;min-height:44px}
+.cpBody{padding:0 12px 12px;display:grid;gap:6px}
 .cpBody label,.cpAxis{display:flex;align-items:center;justify-content:space-between}
-.cpBody input,.cpBody select,.cpBody button{min-height:44px;min-width:0;font:inherit;border:1px solid #8297a6;border-radius:7px;padding:5px;color:inherit;background:transparent}
-.cpBody input{width:94px;margin:0}
-.cpBody select{width:100%;font-size:12px}
+.cpBody label{justify-content:start;gap:12px;font-weight:650}
+.cpBody input,.cpBody select,.cpBody button{min-height:42px;min-width:0;font:inherit;font-weight:600;border:1px solid var(--night-line);border-radius:9px;padding:5px 8px;color:inherit;background:var(--night-surface)}
+.cpBody input{width:104px;margin:0;font-size:15px}
+.cpBody select{width:100%;font-size:14px}
 .cpBody button:disabled{border-style:dashed;cursor:default}
 .cpCount{font-weight:650}
-.cpTrack{display:grid;grid-template-columns:repeat(96,1fr);height:27px;align-items:center;position:relative;background:#839aaa19}
+.cpTrack{display:grid;grid-template-columns:repeat(96,1fr);height:27px;align-items:center;position:relative;background:#839aaa22}
 .cpTrack i.above{height:65%;background:#228f89}
 .cpTrack i.above.chosen{height:100%;background:#177fa9}
 .cpTrack i.below{height:2px;background:#778e9d}
 .cpTrack i.gap{height:100%;background:repeating-linear-gradient(145deg,#88949c 0 2px,transparent 2px 4px)}
 .cpTrack:after{content:'';position:absolute;height:100%;left:var(--time);width:2px;transform:translateX(-50%);background:currentColor;box-shadow:0 0 0 1px var(--night-surface,#fff)}
-.cpAxis{font-size:11px}
-.cpActions{display:grid;grid-template-columns:1fr 1.4fr;gap:6px}
-#coPeriods.night{background:#172b39;color:#eef7ff;color-scheme:dark}
-#coPeriods.night :is(summary,small){color:#c4e4fa}
+.cpAxis{font-size:12px}
+.cpActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#coPeriods.night{color-scheme:dark}
 .cpBody option{background:Canvas;color:CanvasText}
 #coPeriods .cpNow{display:block;color:inherit;background:transparent;font:inherit;font-variant-numeric:tabular-nums;text-align:left;padding:0;margin:0}
 .cpWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cpWeek button{display:grid;justify-items:center;gap:1px;line-height:15px;padding:3px 0;font-size:11px;font-variant-numeric:tabular-nums}
-.cpWeek button[aria-pressed=true]{background:#11756d14;box-shadow:inset 0 0 0 2px #127970}
-.night .cpWeek button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #74ded1}
-.cpWeek i{display:flex;align-items:end;width:58%;height:36px;background:#839aaa26;border-radius:3px;overflow:hidden}
+.cpWeek button{display:grid;justify-items:center;gap:1px;line-height:17px;padding:5px 0;font-size:12px;font-variant-numeric:tabular-nums}
+.cpWeek button[aria-pressed=true]{background:var(--night-inset);border-color:var(--night-accent);box-shadow:inset 0 0 0 1px var(--night-accent)}
+.cpWeek i{display:flex;align-items:end;width:58%;height:34px;background:#839aaa2e;border-radius:3px;overflow:hidden}
 .cpWeek i::before{content:"";width:100%;height:var(--fill);background:#20837c}
 .night .cpWeek i::before{background:#67c7bb}
 .cpWeek .partial i{background:repeating-linear-gradient(135deg,#8797a670 0 2px,transparent 2px 5px)}
-.cpWeek button span:last-child{font-size:10px}
-@container(max-width:390px){.cpWeek{gap:2px}.cpWeek button{font-size:10px;letter-spacing:-.3px}.cpWeek button span:last-child{font-size:9px}}
+@container(max-width:390px){.cpWeek{gap:3px}.cpWeek button{letter-spacing:-.3px}}

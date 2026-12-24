@@ -54,7 +54,16 @@
     '<small>'+t('Each valid slot counts 15 min. Recovery is the first adjacent reading below the level. Gaps and day end leave recovery unknown. Selecting a period opens CO₂ replay. Recorded data only, separate from BIM. No health, legal or causal interpretation.',
     '유효 기록당 15분을 셉니다. 회복은 바로 이어진 첫 기준 미만 기록입니다. 결측이나 하루 종료 시 회복은 미확인입니다. 구간을 선택하면 CO₂ 기록으로 이동합니다. BIM 모의값과 별개이며 건강·법적 기준이나 원인을 판단하지 않습니다.',
     '有効な記録1件を15分とします。回復は直後の最初の基準未満の記録です。欠測や日末では回復は未確認です。区間選択でCO₂記録に移動します。BIMの模擬値とは別で、健康・法的基準や原因を判定しません。')+'</small></div>'
-  root.querySelector('.axis').after(panel)
+  // The replay and the week map sit side by side on wide screens. Extra comparisons fold below.
+  const section=root.querySelector('section'),group=(name,parts)=>{
+    const box=document.createElement('div')
+    box.className=name
+    box.append(...parts.map(part=>root.querySelector(part)))
+    return box
+  }
+  const replay=group('replay',['.line','.cards','.stat','#largestHour','svg','input[type=range]','.axis','.comparison'])
+  const side=group('side',['.weekly','.pulse','.peers'])
+  section.prepend(replay,side,panel)
   const find=s=>panel.querySelector(s)
   const limit=find('input'),list=find('select'),track=find('.cpTrack')
   const [start,finish]=panel.querySelectorAll('button')
@@ -63,7 +72,7 @@
   week.className='cpWeek'
   week.setAttribute('role','group')
   const caption=document.createElement('small')
-  caption.textContent=t('Minutes ≥ level · valid slots / 96','기준 이상 시간(분) · 유효 기록 / 96','基準以上の時間（分）· 有効記録 / 96')
+  caption.textContent=t('Minutes at or above the level, by day','날짜별 기준 이상 시간(분)','日別の基準以上の時間（分）')
   week.setAttribute('aria-label',caption.textContent)
   find('.cpNow').before(caption,week)
   const buttons=Object.keys(window.taltechWeek).map(day=>{
@@ -92,7 +101,7 @@
       b.dataset.target=d.target
       b.setAttribute('aria-pressed',String(date.value===d.date))
       b.firstChild.textContent=value
-      b.lastChild.textContent=d.valid+'/96'
+      b.lastChild.textContent=d.missing?d.valid+'/96':''
       b.style.setProperty('--fill',valid?100*d.minutes/max+'%':'0%')
       b.classList.toggle('partial',!!d.missing)
       b.title=d.date+' · '+value+min+' · '+d.valid+'/96 · '+t('Missing ','결측 ','欠測 ')+d.missing+

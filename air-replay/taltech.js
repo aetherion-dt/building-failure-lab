@@ -4,9 +4,9 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
  const names=['B1','1F','2F','3F']
  const panel=document.createElement('div')
  panel.id='bimPanel'
- panel.innerHTML='<div class="bimTools"><select aria-label="BIM 층" id="bLevel"><option value="-1">전체 4개 층</option>'+names.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select><select id="bRoom" aria-label="BIM 공간"></select><button id="bZoom">공간 확대</button></div><div id="bRead"></div><small>실제 IFC 경계 · 선택 공간에 실험값을 대입한 예시입니다. 현장 실측이나 기류 해석이 아닙니다. <a href="BIM-NOTICE.md" target="_blank" rel="noopener">TalTech · CC BY 4.0</a></small>'
  const lang=(new URLSearchParams(location.search).get('lang')||document.documentElement.lang).split('-')[0]
  const text=(ko,en,ja)=>lang==='en'?en:lang==='ja'?ja:ko
+ panel.innerHTML='<div class="bimTools"><select aria-label="'+text('층','Floor','階')+'" id="bLevel"><option value="-1">'+text('전체 4개 층','All four floors','全4階')+'</option>'+names.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select><select id="bRoom" aria-label="'+text('공간','Room','部屋')+'"></select><button id="bZoom"></button></div><p id="bRead"></p><small>'+text('TalTech 건물의 실제 IFC 도면입니다. 선택한 방에 위 모의 농도를 칠했으며, 이 건물에서 잰 값이 아닙니다.','Real IFC geometry of a TalTech building. The selected room takes the simulated level above. Nothing was measured in this building.','TalTechの建物の実際のIFC図面です。選択した部屋に上の模擬濃度を着色しており、この建物の実測値ではありません。')+' <a href="BIM-NOTICE.md">TalTech · CC BY 4.0</a></small>'
  const plan=document.createElement('button')
  plan.type='button';plan.id='bPlan';plan.setAttribute('translate','no')
  panel.querySelector('.bimTools').append(plan)
@@ -16,7 +16,7 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
   if(overhead&&idx<0)idx=floors.findIndex(l=>l.rooms.includes(selected))
   sync();refresh()
  }
- canvas.after(panel)
+ toolbar.append(panel)
  const level=panel.querySelector('#bLevel'),room=panel.querySelector('#bRoom'),zoom=panel.querySelector('#bZoom'),read=panel.querySelector('#bRead')
  let idx=2,selected=floors[idx].rooms.find(r=>r.id===78),close=false,cache='',hits=[],point,region,spots
  const layer=document.createElement('canvas');layer.width=1040;layer.height=612
@@ -28,7 +28,7 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
   level.value=idx
   room.replaceChildren(...floors.flatMap((l,i)=>i===idx||idx<0?l.rooms.map(r=>new Option(names[i]+' · R'+r.id+' · '+Math.round(r.area)+'㎡',r.id)):[]))
   room.value=selected.id
-  zoom.textContent=close?'층 전체':'공간 확대'
+  zoom.textContent=close?text('층 전체','Whole floor','階全体'):text('공간 확대','Zoom to room','部屋を拡大')
  }
  function pick(r){selected=r;idx=floors.findIndex(l=>l.rooms.includes(r));sync();refresh()}
  level.onchange=()=>{resetView();idx=+level.value;close=false;if(idx>=0)selected=floors[idx].rooms.slice().sort((a,b)=>b.area-a.area)[1];sync();refresh()}
@@ -38,57 +38,14 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
  read.setAttribute("translate","no")
  read.setAttribute("role","status")
  sync()
- const strip=document.createElement('div')
- strip.setAttribute('translate','no')
- strip.style.cssText='margin:6px 0;background:#f2f7f8;border-radius:9px;padding:5px 9px;color:#214456;font:600 12px/1.4 system-ui'
- strip.innerHTML='<div style="display:flex;align-items:center;gap:6px;justify-content:space-between"><span></span><button id="bPeak" type="button" style="font-size:12px;min-height:36px;padding:4px 8px"></button></div><svg id="bTrace" viewBox="0 0 480 50" preserveAspectRatio="none" style="display:block;width:100%;height:46px;cursor:crosshair;touch-action:pan-y" aria-hidden="true"></svg><div style="display:flex;justify-content:space-between;font-weight:500"><span></span><span></span><span></span></div>'
- panel.prepend(strip)
- const [title,start,hint,end]=strip.querySelectorAll('span'),peakButton=strip.querySelector('button'),trace=strip.querySelector('svg')
- let lastTrend='',peakIndex=0,lastStep=0,control
- function seek(index){
-  control.value=index
-  control.dispatchEvent(new Event('input',{bubbles:true}))
- }
- peakButton.onclick=()=>seek(peakIndex)
- function scrub(e){
-  const box=trace.getBoundingClientRect()
-  seek(Math.round(Math.min(1,Math.max(0,((e.clientX-box.left)*480/box.width-6)/468))*lastStep))
- }
- trace.onpointerdown=e=>{trace.setPointerCapture(e.pointerId);scrub(e)}
- trace.onpointermove=e=>{if(trace.hasPointerCapture(e.pointerId))scrub(e)}
- function trend(state,air){
-  const {series,baseline,t}=state
-  if(!series)return
-  const signature=[t,series,baseline].join('|')
-  if(signature===lastTrend)return
-  lastTrend=signature
-  control=document.getElementById(air?'stMin':'stTick')
-  lastStep=series.length-1
-  const top=Math.max(-1,...series.filter(Number.isFinite))
-  peakIndex=series.indexOf(top)
-  const max=Math.max(1,top,...(baseline||[]))
-  const x=i=>6+468*i/lastStep,y=v=>43-36*v/max
-  const ink=air?'#b74619':'#00796b'
-  const line=(values,stroke,dash)=>'<path fill="none" stroke="'+stroke+'" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="'+dash+'" d="'+values.map((v,i)=>v==null?'':(values[i-1]==null?'M':'L')+x(i)+' '+y(v)).join(' ')+'"/>'
-  const bars=series.map((v,i)=>v==null?'<rect x="'+(x(i)-4)+'" y="5" width="8" height="39" fill="#c5d1d9"/>':'<path stroke="'+ink+'" opacity=".14" stroke-width="6" d="M'+x(i)+' 44V'+y(v)+'"/>').join('')
-  const dot=series[t]==null?'':'<circle cx="'+x(t)+'" cy="'+y(series[t])+'" r="5" fill="'+ink+'" stroke="white" stroke-width="2"/>'
-  const samples=air?'':series.map((v,i)=>v==null?'':'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="2.5" fill="'+ink+'"/>').join('')
-  trace.innerHTML=bars+samples+line(series,ink,'none')+(baseline?line(baseline,'#516d80','5 4'):'')+'<path stroke="#16364b" stroke-width="1.6" d="M'+x(t)+' 0V49"/>'+dot
-  title.textContent=air?text('모의 PM₂.₅ · µg/m³','Simulated PM₂.₅ · µg/m³','模擬PM₂.₅ · µg/m³'):text('가상 층 재실 추정','Simulated floor count','仮想階の推定人数')
-  hint.textContent=air?text('점선은 후드 즉시 가동','Dashed line: immediate hood start','破線はフード即時起動'):text('회색은 인원 미상','Gray bands: count unknown','灰色は人数不明')
-  start.textContent=air?text('0분','0 min','0分'):state.first
-  end.textContent=air?lastStep+text('분',' min','分'):state.last
-  peakButton.disabled=peakIndex<0
-  peakButton.textContent=peakIndex<0?text('추정 불가','No estimate','推定不可'):text('최고값 ','Peak ','最大 ')+(air?top.toFixed(1):top)+' →'
-
- }
  let fit
  function render(c,state,f){
-  const air=state.pm!=null,val=air?state.pm:state.count
-  trend(state,air)
-  const color=val==null?'#6a7788':air?'hsl('+Math.max(8,43-Math.floor(val/8))+' 76% 38%)':'#087a72'
+  // Orange means particles in the room, as in the other views. The floor deepens with the level.
+  const val=state.pm,color='#b8430f',tint='hsl(24 88% '+Math.max(72,97-Math.round(val/14))+'%)'
   const v=view(),angle=1.31+v.azimuth
-  const key=[idx,selected.id,angle,close,overhead,color,v.scale,v.dx,v.dy,v.elevation].join('/')
+  // Text keeps its size on screen when the canvas shrinks.
+  const size=Math.max(1,Math.min(1.7,520/(canvas.clientWidth||520)))
+  const key=[size,idx,selected.id,angle,close,overhead,tint,v.scale,v.dx,v.dy,v.elevation].join('/')
   if(key!==cache){
    cache=key;hits=[]
    const ls=idx<0?[0,1,2,3]:[idx]
@@ -129,13 +86,20 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
     }
     shape(a,top,edge)
    }
-   const bg=g.createLinearGradient(0,0,0,306);bg.addColorStop(0,'#f5f9fa');bg.addColorStop(1,'#d9e6eb');g.fillStyle=bg;g.fillRect(0,0,520,306)
+   g.clearRect(0,0,520,306)
    g.save()
    g.strokeStyle='#65899b20';g.lineWidth=.6
    for(let n=-80;n<=80;n+=5){
     for(const a of [[[n,-80],[n,80]],[[-80,n],[80,n]]]){
      g.beginPath();g.moveTo(...map(a[0],-.85));g.lineTo(...map(a[1],-.85));g.stroke()
     }
+   }
+   // The grid fades out before the edges, so the picture can sit in a frame of any shape.
+   g.globalCompositeOperation='destination-in'
+   for(const [x,y] of [[520,0],[0,306]]){
+    const fade=g.createLinearGradient(0,0,x,y)
+    for(const [at,ink] of [[0,'#0000'],[.14,'#000'],[.86,'#000'],[1,'#0000']])fade.addColorStop(at,ink)
+    g.fillStyle=fade;g.fillRect(0,0,520,306)
    }
    g.restore()
    for(const i of ls){
@@ -145,13 +109,13 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
     l.base.forEach(p=>solid(p,h-.65,.65,'#d4dfe5','#90a5b6','#627e91'))
     for(const r of l.rooms){
      const active=selected===r
-     const path=shape(r.p.map(v=>map(v,h)),active?color:'#f9fcfd',active?color:'#abbfc9')
+     const path=shape(r.p.map(v=>map(v,h)),active?tint:'#f9fcfd',active?color:'#abbfc9')
      hits.unshift({path,r})
      if(active){
       point=map(r.mid,h+1.5);region=path
       const corners=r.p.map(v=>map(v,h)),xs=corners.map(v=>v[0]),ys=corners.map(v=>v[1])
       spots=[]
-      for(let j=1;j<=300&&spots.length<80;j++){
+      for(let j=1;j<=1200&&spots.length<320;j++){
        const x=Math.min(...xs)+(Math.max(...xs)-Math.min(...xs))*((j*.618034)%1)
        const y=Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*((j*.414214)%1)
        if(g.isPointInPath(path,x*2,y*2))spots.push([x,y])
@@ -170,8 +134,8 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
     if(idx<0){
      const y=map([0,0],h)[1]
      g.fillStyle=l.rooms.includes(selected)?color:'#40596b'
-     g.beginPath();g.roundRect(8,y-11,38,22,6);g.fill()
-     g.font='bold 14px system-ui';g.fillStyle='white';g.fillText(names[i],17,y+5)
+     g.beginPath();g.roundRect(8,y-11*size,38*size,22*size,6);g.fill()
+     g.font='bold '+13*size+'px system-ui';g.fillStyle='white';g.fillText(names[i],8+9*size,y+4.6*size)
     }
    }
   }
@@ -180,42 +144,32 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
   c.lineWidth=4;c.strokeStyle='#ffffffb0';c.stroke(region)
   c.lineWidth=2;c.strokeStyle=color;c.stroke(region)
   c.clip(region)
-  const count=air?Math.min(80,Math.round(val/4)):(val??0)
-  for(let j=0;j<Math.min(count,spots.length);j++){
+  c.fillStyle='#d4581f'
+  for(let j=0;j<Math.min(Math.round(val/DOT),spots.length);j++){
    const [u,v]=spots[j]
-   c.fillStyle=air?'#ffebac':'#cffbf1'
-   c.beginPath();c.arc(u+(air?Math.sin(f+j)*2:0),v+(air?Math.cos(f+j)*3:0),air?1.7:2.2,0,7);c.fill()
+   c.beginPath();c.arc(u+Math.sin(f+j)*2,v+Math.cos(f+j)*3,1.5*Math.sqrt(size),0,7);c.fill()
   }
   c.restore()
   const [x,y]=point
-  c.fillStyle=color;c.strokeStyle='#fff';c.lineWidth=2
-  c.beginPath();c.arc(x,y,6+Math.sin(f*3),0,7);c.fill();c.stroke()
   const roomFloor=names[floors.findIndex(l=>l.rooms.includes(selected))]
-  const side=x>260?-1:1,tx=x+side*44,ty=Math.max(50,Math.min(286,y-34))
+  const side=x>260?-1:1,tx=x+side*(30+22*size),ty=Math.max(20*size,Math.min(306-14*size,y-34))
+  const name='R'+selected.id+'  '+whole(val)+' µg/m³'
   c.save();c.strokeStyle=color;c.lineWidth=1.5
   c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke()
-  c.fillStyle='#16374c';c.beginPath();c.roundRect(tx-25,ty-11,50,23,6);c.fill()
-  c.font='bold 14px system-ui';c.textAlign='center';c.fillStyle='#fff';c.fillText('R'+selected.id,tx,ty+5);c.restore()
-  const info=air?val.toFixed(1)+' µg/m³':val==null?text('미상','Unknown','不明'):text(val+'명 추정','Est. '+val+(val===1?' person':' people'),'推定'+val+'人')
-  const label=air?state.t+text('분',' min','分')+' · PM₂.₅':state.label.split(' · ')[0]
-  c.fillStyle='#f5f9faf5';c.fillRect(0,0,520,33)
-  c.font='bold 16px system-ui';c.fillStyle='#173c50';c.fillText('TalTech  /  '+roomFloor+'  R'+selected.id,12,22,178)
-  c.fillStyle=color;c.textAlign='right';c.fillText(label+'   '+info,505,22,300);c.textAlign='left'
+  c.font='bold '+13*size+'px system-ui'
+  const wide=c.measureText(name).width/2+9*size,mid=Math.max(wide+4,Math.min(516-wide,tx+side*(wide-20*size)))
+  c.fillStyle='#16374c';c.beginPath();c.roundRect(mid-wide,ty-12*size,2*wide,24*size,7);c.fill()
+  c.textAlign='center';c.fillStyle='#fff';c.fillText(name,mid,ty+4.6*size);c.restore()
   const on=v=>v?text('가동','on','稼働中'):text('정지','off','停止中')
-  const floor=air?'':state.label.split(' · ').pop().replace(/[^0-9]/g,'')
   const area=selected.area.toFixed(1)+' m²'
-  const density=(selected.area/Math.max(1,val)).toFixed(1)
-  const assessment=val==null?text('인원 미상 · 현장 확인 필요','Count unknown · Check on site','人数不明 · 現地確認が必要'):
-   val===0?text('0명 추정 · 빈 공간인지 확인하세요','Estimated zero · Check that the room is empty','推定0人 · 無人か確認してください'):
-   text('모두 이 방에 있으면 1인당 '+density+' m²',density+' m² per person if everyone is in this room','全員がこの部屋にいる場合、1人あたり'+density+' m²')
-  const next=area+' · '+(air?text('후드 ','Hood ','フード')+on(state.active)+' · '+text('환기 ','Ventilation ','換気')+on(state.ventOn):
-   text('가상 '+floor+'층','Simulated floor '+floor,'仮想'+floor+'階')+' · '+assessment)
+  const next=roomFloor+' · R'+selected.id+' · '+area+' · '+text('후드 ','Hood ','フード')+on(state.active)+' · '+text('환기팬 ','Fan ','換気扇')+on(state.ventOn)
   if(read.textContent!==next)read.textContent=next
  }
  function pickAt(x,y){
-  const b=canvas.getBoundingClientRect()
-  if(!b.width||!b.height||y*306/b.height<33)return
-  const hit=hits.find(v=>g.isPointInPath(v.path,x*1040/b.width,y*612/b.height))
+  // The picture keeps its proportions inside the frame.
+  const {clientWidth:w,clientHeight:h}=canvas,k=Math.min(w/1040,h/612)
+  if(!k)return
+  const hit=hits.find(v=>g.isPointInPath(v.path,(x-w/2)/k+520,(y-h/2)/k+306))
   if(hit)pick(hit.r)
  }
  return {panel,render,home,pickAt}

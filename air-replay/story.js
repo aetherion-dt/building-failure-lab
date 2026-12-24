@@ -1,290 +1,293 @@
 ;(()=>{
- const root=document.getElementById('story'),kind=root.dataset.topic,air=kind==='air',people=kind==='people'
  const get=id=>document.getElementById(id)
- const spec=['공기질','후드를 5분 늦게 켜면 어떻게 될까요?','싱가포르 NEA · 실외 PM₂.₅','https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view','실외 1시간 평균 · 실내 모의실험의 입력으로 사용하지 않습니다.']
- root.innerHTML=` <div class="st-nav"><b id="stStep"></b><span id="stHint" role="status"></span><button id="stBack">이전</button><button id="stNext" class="live">조리 전 보기</button><button id="stAuto">자동 시연</button></div>
-<div id="stSensor" class="st-strip"></div><div class="st-main"><div><canvas id="stCanvas" width="1040" height="612" role="img" aria-label="${spec[0]} 모의 시각화"></canvas><div id="stControls" class="st-line"></div></div>
- <div class="st-guide"><div class="st-label">${spec[0]}　/　가상 체험</div><div class="st-title">${spec[1]}</div>
- <div id="stRead" class="st-kpi"></div><div id="stWhy" class="st-note"></div><div class="st-line" id="stActions"></div></div></div>
- <details id="stData"><summary><span>${spec[2]}</span><span id="stState">외부 자료</span></summary>
- <div class="st-fine" id="stStamp"></div><div id="stPlot"></div><div class="st-fine">${spec[4]}</div>
- <div class="st-line"><a target="_blank" rel="noopener" href="${spec[3]}">원본 출처 ↗</a><button id="stRefresh">다시 확인</button></div></details>`
- const canvas=get('stCanvas'),c=canvas.getContext('2d')
- c.scale(2,2)
- const ink='#143647',teal='#00796e',rust='#ad5425',gray='#637880',pale='#e9f2f2',blue='#286aa0'
- function rect(x,y,w,h,fill,r=4){c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
- function dot(x,y,r,fill){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=fill;c.fill()}
- function text(s,x,y,size=18,color=ink,bold=600,align='left'){
-  c.font=bold+' '+size+'px system-ui';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y)
- }
- function line(x,y,u,v,color,width=1){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
- let frame=0,step=-1,interval,anim=0,visible=false,last=0
+ const request=new URLSearchParams(location.search)
+ const lang=(window.labLocale?.lang||request.get('lang')||document.documentElement.lang||'en').slice(0,2)
+ const T=(ko,en,ja)=>lang==='ko'?ko:lang==='ja'?ja:en
+ const root=get('story')
+ const [volume,people,release,ach]=presets['School kitchen']
+ root.lang=lang
+ get('pageTitle').textContent=T('조리 시작과 동시에 후드를 켜야 하는 이유','Why start the hood when cooking begins?','調理開始と同時にフードを動かす理由')
+ const minute=T('분',' min','分')
+ const scenes=[
+  {t:9,lag:5,hood:true,vent:true,name:T('조리 직전','Before','調理直前')},
+  {t:15,lag:5,hood:true,vent:true,name:T('5분 늦게','5 min late','5分遅れ')},
+  {t:15,lag:0,hood:true,vent:true,name:T('동시에','On time','同時')},
+  {t:45,lag:5,hood:true,vent:false,name:T('환기 끔','Fan off','換気停止')}
+ ]
+ root.innerHTML=`<div class="view">
+  <div class="top"><div id="stateLine" role="status"><span></span><b></b></div>
+   <div class="seg" role="group" aria-label="${T('보기','View','表示')}"><button id="spaceView">${T('3D 조리실','3D kitchen','3D調理室')}</button><button id="flatView">${T('2D 분석','2D analysis','2D分析')}</button><button id="bimView">BIM 3D</button></div></div>
+  <div class="stageBox">
+   <div id="spaceFrame" tabindex="0" role="group" aria-label="${T('3D 조리실 모형','3D kitchen model','3D調理室モデル')}"><canvas aria-hidden="true"></canvas><div class="sceneTags"></div></div>
+   <svg id="flatFrame" role="img"></svg>
+   <canvas id="stCanvas" width="1040" height="612" role="img" aria-label="${T('BIM 건물 도면에 모의 농도를 표시','Simulated level on a BIM floor','BIM平面に模擬濃度を表示')}"></canvas>
+  </div>
+  <div class="keyRow"><span class="kHood">${T('후드가 잡음','Captured by hood','フードが捕集')}</span><span class="kRoom">${T('실내에 남음 · 점 1개 5 µg/m³','In the room · 1 dot = 5 µg/m³','室内に残る・点1個 5 µg/m³')}</span><span class="kAir">${T('환기 공기','Ventilation air','換気の空気')}</span><span class="kNone">${T('모형에 없음','Not modelled','モデル外')}</span></div>
+  <div class="cameraRow"><p id="stageNote">${T('사람과 설비의 위치는 도식입니다.','Positions are schematic.','人と設備の位置は模式図です。')}</p><div id="orbitControls"></div></div>
+  <div id="bimSlot"></div>
+ </div>
+ <div class="time">
+  <div class="clockLine"><button id="stRun" class="primary"></button><div class="now"><small>${T('모의 시각','Simulated time','模擬時刻')}</small><b id="stClock"></b></div><p id="stPhase"></p></div>
+  <div id="stTrace"><svg role="img"></svg></div>
+  <input id="stMin" type="range" min="0" max="60" step="1" aria-label="${T('실험 시각(분)','Experiment minute','実験時刻（分）')}">
+  <div id="scenes" role="group" aria-label="${T('비교할 장면','Scenes to compare','比較する場面')}">${scenes.map((s,i)=>`<button data-scene="${i}"><span>${s.t}′</span>${s.name}</button>`).join('')}<button id="autoDemo"></button></div>
+ </div>
+ <div class="side">
+  <div class="group"><h2>${T('조건 바꾸기','Change the conditions','条件を変える')}</h2>
+   <label class="delay" for="stLag"><span>${T('후드 지연','Hood delay','フードの遅れ')}</span><output id="lagText"></output></label>
+   <input id="stLag" type="range" min="0" max="25" step="1">
+   <div class="switches"><button id="stHood" role="switch"><span>${T('후드 사용','Use the hood','フードを使う')}</span></button><button id="stVent" role="switch"><span>${T('환기팬','Room fan','換気扇')}</span></button></div></div>
+  <div class="group"><h2>${T('60분 최고 농도','Highest level in 60 minutes','60分間の最高濃度')} <small>PM₂.₅ µg/m³</small></h2>
+   <div id="peaks"><button id="peakBase"><span>${T('조리와 동시에 켤 때','Hood on time','調理と同時に起動')}</span><i></i><b></b></button><button id="peakNow"><span></span><i></i><b></b></button></div>
+   <p id="peakText"><span></span><span></span></p></div>
+  <div class="group"><h2>${T('지금 입자가 가는 곳','Where particles go now','いま粒子が向かう先')} <small>mg/${T('분','min','分')}</small></h2>
+   <dl id="balance">${[
+    ['emitted',T('조리에서 나옴','Released by cooking','調理から発生')],
+    ['captured',T('후드가 잡음','Captured by the hood','フードが捕集')],
+    ['room',T('실내로 퍼짐','Spread into the room','室内に拡散')],
+    ['carried',T('환기로 나감','Carried out by ventilation','換気で排出')],
+    ['settled',T('벽·바닥에 붙음','Settled on surfaces','壁や床に付着')],
+    ['net',T('실내 입자 변화','Change in the room','室内粒子の変化')]
+   ].map(([id,name])=>`<div data-key="${id}"><dt>${name}</dt><dd></dd></div>`).join('')}</dl></div>
+  <p class="limits">${T('가상 모형의 계산값입니다. 실내 공기가 고르게 섞인다고 가정합니다. 후드 뒤 필터와 배출 덕트, 보충 공기는 계산하지 않습니다.','Calculated by a virtual model that assumes well-mixed room air. It leaves out the filter, the discharge duct and make-up air.','仮想モデルの計算値です。室内の空気は均一に混ざると仮定し、フィルター、排気ダクト、補給空気は計算しません。')}</p>
+ </div>`
+
+ // The experiment keeps its own clock and conditions. The record lab below is independent.
+ const state={t:15,lag:5,hood:true,vent:true}
+ let start=null,playing=null,demo=null,clock=15,mode='space'
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let initial=null
- const flow=window.installAirFlow(canvas,t=>{get('stMin').value=t;get('stMin').dispatchEvent(new Event('input',{bubbles:true}))})
- const scene=create()
- let spatial=false
- const tabs=document.createElement('div')
- tabs.className='st-line';tabs.style.cssText='margin:0 0 7px;gap:5px'
- tabs.innerHTML='<button id="flatView" aria-pressed="true">2D 분석</button><button id="spaceView" aria-pressed="false">3D 공간</button><small id="spaceInfo"></small>'
- canvas.before(tabs)
- const flatClick=canvas.onclick
- let showingBim=false
- const controls=document.createElement('div')
- controls.id='orbitControls'
- const camera=window.attachOrbit(canvas,{
-  lang:new URLSearchParams(location.search).get('lang')||document.documentElement.lang,
-  container:controls,
-  onChange(){if(spatial)repaint()},
-  onPick(x,y){if(showingBim)bim.pickAt(x,y)},
-  onReset(){if(showingBim)bim.home()}
- })
- function view(){
-  const v=camera.read(),b=canvas.getBoundingClientRect()
-  return {...v,dx:v.dx*520/(b.width||520),dy:v.dy*306/(b.height||306)}
+ const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
+ let runs,runKey
+ function simulate(){
+  const key=[state.lag,state.hood,state.vent,start?.pm,start?.co2].join()
+  if(key===runKey)return
+  runKey=key
+  const series=(hood,lag)=>simulateAir('School kitchen',hood,state.vent,null,0,lag,start).map(r=>r.pm)
+  runs={base:series(true,0),now:series(state.hood,state.lag)}
+  runs.peak=values=>{const top=Math.max(...values);return [top,values.indexOf(top)]}
  }
- const bim=window.taltechView?.(canvas,tabs,()=>repaint(),view,()=>camera.reset())
- canvas.after(controls)
- new ResizeObserver(()=>{if(spatial)repaint()}).observe(canvas)
- const btn=document.createElement('button')
- btn.id='bimView';btn.textContent='BIM 3D';btn.hidden=!bim;tabs.prepend(btn)
- btn.onclick=()=>switchView(true,true)
- get('spaceView').textContent='모의 3D'
- function switchView(on,useBim=false){
-  showingBim=useBim
-  btn.setAttribute('aria-pressed',useBim)
-  if(bim)bim.panel.hidden=!useBim
-  spatial=on
-  flow.show(!on)
-  canvas.onclick=on?null:flatClick
-  camera.enable(on)
-  controls.hidden=!on
-  canvas.style.cursor=on?'grab':'pointer'
-  get('flatView').setAttribute('aria-pressed',!on);get('spaceView').setAttribute('aria-pressed',on&&!useBim)
-  get('spaceInfo').textContent=''
-  canvas.setAttribute('aria-label',spec[0]+(on?' 3D 모의 공간':' 2D 분석'))
-  repaint()
- }
- get('flatView').onclick=()=>switchView(false)
- get('spaceView').onclick=()=>switchView(true)
- function renderSpace(state,f){
-  const v=view(),yaw=.52-v.azimuth,cos=Math.cos(yaw),sin=Math.sin(yaw)
-  const scale=(air?35:29)*v.scale
-  const tilt=Math.sin(Math.max(.05,Math.min(1.45,Math.asin(air?.48:.18)+v.elevation)))
-  const zoom=v.scale,sceneFaces=[]
-  function project(x,y,z){
-   const d=x*sin+z*cos
-   return [260+v.dx+(x*cos-z*sin)*scale,151+v.dy+(d*tilt-y*Math.sqrt(1-tilt*tilt))*scale,d*Math.sqrt(1-tilt*tilt)+y*tilt]
-  }
-  function box(x,y,z,w,h,l,fill){
-   const pts=Array.from({length:8},(_,i)=>project(x+(i&1?w:-w)/2,y+(i&2?h:-h)/2,z+(i&4?l:-l)/2))
-   for(const [ids,shade] of [[[2,3,7,6],0],[sin>0?[1,3,7,5]:[0,2,6,4],.18],[cos>0?[4,5,7,6]:[0,1,3,2],.08]]){
-    const a=ids.map(i=>pts[i]);sceneFaces.push([a.reduce((s,p)=>s+p[2],0)/4,()=>{
-     c.beginPath();a.forEach(([u,v])=>c.lineTo(u,v));c.closePath();c.fillStyle=fill;c.fill()
-     c.fillStyle='rgba(18,44,66,'+shade+')';c.fill()
-    }])
-   }
-  }
-  function dot(x,y,z,r,col){
-   const [u,v,d]=project(x,y,z)
-   sceneFaces.push([d,()=>{c.fillStyle=col;c.beginPath();c.arc(u,v,r*zoom,0,Math.PI*2);c.fill()}])
-  }
-  const grad=c.createLinearGradient(0,0,0,306);grad.addColorStop(0,'#f4f8fa');grad.addColorStop(1,'#dbe8ed');c.fillStyle=grad;c.fillRect(0,0,520,306)
-  c.save();c.translate(260+v.dx,151+v.dy+(air?59:98)*zoom);c.scale(zoom,.27*zoom);c.filter='blur(12px)';c.fillStyle='#25455e33';c.beginPath();c.arc(0,0,air?150:122,0,Math.PI*2);c.fill();c.restore()
-  if(air){
-   const {active,source,pm,ventOn,t}=state
-   box(0,-1.57,0,9,.3,5.8,'#d0dee4')
-   for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)box(i,-1.39,j,.985,.04,.985,'#f7fafb')
-   for(let i=-4;i<=4;i+=2){
-    box(i,.1,-2.66,.11,3,.13,'#7b98a7')
-    box(i,-1.22,-2.66,1.95,.44,.18,'#c1d6dd')
-   }
-   box(0,1.55,-2.66,8.2,.12,.18,'#7796a5')
-   for(const x of [-3.4,3.4]){
-    box(x,-.86,-1.3,1.24,1,2.1,'#91adb6');box(x,-.3,-1.3,1.35,.12,2.25,'#fff')
-    box(x,1.62,-1.3,1.3,.18,.7,ventOn?'#3eb3b2':'#8c9aa7')
-   }
-   box(0,-.9,.4,3.2,1,1.4,'#607d8d');box(0,-.36,.4,3.45,.12,1.58,'#e5eef0')
-   for(const x of [-.85,.85])box(x,-.23,.4,.83,.12,.7,source?'#e78239':'#465969')
-   box(0,1.25,.4,3.45,.22,1.65,active?'#008e86':'#869baa')
-   box(0,1.51,.4,2.82,.31,1.2,'#bccdd4');box(0,1.97,.4,.83,.68,.8,'#f8fafb')
-   for(let i=0;i<Math.min(140,pm*1.6);i++){
-    const a=i*2.4+f*.18,v=(i*.618+f*.21)%1
-    dot(Math.cos(a)*3.8*Math.sin(i*2),v*2.3-1,Math.sin(a)*2.37,1.6,'#c97132aa')
-   }
-   if(source)for(let i=0;i<64;i++){
-    const v=(i*.373+f*.52)%1
-    dot((i%2?1:-1)*.83+Math.sin(i)*(active?.2:1.6)*v,-.1+v*1.24,.4+Math.cos(i)*v*(active?.2:1.6),2.1,'#ed862e')
-   }
-   if(ventOn)for(let i=0;i<28;i++)dot(i%2?-3.4:3.4,1.44-((f*.42+i*.31)%1)*1.62,-1.3+Math.sin(i)*.29,1.9,teal)
-   text(t+'분   PM₂.₅ '+pm.toFixed(1)+' µg/m³',14,23,16,ink)
-   text('후드 '+(active?'ON':'OFF')+'   환기 '+(ventOn?'ON':'OFF'),503,23,15,teal,600,'right')
-   text('주황 · 입자 농도 표현    청록 · 환기    실제 기류 해석 아님',260,297,14,gray,500,'center')
-  }else{
-   state.rows.forEach(({value:v},i)=>{
-    const y=(i-2)*1.53-.45
-    box(0,y,0,7,.19,3.5,i===floor?'#65c5bc':'#fbfdffb0')
-    for(const x of [-3.3,3.3])for(const z of [-1.55,1.55])box(x,y+.77,z,.08,1.42,.08,'#9bb0ba')
-    for(let k=0;k<Math.min(v??0,40);k++){
-     const x=(k%10-4.5)*.59,z=(Math.floor(k/10)-1.5)*.7
-     box(x,y+.34,z,.21,.46,.2,teal);dot(x,y+.7,z,3.4,ink)
-    }
-    text((i+1)+'F',14,170-y*27.56,16,i===floor?teal:ink)
-    text(v===null?'미상':v+'명',505,170-y*27.56,16,v===null?rust:ink,600,'right')
-   })
-   text(report.time(state.t)+'   '+(floor+1)+'층 선택',14,24,16,ink)
-   text('표식 1개 = 추정 1명   ·   미상은 빈 층이 아닙니다',260,295,15,gray,500,'center')
-  }
-  sceneFaces.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
+ function describe(){
+  const {t,lag,hood,vent}=state,pm=runs.now[t]
+  const source=t>=10&&t<35,active=hood&&t>=10+lag,wait=10+lag-t
+  const balance=sourceBalance(release,ach,source,active,vent,pm-6,volume)
+  const slope=balance.net/volume
+  const cause=t<10?T('조리 전 · 10분부터 입자가 나옴','Cooking starts at minute 10','調理前・10分から粒子が発生'):
+   source?!hood?T('조리 중 · 후드 없이 모두 실내로 퍼짐','Cooking, no hood · all enters the room','調理中・フードなしで全量が室内へ'):
+    !active?T(`후드 켜기 ${wait}분 전 · 모두 실내로 퍼짐`,`Hood starts in ${wait} min · all enters the room`,`フード起動の${wait}分前・全量が室内へ`):
+    lag?T(`${lag}분 늦게 켠 후드가 75%를 잡음`,`Hood on, ${lag} min late · captures 75%`,`${lag}分遅れのフードが75%を捕集`):T('제때 켠 후드가 75%를 잡음','Hood on from the start · captures 75%','同時に起動したフードが75%を捕集'):
+   vent?T('조리 끝 · 환기팬이 남은 입자를 내보냄','Cooking over · the fan clears the rest','調理終了・換気扇が残りを排出'):T('조리 끝 · 환기팬이 꺼져 천천히 줄어듦','Cooking over · fan off, clears slowly','調理終了・換気扇停止でゆっくり減少')
+  const trend=slope>.5?T('늘어나는 중','rising','増加中'):slope<-.5?T('줄어드는 중','falling','減少中'):T('거의 그대로','steady','ほぼ一定')
+  const effect=T('실내 PM₂.₅ ','Indoor PM₂.₅ ','室内PM₂.₅ ')+whole(pm)+' µg/m³ · '+trend
+  return {...state,pm,source,active,balance,slope,trend,cause,effect,volume,release,
+   label:t+minute+' · '+cause+' · '+effect,
+   hoodText:active?T(source?'입자 75% 포집':'가동',source?'captures 75%':'on',source?'75%を捕集':'運転'):hood&&wait>0&&source?T(`${wait}분 뒤 켬`,`on in ${wait} min`,`${wait}分後に起動`):T('꺼짐','off','停止'),
+   fanText:vent?T('실내 공기를 밖으로','room air out','室内の空気を外へ'):T('꺼짐','off','停止')}
  }
 
- const set=(id,val)=>get(id).textContent=val
- function repaint(){
-  rect(0,0,520,306,'#eef5f5',0);scene.paint(frame)
+ // One time axis for every view: the selected run, the on-time run and the slider share it.
+ const trace=root.querySelector('#stTrace svg'),plot={left:44,right:12,top:26,bottom:22}
+ function drawTrace(s){
+  const w=Math.max(240,get('stTrace').clientWidth),h=get('stTrace').clientHeight||132
+  const x=m=>plot.left+(w-plot.left-plot.right)*m/60
+  const [baseTop,baseAt]=runs.peak(runs.base),[nowTop,nowAt]=runs.peak(runs.now)
+  const max=[400,800,1600,3200].find(v=>v>=Math.max(baseTop,nowTop)*1.04)
+  const y=v=>h-plot.bottom-(h-plot.top-plot.bottom)*v/max
+  const line=values=>values.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')
+  const same=Math.abs(baseTop-nowTop)<.05,floor=h-plot.bottom
+  const at=clock,i=Math.min(59,Math.floor(at)),value=values=>values[i]+(values[i+1]-values[i])*(at-i)
+  const on=10+s.lag
+  trace.setAttribute('viewBox',`0 0 ${w} ${h}`)
+  trace.innerHTML=`<rect class="cooking" x="${x(10)}" y="${plot.top}" width="${x(35)-x(10)}" height="${floor-plot.top}"/>
+   ${[0,.5,1].map(k=>`<path class="grid" d="M${plot.left} ${y(max*k)}H${w-plot.right}"/><text class="tick" x="${plot.left-7}" y="${y(max*k)+4}" text-anchor="end">${max*k}</text>`).join('')}
+   <text class="tick" x="${plot.left-7}" y="11" text-anchor="end">µg/m³</text>
+   ${[0,10,20,30,40,50,60].map(m=>`<text class="tick" x="${x(m)}" y="${h-5}" text-anchor="middle">${m}′</text>`).join('')}
+   <text class="cookingText" x="${x(35)-5}" y="${plot.top-5}" text-anchor="end">${T('조리 10–35분','Cooking 10–35 min','調理 10–35分')}</text>
+   <path class="base" d="${line(runs.base)}"/><path class="chosen" d="${line(runs.now)}"/>
+   ${s.hood?`<g class="hoodStart"><path d="M${x(on)} ${floor}l-5 8h10z"/>${same&&s.lag===0?'':`<path class="rise" d="M${x(on)} ${floor}V${y(runs.now[on])}"/><text x="${x(on)+6}" y="${floor-7}">${T('후드 켬','Hood on','フード起動')}</text>`}</g>`:''}
+   ${same?'':`<text class="baseText" x="${x(36)}" y="${y(runs.base[35])+(nowTop>baseTop*1.6?-8:18)}">${T('동시에 켤 때 ','On time ','同時起動 ')}${whole(baseTop)}</text>`}
+   <text class="topText" x="${Math.min(x(nowAt)+7,w-plot.right-70)}" y="${Math.max(plot.top+11,y(nowTop)-6)}">${T('최고 ','Peak ','最高 ')}${whole(nowTop)}</text>
+   <path class="timeLine" d="M${x(at)} ${plot.top}V${floor}"/><circle class="baseDot" cx="${x(at)}" cy="${y(value(runs.base))}" r="4"/><circle class="dot" cx="${x(at)}" cy="${y(value(runs.now))}" r="5.5"/>`
+  trace.setAttribute('aria-label',T('60분 동안의 실내 PM₂.₅. ','Indoor PM₂.₅ over 60 minutes. ','60分間の室内PM₂.₅。')+T('최고 ','Peak ','最高 ')+nowTop.toFixed(1)+' µg/m³ · '+nowAt+minute)
  }
- function update(){
-  root.hidden=scene.hidden?.()||false
-  if(root.hidden){halt();return}
-  scene.update();repaint()
+ const minuteAt=e=>{
+  const box=get('stTrace').getBoundingClientRect()
+  return Math.max(0,Math.min(60,Math.round((e.clientX-box.left-plot.left)*60/(box.width-plot.left-plot.right))))
  }
- function animate(now){
-  anim=0
-  if(!visible||document.hidden||reduce.matches||!scene.motion)return
-  if(now-last>=65){frame+=Math.min(100,now-last)/1000;last=now;repaint()}
-  anim=requestAnimationFrame(animate)
+
+ // Views
+ const flat=kitchenSection(get('flatFrame'),T)
+ const lostSpace=()=>{get('spaceView').hidden=true;get('spaceFrame').hidden=true;if(mode==='space')show('flat')}
+ const space=kitchenScene(get('spaceFrame'),T,{lost:lostSpace})
+ const canvas=get('stCanvas'),paper=canvas.getContext('2d')
+ paper.scale(2,2)
+ const camera=window.attachOrbit(canvas,{lang,container:get('orbitControls'),onChange(){if(mode==='bim')paintBim()},onPick(x,y){if(mode==='bim')bim.pickAt(x,y)},onReset(){bim?.home()}})
+ const angle=()=>{const v=camera.read(),k=Math.min(canvas.clientWidth/520,canvas.clientHeight/306)||1;return {...v,dx:v.dx/k,dy:v.dy/k}}
+ const bim=window.taltechView?.(canvas,get('bimSlot'),()=>paintBim(),angle,()=>camera.reset())
+ get('bimView').hidden=!bim
+ const spaceBar=space&&orbitBar(get('spaceFrame'),{lang,container:get('orbitControls')},{turn:space.orbit.turn,zoom:space.orbit.zoom,reset:space.orbit.reset,labels:space.labels})
+ let shown,frame=0,beat=0
+ function paintBim(){
+  if(!bim||!shown)return
+  const s=shown
+  paper.clearRect(0,0,520,306)
+  bim.render(paper,{pm:s.pm,t:s.t,active:s.active,ventOn:s.vent,source:s.source},frame)
  }
- const start=()=>{if(!anim)anim=requestAnimationFrame(animate)}
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;start()}).observe(canvas)
- document.addEventListener('visibilitychange',start);reduce.addEventListener('change',start)
- function halt(){clearInterval(interval);interval=null;set('stAuto','자동 시연')}
- function take(i){
-  step=i
-  scene.steps[i][1]()
-  update();set('stHint',scene.steps[i][0]);set('stStep',(i+1)+' / '+scene.steps.length)
-  set('stNext',['5분 지연','즉시 가동','환기 중단','다시 보기'][i])
-  get('stBack').disabled=!i
+ function show(next){
+  if(next==='space'&&!space)next='flat'
+  if(next==='bim'&&!bim)next='flat'
+  mode=next
+  for(const [id,name] of [['spaceView','space'],['flatView','flat'],['bimView','bim']])get(id).setAttribute('aria-pressed',String(mode===name))
+  get('spaceFrame').hidden=mode!=='space';get('flatFrame').toggleAttribute('hidden',mode!=='flat');canvas.hidden=mode!=='bim'
+  space?.show(mode==='space');camera.enable(mode==='bim')
+  if(spaceBar)spaceBar.hidden=mode!=='space'
+  get('stageNote').hidden=mode!=='flat'
+  get('bimSlot').hidden=mode!=='bim'
+  root.dataset.view=mode
+  render();animate()
  }
- function advanceTour(){take((step+1)%scene.steps.length)}
- get('stBack').disabled=true;set('stStep','가이드')
- set('stHint','조리 직전부터 15분까지 두 조건을 비교합니다.')
- get('stNext').onclick=()=>{halt();advanceTour()}
- get('stBack').onclick=()=>{halt();take(Math.max(0,step-1))}
- get('stAuto').onclick=()=>{
-  if(interval)return halt()
-  take(0);set('stAuto','시연 정지')
-  interval=setInterval(()=>{
-   if(document.hidden||!visible)return halt()
-   advanceTour();if(step===scene.steps.length-1)halt()
-  },3300)
+ function animate(now=0){
+  if(!beat&&mode==='bim'&&!reduce.matches&&!document.hidden)beat=requestAnimationFrame(t=>{beat=0;if(t-now>=65||!now){frame+=.065;paintBim();animate(t)}else animate(now)})
  }
- function manual(e){
-  if(e.target.closest('#bimPanel,#bimView,#flatView,#spaceView,#orbitControls,#stAuto,#stBack,#stNext,#stData'))return
+
+ const amounts=v=>(v/1000).toFixed(1)
+ function render(){
+  simulate()
+  const s=shown=describe()
+  const [cause,effect]=get('stateLine').children
+  put(cause,s.cause);put(effect,s.effect);root.dataset.trend=s.slope>.5?'up':s.slope<-.5?'down':'flat'
+  if(mode==='flat')flat(s)
+  if(mode==='space')space.draw(s)
+  if(mode==='bim')paintBim()
+  put(get('stClock'),s.t+' / 60'+minute)
+  put(get('stPhase'),s.t<10?T(`조리 시작 ${10-s.t}분 전`,`${10-s.t} min before cooking`,`調理開始の${10-s.t}分前`):s.t<35?T(`조리 ${s.t-10}분째`,`${s.t-10} min into cooking`,`調理開始から${s.t-10}分`):T(`조리가 끝나고 ${s.t-35}분`,`${s.t-35} min after cooking`,`調理終了から${s.t-35}分`))
+  get('stMin').value=s.t
+  get('stMin').setAttribute('aria-valuetext',s.t+minute+' · '+s.effect)
+  get('stLag').value=s.lag;get('stLag').disabled=!s.hood
+  put(get('lagText'),!s.hood?T('사용 안 함','not used','使用しない'):s.lag?s.lag+minute:T('0분 · 동시에','0 min · on time','0分・同時'))
+  for(const [id,on] of [['stHood',s.hood],['stVent',s.vent]])get(id).setAttribute('aria-checked',String(on))
+  put(get('stRun'),playing?T('❚❚ 멈춤','❚❚ Pause','❚❚ 停止'):T('▶ 재생','▶ Play','▶ 再生'))
+  put(get('autoDemo'),demo?T('시연 멈춤','Stop','停止'):T('자동 시연','Auto demo','自動再生'))
+  get('autoDemo').setAttribute('aria-pressed',String(!!demo))
+  scenes.forEach((c,i)=>root.querySelector(`[data-scene="${i}"]`).setAttribute('aria-pressed',String(['t','hood','vent'].every(k=>c[k]===s[k])&&c.lag===s.lag)))
+  const [base,baseAt]=runs.peak(runs.base),[top,topAt]=runs.peak(runs.now),scale=Math.max(base,top)
+  put(get('peakNow').firstChild,!s.hood?T('후드를 쓰지 않을 때','Without the hood','フードを使わない場合'):s.lag?T(`${s.lag}분 늦게 켤 때`,`Hood ${s.lag} min late`,`${s.lag}分遅れて起動`):T('선택한 조건 · 동시에','Selected · on time','選択条件・同時'))
+  for(const [id,v,m] of [['peakBase',base,baseAt],['peakNow',top,topAt]]){
+   get(id).style.setProperty('--share',v/scale)
+   put(get(id).lastChild,whole(v))
+   get(id).dataset.at=m;get(id).title=T(`${m}분으로 이동`,`Go to minute ${m}`,`${m}分へ移動`)
+  }
+  const more=top-base
+  const [gap,fan]=get('peakText').children
+  put(gap,more<.05?T('두 조건이 같습니다.','Both runs are the same.','2つの条件は同じです。'):T(`${whole(more)} µg/m³ 더 높고 ${topAt}분에 나타납니다.`,`${whole(more)} µg/m³ higher, at minute ${topAt}.`,`${whole(more)} µg/m³高く、${topAt}分に現れます。`))
+  put(fan,s.vent?'':T('두 경우 모두 환기팬이 꺼진 결과입니다.','The room fan is off in both runs.','どちらも換気扇を止めた結果です。'))
+  for(const row of get('balance').children){
+   const key=row.dataset.key,v=s.balance[key],out=key==='captured'||key==='carried'||key==='settled'
+   put(row.lastChild,key==='net'?(v>49?'+':v<-49?'−':'')+amounts(Math.abs(v)):(out&&v>49?'−':'')+amounts(v))
+  }
+  drawTrace(s)
+ }
+ function halt(){
+  cancelAnimationFrame(playing);clearInterval(demo);playing=demo=null
+ }
+ function seek(t){clock=state.t=Math.max(0,Math.min(60,Math.round(t)))}
+ function change(edit){halt();edit();render()}
+ function play(){
+  if(playing){halt();return render()}
   halt()
-  if(step!==-1){step=-1;set('stStep','직접 체험');set('stHint','조건이 바뀌었습니다. 현재 결과를 확인하거나 안내를 다시 시작하세요.');get('stBack').disabled=true;set('stNext','다시 시작')}
- }
- for(const ev of ['input','click','change'])document.addEventListener(ev,manual,true)
- window.refreshStory=update
- update()
- switchView(!!bim&&location.hash!=='#flow',!!bim&&location.hash!=='#flow')
- const airLink='https://www.airgradient.com/documentation/kb/global-indoor-air-quality-dataset/'
- const dataPanel=get('stData')
- const link=get('stSensor')
- const local=location.origin==='http://127.0.0.1:18749'
- link.remove()
- const status=get('stState'),plot=get('stPlot'),fetchButton=get('stRefresh')
- status.textContent='원본 보기'
- fetchButton.hidden=true
- {
-  const note=document.createElement('div')
-  note.className='st-fine';dataPanel.append(note)
-  note.innerHTML=
-   '<a rel="noopener" target="_blank" href="'+airLink+'">AirGradient 실내 관측</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · 최근 공개 표본의 중앙값은 소스에 포함된 reference.py로 확인할 수 있습니다.'
-  get('stStamp').textContent='외부 조회 시 브라우저에서 싱가포르 NEA 공개 API에 연결합니다.'
-  const add=(s)=>{const line=document.createElement('div');line.className='st-listed';line.textContent=s;plot.append(line)}
-  const fmt=stamp=>new Date(stamp*1000).toISOString().slice(0,16).replace('T',' ')+' UTC'
-  {
-   fetchButton.hidden=false;fetchButton.textContent='실외 관측 조회'
-   fetchButton.onclick=async()=>{
-    fetchButton.disabled=true;status.textContent='조회 중'
-    const controller=new AbortController(),id=setTimeout(()=>controller.abort(),10000)
-    try{
-     const response=await fetch('https://api-open.data.gov.sg/v2/real-time/api/pm25',{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal})
-     const row=(await response.json()).data.items[0],timestamp=Date.parse(row.timestamp)
-     const readings=['north','east','central','west','south'].map(k=>row.readings.pm25_one_hourly[k])
-     if(!response.ok||!Number.isFinite(timestamp)||timestamp>Date.now()+300000||!readings.every(v=>Number.isFinite(v)&&v>=0))throw Error()
-     plot.replaceChildren()
-     readings.forEach((v,i)=>add(['북부','동부','중부','서부','남부'][i]+'　'+v+' µg/m³'))
-     status.textContent=Date.now()-timestamp>7200000?'이전 관측':'관측 수신'
-     get('stStamp').textContent='관측 '+fmt(timestamp/1000)+' · 수신 '+fmt(Date.now()/1000)
-     const attribution=document.createElement('p')
-     attribution.innerHTML='Contains information from PM2.5 (API) accessed on '+new Date().toISOString().slice(0,10)+' from <a href="https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view">NEA via data.gov.sg</a> under the <a href="https://developers.data.gov.sg/open-data-licence">Singapore Open Data Licence</a>.'
-     plot.append(attribution)
-    }catch{status.textContent='수신 실패';plot.replaceChildren()}
-    finally{clearTimeout(id);fetchButton.disabled=false}
-   }
+  if(state.t>=60)seek(0)
+  let before=performance.now()
+  const tick=now=>{
+   // One model minute takes 0.4 seconds. Readings change on whole minutes.
+   clock=Math.min(60,clock+Math.min(200,now-before)/400);before=now
+   const next=Math.floor(clock+1e-6)
+   playing=clock<60?requestAnimationFrame(tick):null
+   if(next!==state.t||!playing){state.t=next;render()}else drawTrace(shown)
   }
-  if(local){
-   const check=document.createElement('button'),box=document.createElement('div')
-   check.textContent=air?'실내 표본 조회':'공개 일정 조회'
-   dataPanel.append(check,box)
-   check.onclick=async()=>{
-    check.disabled=true;box.textContent='조회 중'
-    try{
-     const row=await (await fetch('/reference')).json()
-     if(!row.ok)throw Error()
-     box.textContent='수신 '+fmt(row.received)
-     {
-      const apply=document.createElement('button')
-      apply.textContent='모의 시작값으로 사용'
-      apply.onclick=()=>{
-       initial=initial?null:{co2:row.co2,pm:row.pm,stamp:row.stamp}
-       apply.textContent=initial?'기본값으로 복원':'모의 시작값으로 사용'
-       pause();get('seek').value=0;render();update()
-      }
-      box.append(document.createElement('br'),'AirGradient · '+row.count+'곳 중앙값 · CO₂ '+row.co2+' ppm / PM₂.₅ '+row.pm+' µg/m³ · 관측 '+fmt(row.first)+' – '+fmt(row.stamp),document.createElement('br'),apply)
-     }
-    }catch{box.textContent='자료 수신 실패';if(!air)plot.replaceChildren()}
-    finally{check.disabled=false}
-   }
-  }
+  playing=requestAnimationFrame(tick)
+  render()
  }
-function create(){
- const delay=get('delay'),seek=get('seek'),hood=get('hood'),vent=get('vent'),place=get('place')
- get('stControls').innerHTML='<label for="stMin">시간 이동</label><input id="stMin" type="range" min="0" max="60" aria-label="실험 시각(분)">'
- get('stActions').innerHTML='<button id="stRun">재생</button><button id="stHood"></button><button id="stVent"></button><label id="stLagLabel">후드 지연 <select id="stLag"></select></label>'
- for(let i=0;i<=25;i++)get('stLag').add(new Option(i+'분',i))
- function commit(){pause();render();showTrial();update()}
- function setCase(t,lag,v=true){place.value='School kitchen';seek.value=t;delay.value=lag;vent.checked=v;hood.checked=true;commit()}
- get('stMin').oninput=e=>{seek.value=e.target.value;commit()}
- get('stHood').onclick=()=>{hood.checked=!hood.checked;commit()}
- get('stVent').onclick=()=>{vent.checked=!vent.checked;commit()}
- get('stLag').onchange=e=>{delay.value=e.target.value;commit()}
- get('stRun').onclick=()=>{get('play').click();update()}
- let t,p,q,lag,active,source
- function values(){
-  t=+seek.value;lag=place.value==='School kitchen'?+delay.value:0
-  const counts=occupancy?.counts
-  p=simulateAir(place.value,true,vent.checked,counts,0,0,initial)
-  q=simulateAir(place.value,hood.checked,vent.checked,counts,0,lag,initial)
-  source=t>=10&&t<35
-  active=hood.checked&&t>=10+lag
-  get('stMin').value=t;get('stLag').value=lag;get('stLagLabel').hidden=place.value!=='School kitchen'||!hood.checked
-  set('stRun',timer?'정지':'재생');set('stHood',hood.checked?'후드 끄기':'후드 켜기');set('stVent',vent.checked?'환기 끄기':'환기 켜기')
-  const peak=x=>Math.max(...x.map(r=>r.pm))
-  set('stRead',t+'분 · PM₂.₅ '+q[t].pm.toFixed(1)+' µg/m³'+(initial?' · CO₂ '+q[t].co2.toFixed(0)+' ppm':''))
-  set('stWhy',(initial?'관측 중앙값으로 시작한 모의 예측 · '+new Date(initial.stamp*1000).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' KST 기준. ':'')+(place.value==='School kitchen'?'조리실':place.value==='Office'?'사무실':'공장')+' · '+(source?'입자 발생 중':t<10?'발생 전':'발생 종료')+' · '+(active?'후드 가동':hood.checked?'후드 대기':'후드 꺼짐')+' · '+(vent.checked?'환기 켜짐':'기본 환기만')+'. 60분 피크는 즉시 가동 시 '+peak(p).toFixed(1)+', 선택 조건에서 '+peak(q).toFixed(1)+' µg/m³입니다. 아래 기본 그래프는 원래 초기값과 즉시 가동 조건을 따릅니다.')
+ const take=i=>{const {t,lag,hood,vent}=scenes[i];Object.assign(state,{lag,hood,vent});seek(t)}
+ get('stRun').onclick=play
+ get('stMin').oninput=e=>change(()=>seek(+e.target.value))
+ get('stLag').oninput=e=>change(()=>{state.lag=+e.target.value})
+ get('stHood').onclick=()=>change(()=>{state.hood=!state.hood})
+ get('stVent').onclick=()=>change(()=>{state.vent=!state.vent})
+ for(const id of ['peakBase','peakNow'])get(id).onclick=()=>change(()=>seek(+get(id).dataset.at))
+ root.querySelectorAll('[data-scene]').forEach(b=>{b.onclick=()=>change(()=>take(+b.dataset.scene))})
+ get('autoDemo').onclick=()=>{
+  if(demo){halt();return render()}
+  halt();let i=0;take(0)
+  demo=setInterval(()=>{
+   if(document.hidden)return
+   if(++i<scenes.length)take(i);else halt()
+   render()
+  },3300)
+  render()
  }
- function paint(f){
-  if(showingBim)return bim.render(c,{series:q.map(r=>r.pm),baseline:p.map(r=>r.pm),active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
-  if(spatial)return renderSpace({active,source,pm:q[t].pm,ventOn:vent.checked,t},f)
-  flow.draw({q,p,t,active,vent:vent.checked,place:place.value,lag,source,hood:hood.checked},f)
- }
- return {motion:true,update:values,paint,steps:[
- ['발생 전입니다. 10분부터 입자가 발생합니다. 5분 지연을 눌러 조리 중 농도를 확인하세요.',()=>setCase(9,5)],
- ['발생 후 5분 동안 후드가 늦게 켜집니다. 현재 농도를 기억하고 즉시 가동과 비교해 보세요.',()=>setCase(15,5)],
- ['같은 시각에 후드를 즉시 켰을 때의 농도와 비교하세요. 2D 분석에서 두 선이 겹칩니다.',()=>setCase(15,0)],
- ['발생이 끝나도 입자는 남습니다. 환기 켜기를 눌러 회복 속도를 비교해 보세요.',()=>setCase(45,5,false)]
- ]}
-}
+ const area=get('stTrace')
+ area.onpointerdown=e=>{if(e.button)return;area.setPointerCapture(e.pointerId);change(()=>seek(minuteAt(e)))}
+ area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))change(()=>seek(minuteAt(e)))}
+ get('spaceView').onclick=()=>show('space');get('flatView').onclick=()=>show('flat');get('bimView').onclick=()=>show('bim')
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){halt();render()}animate()})
+ reduce.addEventListener('change',()=>animate())
+ new ResizeObserver(()=>{if(shown)drawTrace(shown)}).observe(area)
+ if(!space)lostSpace()
+ show(location.hash==='#flow'?'flat':'space')
+ addEventListener('hashchange',()=>{if(location.hash==='#flow')show('flat')})
 
+ get('related').setAttribute('aria-label',T('다른 환기 실험','More ventilation experiments','ほかの換気実験'))
+ get('related').innerHTML=[
+  ['../',T('환기팬 고장과 복구','Fan failure and recovery','換気ファンの故障と復旧')],
+  ['outdoor.html',T('외기 PM₂.₅와 환기 재개 조건','Outdoor PM₂.₅ and restart rules','外気PM₂.₅と換気再開の条件')],
+  ['../campus/campus.html',T('100층 건물의 환기 장애 대응','Ventilation faults across 100 floors','100階建ての換気障害対応')]
+ ].map(([href,name])=>`<a href="${href}${request.get('lang')?'?lang='+encodeURIComponent(request.get('lang')):''}">${name}</a>`).join('')
+ get('recordsTitle').innerHTML=T('기록 재생 실험실','Record replay lab','記録再生ラボ')+' <small>'+T('사무실·공장 조건, 재실 파일, 늦거나 빠진 측정값','Office and factory, occupancy files, late and missing samples','オフィスと工場、在室ファイル、遅れや欠けのある測定値')+'</small>'
+ get('pickName').textContent=T('재실 JSON 열기','Open occupancy JSON','在室JSONを開く')
+ get('records').ontoggle=()=>{if(!get('records').open)pause()}
+
+ // Outdoor observations are fetched only on request and never enter the model.
+ const data=get('stData')
+ data.innerHTML=`<summary><span>${T('싱가포르 실외 PM₂.₅ 관측','Outdoor PM₂.₅ in Singapore','シンガポールの屋外PM₂.₅')} <small id="stState">${T('NEA 1시간 평균 · 누르면 조회 안내','NEA one-hour mean · open to look up','NEA 1時間平均・開いて照会')}</small></span></summary>
+  <div class="body"><p id="stStamp">${T('조회를 누르면 브라우저가 싱가포르 NEA 공개 API에 연결합니다. 받은 값은 위 모의실험에 쓰지 않습니다.','Look up connects this browser to the public NEA API in Singapore. The readings are not used in the simulation above.','照会するとブラウザがシンガポールNEAの公開APIに接続します。取得した値は上の模擬実験には使いません。')}</p>
+  <div id="stPlot"></div><div class="bar"><button id="stRefresh">${T('실외 관측 조회','Look up outdoor readings','屋外の観測値を照会')}</button>
+  <a target="_blank" rel="noopener" href="https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view">${T('원본 출처','Source','出典')} ↗</a></div>
+  <p class="source"><a rel="noopener" target="_blank" href="https://www.airgradient.com/documentation/kb/global-indoor-air-quality-dataset/">AirGradient</a> ${T('실내 관측','indoor readings','室内観測')} · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · ${T('최근 공개 표본의 중앙값은 소스의 reference.py로 확인합니다.','reference.py in the source reports the median of recent public samples.','最近の公開標本の中央値はソースのreference.pyで確認できます。')}</p></div>`
+ const status=get('stState'),rows=get('stPlot')
+ const stampText=seconds=>new Date(seconds*1000).toISOString().slice(0,16).replace('T',' ')+' UTC'
+ get('stRefresh').onclick=async()=>{
+  const button=get('stRefresh'),controller=new AbortController(),limit=setTimeout(()=>controller.abort(),10000)
+  button.disabled=true;put(status,T('조회 중','Looking up','照会中'))
+  try{
+   const response=await fetch('https://api-open.data.gov.sg/v2/real-time/api/pm25',{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal})
+   const item=(await response.json()).data.items[0],time=Date.parse(item.timestamp)
+   const values=['north','east','central','west','south'].map(k=>item.readings.pm25_one_hourly[k])
+   if(!response.ok||!Number.isFinite(time)||time>Date.now()+300000||!values.every(v=>Number.isFinite(v)&&v>=0))throw Error()
+   const names=[T('북부','North','北部'),T('동부','East','東部'),T('중부','Central','中部'),T('서부','West','西部'),T('남부','South','南部')]
+   rows.innerHTML='<div class="sheet"><table><tbody>'+values.map((v,i)=>'<tr><td>'+names[i]+'</td><td>'+v+' µg/m³</td></tr>').join('')+'</tbody></table></div>'
+   put(status,Date.now()-time>7200000?T('이전 관측','Older reading','以前の観測'):T('관측 수신','Received','受信'))
+   put(get('stStamp'),T('관측 ','Observed ','観測 ')+stampText(time/1000)+' · '+T('수신 ','Received ','受信 ')+stampText(Date.now()/1000))
+   const attribution=document.createElement('p')
+   attribution.innerHTML='Contains information from PM2.5 (API) accessed on '+new Date().toISOString().slice(0,10)+' from <a href="https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view">NEA via data.gov.sg</a> under the <a href="https://developers.data.gov.sg/open-data-licence">Singapore Open Data Licence</a>.'
+   rows.append(attribution)
+  }catch{put(status,T('수신 실패. 잠시 뒤 다시 눌러 주세요.','No answer. Try again later.','受信できません。後で再試行してください。'));rows.replaceChildren()}
+  finally{clearTimeout(limit);button.disabled=false}
+ }
+ // reference.py serves this page with a median of recent indoor samples.
+ if(location.origin==='http://127.0.0.1:18749'){
+  const check=document.createElement('button'),box=document.createElement('p')
+  check.textContent=T('실내 표본 조회','Look up indoor samples','室内標本を照会')
+  data.querySelector('.body').append(check,box)
+  check.onclick=async()=>{
+   check.disabled=true;put(box,T('조회 중','Looking up','照会中'))
+   try{
+    const row=await (await fetch('/reference')).json()
+    if(!row.ok)throw Error()
+    box.textContent=T('수신 ','Received ','受信 ')+stampText(row.received)+' · AirGradient · '+T(row.count+'곳 중앙값','median of '+row.count+' sites',row.count+'か所の中央値')+' · CO₂ '+row.co2+' ppm / PM₂.₅ '+row.pm+' µg/m³ · '+T('관측 ','observed ','観測 ')+stampText(row.first)+' – '+stampText(row.stamp)
+    const apply=document.createElement('button'),name=()=>{apply.textContent=start?T('기본값으로 복원','Restore defaults','既定値に戻す'):T('모의 시작값으로 사용','Use as start values','模擬の初期値に使う')}
+    apply.onclick=()=>change(()=>{start=start?null:{co2:row.co2,pm:row.pm};name();seek(0)})
+    name();box.append(document.createElement('br'),apply)
+   }catch{put(box,T('자료 수신 실패','No data received','受信できません'))}
+   finally{check.disabled=false}
+  }
+ }
 })()

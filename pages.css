@@ -1,0 +1,80 @@
+/* Shared look for the kitchen, outdoor air and record pages. It follows ventilation.css. */
+:root{
+ color-scheme:light;
+ --bg:#edf2f7;--paper:#fff;--ink:#13283e;--muted:#4f6479;--line:#dbe5ed;
+ --supply:#007967;--backup:#185cce;--off:#bb4817;--accent:#185cce;--note:#6b4aa0;
+ --stage:#f4f8fc;--edge:#aac2d4;--open:#e3f1f8;--person:#3d6c92;--still:#c3d0db;
+}
+:root[data-theme=dark]{
+ color-scheme:dark;
+ --bg:#0b1723;--paper:#142639;--ink:#eff6ff;--muted:#b0c7dc;--line:#38536c;
+ --supply:#5fdcc4;--backup:#90c1ff;--off:#ffab75;--accent:#90c1ff;--note:#c9b0f5;
+ --stage:#0f2031;--edge:#4a6a86;--open:#0d2536;--person:#8db6d6;--still:#4b647b;
+}
+body{margin:0;background:var(--bg);color:var(--ink)}
+#lab{
+ max-width:1240px;margin:auto;padding:12px clamp(16px,3vw,36px) 32px;box-sizing:border-box;
+ font:500 14px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);
+ accent-color:var(--accent);--pad:clamp(12px,1.4vw,18px);--tap:38px;--gap:14px;background:none!important;
+}
+#lab,#lab *{box-sizing:border-box;min-width:0}
+#lab [hidden]{display:none!important}
+#lab :where(h1,h2,h3,p){margin:0}
+#lab h1{font-size:clamp(20px,2vw,28px);line-height:1.3;letter-spacing:-.03em}
+#lab h2{font-size:16px;line-height:1.4;font-weight:750;letter-spacing:-.02em}
+#lab h3{font-size:15px;line-height:1.4;font-weight:750;letter-spacing:-.01em}
+#lab :is(p,small){color:var(--muted)}
+#lab small{font-size:13px}
+#lab a{color:var(--accent);text-underline-offset:3px}
+/* The shared site header already carries the page title. */
+#lab>.title{margin-bottom:12px}
+body:has(#labsPath) #lab>.title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Controls */
+#lab :is(button,select,.button,input:not([type=range],[type=checkbox],[type=radio])){
+ border:1px solid var(--line);color:var(--ink);font:650 14px/1.35 system-ui,sans-serif;background:var(--paper);
+ border-radius:10px;padding:0 12px;min-height:var(--tap);max-width:100%;cursor:pointer;
+}
+#lab input:not([type=range],[type=checkbox],[type=radio]){cursor:text;font-weight:500}
+#lab .button{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+#lab :is(button,select,.button):hover{border-color:var(--accent)}
+#lab :focus-visible,#lab .button:has(:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+#lab :disabled{opacity:.54;cursor:default}
+#lab :is(.primary,.primary:hover){background:#185cce;color:#fff;border-color:#185cce}
+#lab .primary:hover{background:#0e4fb9}
+#lab label{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);cursor:pointer}
+#lab input:is([type=checkbox],[type=radio]){width:18px;height:18px;margin:0;flex:none;accent-color:var(--accent)}
+#lab input[type=range]{margin:0;width:100%;max-width:none;min-height:28px;cursor:pointer;accent-color:var(--accent);background:none}
+#lab .seg{display:flex;padding:2px;background:var(--paper);border:1px solid var(--line);border-radius:11px}
+#lab .seg button{flex:1 1 auto;border:0;background:transparent;color:var(--muted);border-radius:8px;min-height:calc(var(--tap) - 6px);white-space:nowrap}
+#lab .seg [aria-pressed=true],#lab .seg [aria-selected=true]{background:color-mix(in srgb,var(--accent) 12%,var(--paper));color:var(--accent)}
+/* A file control in the page language. The native input stays reachable by keyboard. */
+#lab .pick{position:relative;font-weight:650}
+#lab .pick input[type=file]{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;padding:0;cursor:pointer;font-size:0}
+
+/* Surfaces */
+#lab :is(.card,.fold){display:block;border:1px solid var(--line);border-radius:16px;background:var(--paper);margin:0 0 var(--gap)}
+#lab .card{padding:var(--pad)}
+#lab .bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+#lab .bar>.grow{margin-right:auto}
+#lab .fold>summary{display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;list-style:none;cursor:pointer;min-height:48px;padding:10px 40px 10px var(--pad);border-radius:16px;font-weight:700;position:relative}
+#lab .fold>summary::-webkit-details-marker{display:none}
+#lab .fold>summary:after{content:'+';position:absolute;right:16px;top:50%;transform:translateY(-50%);font:500 21px/1 system-ui;color:var(--muted)}
+#lab .fold[open]>summary:after{content:'−'}
+#lab .fold>summary small{font-weight:500}
+#lab .fold>summary:hover{color:var(--accent)}
+#lab .fold>.body{padding:0 var(--pad) var(--pad)}
+#lab .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin:0 0 var(--gap)}
+#lab .links a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:650;text-decoration:none}
+#lab .links a:after{content:'→';color:var(--accent)}
+#lab .links a:hover{border-color:var(--accent)}
+
+/* Tables scroll inside their own frame. */
+#lab .sheet{overflow-x:auto;overscroll-behavior-x:contain}
+#lab table{border-collapse:collapse;width:100%;font-size:14px;text-align:right}
+#lab :is(th,td){padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+#lab th{font-weight:650;color:var(--muted);font-size:13px}
+#lab :is(th,td):first-child{text-align:left}
+#lab footer{border-top:1px solid var(--line);margin-top:18px;padding-top:12px;font-size:13px;color:var(--muted);line-height:1.6}
+@media(max-width:899px),(pointer:coarse){#lab{--tap:42px}#lab .seg button{min-height:var(--tap)}}
+@media(max-width:570px){#lab{--gap:10px;--pad:12px}#lab :is(footer,small){font-size:13px}}

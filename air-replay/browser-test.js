@@ -9,6 +9,8 @@ async function check(){
       const errors=[]
       page.on('pageerror',e=>errors.push(e.message))
       await page.goto(require('node:url').pathToFileURL(require.resolve('./index.html')).href)
+      assert.ok(await page.isHidden('#seek'))
+      await page.tap('#records>summary')
       for(const name of Object.keys(presets)){
         await page.selectOption('#place',name)
         for(const [t,status] of [[17,'Pending'],[19,'Late'],[35,'Missing'],[49,'Late'],[17,'Pending']]){

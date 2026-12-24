@@ -1,105 +1,56 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="stories.css"><link rel="stylesheet" href="../spatial.css"><title>Air replay · Aetherion</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:white;color:#192f43;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}
-main{max-width:1216px;margin:auto;padding:0 clamp(16px,4vw,58px) 30px;min-width:0}
-body:has(#labsPath) main>header{display:none}
-body:has(#labsPath) main>h1{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
-body:has(#labsPath) main>h1+p{font-size:13px;margin:4px 0 8px}
-#story{max-width:none}
-#story #stControls{margin-top:6px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
-#stControls label{min-height:28px;font-size:13px}
-#story .st-main>*{min-width:0}
-#story #stMin{min-width:0}
-@media(max-width:400px){#story #stControls label{max-width:86px;line-height:1.25}}
-header,nav,.row,.legend,.transport{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-header,.row{justify-content:space-between}
-header{border-top:5px solid #194f77;padding:14px 0;font:bold 12px monospace;letter-spacing:1px;color:#194f77}
-h1{margin:0;letter-spacing:-.04em;font-size:clamp(26px,4vw,36px)}
-p,small,footer{color:#475d6e;margin:4px 0 12px}small{display:block;font-size:13px}
-nav{border-top:1px solid #b4c6d1;padding-top:10px}
-label{display:flex;align-items:center;gap:5px;min-height:42px}
-button,select,#memo{font:inherit;color:inherit;border:1px solid #94aab9;border-radius:4px;background:white;padding:8px 12px;min-height:42px;max-width:100%}
-button,select,input{cursor:pointer;accent-color:#155e94}
-button{font-weight:600}#play,form button{background:#155e94;color:white;border-color:#155e94}
-input[type=checkbox]{width:19px;height:19px}
-#inputs{font-size:13px}
-.transport{background:#edf3f7;padding:8px;gap:10px}
-#play{width:80px}#seek{flex:1;min-width:120px;height:32px}
-#clock{font:600 16px monospace;margin-left:auto}
-.legend{font-size:13px;gap:6px 16px;padding:12px 0}
-.blue,article strong{color:#115e9b}.rust,b{color:#98430c}.purple{color:#704099}
-article{border-top:1px solid #bacbd6;padding-top:7px}
-article strong{font-size:18px}article .row{gap:3px 14px;justify-content:flex-start}
-article .rust{margin-left:auto;font-size:14px}
-svg{width:100%;display:block}
-#events{font-size:13px;color:#475d6e;padding:8px 0 14px}
-#lower{border-top:2px solid #194f77;padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
-section{min-width:0}section>.row{font-weight:650;font-size:17px}
-table{width:100%;text-align:right;font-size:14px;border-collapse:collapse}th,td{padding:7px 2px;border-bottom:1px solid #dae2e7}th:first-child,td:first-child{text-align:left}
-#review{overflow-wrap:anywhere}#memo{cursor:text;width:100%;margin-bottom:10px}
-#history div{border-left:3px solid #704099;padding-left:10px;margin-top:12px}
-footer{border-top:1px solid #bacbd6;margin-top:22px;padding-top:15px;font-size:13px}
-@media(max-width:700px){#lower{grid-template-columns:1fr;gap:18px}#seek{order:4;flex-basis:100%}#place{width:100%}nav{gap:4px 12px}table{font-size:13px}article .rust{width:100%}header{letter-spacing:0}.transport{gap:4px}button,select{min-height:44px}#clock{font-size:14px}.legend{gap:4px 10px}#play{width:68px}}
-#import{border-top:1px solid #bacbd6;padding:8px 0}
-#import .row{justify-content:flex-start;gap:6px}
-#import button,#occupancyFile{font-size:14px;max-width:100%}
-#window,#quality{font-weight:600;margin:6px 0}
-#comparison{margin:18px 0;border-top:2px solid #194f77;padding-top:12px}
-.chosen{background:#e4f1fa;color:#114569;font-weight:600}
-#guidance td{padding:9px 6px}#guidance small{margin:3px 0;font-weight:400}#results td:nth-child(2){text-align:left}
-#uncertain{background:#d9edf9}
-@media(max-width:520px){#comparison table{font-size:12px;table-layout:fixed}#comparison td,#comparison th{overflow-wrap:anywhere}#comparison th:nth-child(4){width:23%}}
-</style><style>body:has(#story){padding-top:12px}body:has(#story) h1{font-size:clamp(23px,2.2vw,31px);margin:8px 0 0;letter-spacing:-.8px}</style>
-<main>
-<header>AETHERION <span>SYNTHETIC DATA ONLY</span></header>
-<h1>실내 공기질 실험실</h1>
-<p>실내 수치는 가상 모형입니다. 외부 관측 자료는 아래에서 별도로 확인하세요.</p>
-<div lang="ko" id="story" data-topic="air"></div><div id="week" data-week="air" translate="no"></div><a data-campus-entry href="../campus/campus.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px;box-sizing:border-box;background:#064f50;color:#fff;font:600 15px/1.4 system-ui;text-decoration:none;border-radius:10px;margin:8px 0"><span>100층 환기 장애 대응 · Ventilation across 100 floors</span><span aria-hidden="true">→</span></a>
-<a href="outdoor.html" style="display:inline-block;padding:12px 0;color:#15557c">외기 PM₂.₅ 관측과 환기 재개 조건 비교 →</a>
-<nav><select id="place" aria-label="Space"></select>
+<link rel="stylesheet" href="../spatial.css"><link rel="stylesheet" href="../pages.css"><link rel="stylesheet" href="stories.css"><title>Kitchen hood replay · Aetherion</title>
+<main id="lab">
+<header class="title"><h1 id="pageTitle" translate="no"></h1></header>
+<section id="story" class="card" data-topic="air" translate="no"></section>
+<div id="week" data-week="air" translate="no"></div>
+<details id="stData" class="fold" translate="no"></details>
+<details id="records" class="fold"><summary><span id="recordsTitle" translate="no"></span></summary><div class="body">
+<div class="setup bar"><select id="place" aria-label="Space"></select>
 <label><input id="hood" type="checkbox" checked> Source hood</label>
-<label><input id="vent" type="checkbox" checked> Ventilation</label></nav>
-<p id="inputs"></p>
+<label><input id="vent" type="checkbox" checked> Ventilation</label><p id="inputs" class="grow"></p></div>
 <div id="import">
-<div class="row"><label>Occupancy <input id="occupancyFile" type="file" accept=".json,application/json" style="width:185px"></label>
+<div class="bar"><label class="button pick"><span id="pickName" translate="no"></span><input id="occupancyFile" type="file" accept=".json,application/json"></label>
 <button id="example">Use example</button><button id="json">Example JSON</button><button id="preset">Reset occupancy</button></div>
 <div id="error" role="alert" class="rust"></div><div id="window"></div>
 <small>Local synthetic JSON only · Counts affect simulated CO₂. The preset log stays fixed.</small></div>
-<div class="transport"><button id="play">Play</button><button id="reset">Rewind</button><strong id="clock"></strong>
+<div class="replayBar"><button id="play" class="primary">Play</button><button id="reset">Rewind</button><strong id="clock"></strong>
 <input id="seek" aria-label="Elapsed minutes" type="range" min="0" max="60" value="17">
 </div>
-<div class="legend"><span class="blue">━ Simulation</span><span class="rust">● Synthetic sample</span><span class="rust">◇ Late</span><span>× Missing</span><span>… Pending</span><span class="purple">▼ Action note</span><span>▧ Particle release</span></div>
+<div class="marks"><span class="blue">━ Simulation</span><span class="rust">● Synthetic sample</span><span class="rust">◇ Late</span><span>× Missing</span><span>… Pending</span><span class="purple">▼ Action note</span><span>▧ Particle release</span></div>
 <small id="uncertain" hidden>Blue band · CO₂ lower and upper bounds with 0 and 40 people in unknown blocks</small><div id="charts"></div>
 <div id="events"></div>
 <div id="quality"></div><small id="gaps"></small><small id="trend"></small>
-<section id="comparison"><div class="row">60-minute simulation · selected pair shaded<button id="csv">Export CSV</button></div>
-<small>CO₂ in ppm · PM₂.₅ in µg/m³ · Integral in concentration × minutes · Low / high use 0 / 40 for unknowns.</small>
-<table><thead><tr><th>Vent / hood</th><th>Series</th><th>Peak</th><th>Integral</th><th>Recov. min</th></tr></thead><tbody id="results"></tbody><tfoot id="guidance"></tfoot></table>
-<small id="method" hidden>Peak gap = upper peak minus lower peak. We rank unknown blocks by the mean gap reduction if one count is learned, weighting 0–40 equally. Ties share priority. The hood affects particles only.</small>
-<small>Recovery is additional time after minute 60 to reach 10% of peak excess above background (420 ppm, 6 µg/m³). Sources stop and air exchange stays fixed. Zero means already reached. Recovery times describe each run separately.</small></section>
-<section id="trial">
-<div class="row">Cooking particles · hood start experiment
-<label>Delay <input id="delay" type="range" min="0" max="25" value="5"><output id="lag"></output></label></div>
-<small id="trialInfo"></small>
-<table><thead><tr><th>Start minute</th><th>Peak<br>µg/m³</th><th>Integral<br>µg·min/m³</th></tr></thead><tbody id="trialRows"></tbody></table>
-<small>Synthetic PM₂.₅ only. Capture jumps from 0 to 75% at startup. The 60-minute integral includes background and represents room concentration over time, not personal dose. This comparison leaves the replay, hood switch and CSV unchanged.</small>
-</section>
 <div id="lower">
 <section id="review">
-<div class="row">Record review <select id="event" aria-label="Record anomaly"></select></div>
+<div class="bar"><h3 class="grow">Record review</h3><select id="event" aria-label="Record anomaly"></select></div>
 <small id="detail"></small>
 <form id="action" autocomplete="off">
 <input id="memo" required maxlength="180" placeholder="Action note · synthetic exercise" aria-label="Action note">
-<div class="row"><button>Confirm &amp; log note</button><small>In memory · cleared on reload</small></div>
+<div class="bar"><button>Confirm &amp; log note</button><small>In memory · cleared on reload</small></div>
 </form>
 <div id="history" aria-live="polite"></div>
 </section>
-<section><div class="row">Synthetic log <b id="state"></b></div>
+<section><div class="bar"><h3 class="grow">Synthetic log</h3><b id="state"></b></div>
 <small>Sample time and arrival in minutes · Hood off, ventilation on</small>
-<table><thead><tr><th>Sample</th><th>Arrival</th><th>Status</th><th>ppm</th><th>µg/m³</th></tr></thead><tbody id="samples"></tbody></table></section>
-</div><footer>Shading marks particle release from minute 10 to 35. The hood captures 75% of particles at the source. Ventilation dilutes both pollutants. The log samples every five minutes and stays fixed when you change the simulation. Late readings appear at their sample time only after receipt. Missing readings are never filled. Repeat deliveries are ignored. The chart header shows the newest sample by collection time. Notes compare the last available sample at confirmation with the first later sample received. Differences do not establish cause. No equipment connection or safety assessment.</footer>
+<div class="sheet"><table><thead><tr><th>Sample</th><th>Arrival</th><th>Status</th><th>ppm</th><th>µg/m³</th></tr></thead><tbody id="samples"></tbody></table></div></section>
+</div>
+<section id="comparison"><div class="bar"><h3 class="grow">60-minute simulation · selected pair shaded</h3><button id="csv">Export CSV</button></div>
+<small>CO₂ in ppm · PM₂.₅ in µg/m³ · Integral in concentration × minutes · Low / high use 0 / 40 for unknowns.</small>
+<div class="sheet"><table><thead><tr><th>Vent / hood</th><th>Series</th><th>Peak</th><th>Integral</th><th>Recov. min</th></tr></thead><tbody id="results"></tbody><tfoot id="guidance"></tfoot></table></div>
+<small id="method" hidden>Peak gap = upper peak minus lower peak. We rank unknown blocks by the mean gap reduction if one count is learned, weighting 0–40 equally. Ties share priority. The hood affects particles only.</small>
+<small>Recovery is additional time after minute 60 to reach 10% of peak excess above background (420 ppm, 6 µg/m³). Sources stop and air exchange stays fixed. Zero means already reached. Recovery times describe each run separately.</small></section>
+<section id="trial">
+<div class="bar"><h3 class="grow">Cooking particles · hood start experiment</h3>
+<label>Delay <input id="delay" type="range" min="0" max="25" value="5"><output id="lag"></output></label></div>
+<small id="trialInfo"></small>
+<div class="sheet"><table><thead><tr><th>Start minute</th><th>Peak<br>µg/m³</th><th>Integral<br>µg·min/m³</th></tr></thead><tbody id="trialRows"></tbody></table></div>
+<small>Synthetic PM₂.₅ only. Capture jumps from 0 to 75% at startup. The 60-minute integral includes background and represents room concentration over time, not personal dose. This comparison leaves the replay, hood switch and CSV unchanged.</small>
+</section>
+<footer>Shading marks particle release from minute 10 to 35. The hood captures 75% of particles at the source. Ventilation dilutes both pollutants. The log samples every five minutes and stays fixed when you change the simulation. Late readings appear at their sample time only after receipt. Missing readings are never filled. Repeat deliveries are ignored. The chart header shows the newest sample by collection time. Notes compare the last available sample at confirmation with the first later sample received. Differences do not establish cause. No equipment connection or safety assessment.</footer>
+</div></details>
+<nav id="related" class="links" translate="no"></nav>
 </main>
 <script src="air.js"></script><script src="window-ui.js"></script><script>
 const el=id=>document.getElementById(id)
@@ -177,7 +128,7 @@ function plot(sim,log,t,place){
       const top=y(r[key])
       return r.state==='Late'?`<path data-sample="${r.at}" d="M${left} ${top}m0 -6l6 6 -6 6 -6 -6z" stroke="#a74809" fill="white" stroke-width="2"/>`:`<circle data-sample="${r.at}" cx="${left}" cy="${top}" r="4.5" fill="#a74809" stroke="white"/>`
     }).join('')
-    const flags=actions.map(m=>`<g class="flag"><link rel="stylesheet" href="stories.css"><link rel="stylesheet" href="../spatial.css"><title>Action at minute ${m}</title><path d="M${x(m)} 23V142" stroke="#704099" stroke-dasharray="5 3"/><path d="M${x(m)} 30l-5 -8h10z" fill="#704099"/></g>`).join('')
+    const flags=actions.map(m=>`<g class="flag"><title>Action at minute ${m}</title><path d="M${x(m)} 23V142" stroke="#704099" stroke-dasharray="5 3"/><path d="M${x(m)} 30l-5 -8h10z" fill="#704099"/></g>`).join('')
     return `<article><div class="row"><span>${gas?'CO₂':'PM₂.₅'}</span><strong id="${key}">${sim[t][key].toFixed(gas?0:1)}${range?'–'+sim[t].upper.toFixed(0):''} ${unit}</strong><span class="rust">Sample at ${received.at} min · ${received[key]} ${unit}</span></div>
     <svg viewBox="0 0 ${width} 170" fill="#374f61" font-size="12" aria-label="${key} over elapsed minutes">
     ${gas?'':`<rect x="${x(10)}" y="22" width="${x(35)-x(10)}" height="120" fill="#f3eee1"/>`}${grid}${ticks}
@@ -207,11 +158,10 @@ function render(){
   el('clock').textContent=t+' / 60 min'
   el('inputs').textContent=v+' m³ · '+(el('vent').checked?ach:0.3)+' air changes/h · '+release/1000+' mg/min source'
   plot(sim,log,t,place)
-  globalThis.refreshStory?.()
   el('state').textContent=log.at(-1).state
   el('samples').innerHTML=log.reverse().map(r=>`<tr><td>${r.at}</td><td>${r.arrival??'—'}</td><td>${r.state}${r.retries?.length?'<small>Repeat '+r.retries.join(', ')+'′</small>':''}</td><td>${r.co2??'—'}</td><td>${r.pm??'—'}</td></tr>`).join('')
 }
-function pause(){clearInterval(timer);timer=null;el('play').textContent='Play';globalThis.refreshStory?.()}
+function pause(){clearInterval(timer);timer=null;el('play').textContent='Play'}
 el('play').onclick=()=>{
   if(timer)return pause()
   if(+el('seek').value===60)el('seek').value=0
@@ -221,7 +171,7 @@ el('play').onclick=()=>{
 }
 el('reset').onclick=()=>{pause();el('seek').value=0;render()}
 for(const id of ['place','vent','hood','seek'])el(id).oninput=()=>{pause();render()}
-el('delay').oninput=()=>{showTrial();globalThis.refreshStory?.()}
+el('delay').oninput=showTrial
 bindWindow()
 render()
-</script><script src="../orbit.js"></script><script src="taltech.js"></script><script src="air-flow.js"></script><script src="story.js"></script><script src="measurements.js"></script><script src="history-view.js"></script><script src="co2-periods.js"></script></html>
+</script><script src="../orbit.js"></script><script src="../stage.js"></script><script src="taltech.js"></script><script src="air-flow.js"></script><script src="kitchen-scene.js"></script><script src="story.js"></script><script src="measurements.js"></script><script src="history-view.js"></script><script src="co2-periods.js"></script></html>

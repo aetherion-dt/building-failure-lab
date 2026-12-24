@@ -1,171 +1,144 @@
-// A source balance and an air exchange diagram. Paths illustrate routes, not trajectories.
-function sourceBalance(release,ach,source,active,vent){
+// Where particles go in one minute, in µg. The room is well mixed. It trades equal volumes with
+// outdoor air, so `carried` is the net loss relative to the outdoor level.
+function sourceBalance(release,ach,source,active,vent,excess=0,volume=0){
  const emitted=source?release:0
  const captured=active?emitted*.75:0
- return {emitted,captured,room:emitted-captured,exchange:vent?ach:.3}
+ const exchange=vent?ach:.3
+ const room=emitted-captured
+ const carried=excess*volume*exchange/60,settled=excess*volume*.01
+ return {emitted,captured,room,exchange,carried,settled,net:room-carried-settled}
 }
 if(typeof module!=='undefined')module.exports={sourceBalance}
-if(typeof window!=='undefined')window.installAirFlow=function(canvas,seek){
- const c=canvas.getContext('2d')
- const lang=window.labLocale?.lang||new URLSearchParams(location.search).get('lang')||document.documentElement.lang
- const tr=(ko,en,ja)=>lang==='ko'?ko:lang==='ja'?ja:en
- const fmt=v=>(v/1000).toLocaleString(lang,{maximumFractionDigits:3})
- const note=document.createElement('div')
- note.id='airPath'
- note.lang=lang
- note.translate=false
- note.hidden=true
- note.innerHTML=`<div class="flowStats"><span></span><span></span><span></span></div>
- <div class="flowCaption"></div>`
- canvas.after(note)
- const stats=note.querySelectorAll('span'),caption=note.lastElementChild
- const put=(e,s)=>{if(e.textContent!==s)e.textContent=s}
- const min=tr('분',' min','分')
- const hoodName=tr('후드','Hood','フード')
- const fanName=tr('환기팬','Room fan','換気扇')
- const running=tr('가동','On','運転'),off=tr('정지','Off','停止')
- const gap=tr('후드 뒤 필터·배출 경로는 시뮬레이션에 포함되지 않습니다.',
-  'The model stops at the hood. Filter and discharge paths are unspecified.',
-  'フード以降のろ過と排出経路はモデルの対象外です。')
- const text=(s,x,y,size,fill,align='center',max=510,bold=650)=>{
-   c.fillStyle=fill;c.font=bold+' '+size+'px system-ui';c.textAlign=align;c.fillText(s,x,y,max)
+
+// A kitchen cut from floor to roof. Green is captured by the hood, orange spreads through the room,
+// blue is ventilation air. Dashed gray marks equipment that the model leaves out.
+// Ribbon widths follow the release. One dot in the room stands for DOT µg/m³.
+const DOT=5
+const whole=v=>Math.round(v).toLocaleString('en')
+function kitchenSection(svg,T){
+ const $=id=>svg.querySelector('#'+id)
+ // The text factor grows as the drawing shrinks, so labels stay at 12 screen pixels or more.
+ const wide=f=>({f,W:800,H:396,left:92,right:708,roof:56,floor:360,cook:[182,164,296],pot:[84,34],hood:[180,172,134,72],stub:46,
+  ribbon:44,crowd:[430,32,2.35],fan:[118,30],inlet:[306,30],tag:[504,70,168],turn:248,reach:480,
+  quiet:(mid,mouth)=>[[mid-124,mouth+22,mid-24,mouth+66],[402,176,596,216],[590,92,680,142],[mid-112,100,mid-26,130],[96,250,140,340]]})
+ const slim=f=>({slim:true,f,W:356,H:292+14*f,left:30,right:306,roof:38,floor:272,cook:[92,84,218],pot:[50,22],hood:[100,132,104,42],stub:26,
+  ribbon:26,crowd:[182,15,1.3],fan:[128,17],inlet:[236,17],tag:[236,48,122],turn:194,reach:236,
+  quiet:(mid,mouth)=>[[mid-54,mouth+22,mid-14,mouth+44],[164,152,250,172],[mid-96,68,mid-14,98],[30,196,88,256]]})
+ // A standing cook, 32 units tall
+ const person='<circle cy="-23.4" r="3.6"/><path d="M-5.6-15.6a3 3 0 0 1 3-3h5.2a3 3 0 0 1 3 3V-8.4a1.3 1.3 0 0 1-2.6 0V-14.6h-.5V-1.5a1.5 1.5 0 0 1-3 0V-8.2h-1V-1.5a1.5 1.5 0 0 1-3 0V-14.6h-.5V-8.4a1.3 1.3 0 0 1-2.6 0Z"/><path class="cap" d="M-2.9-25.4v-2.4a2.6 2.6 0 0 1 .4-4.3a3.7 2.4 0 0 1 5 0a2.6 2.6 0 0 1 .4 4.3v2.4z"/>'
+ const blades=r=>Array.from({length:5},(_,i)=>`<path transform="rotate(${72*i}) scale(${r/21})" d="M-2 0C-13-12-11-18-1-18Q4-18 1-11L2 0Z"/>`).join('')
+ let L,built,shown=0
+ const text=(x,y,s,kind,anchor='middle',size=13,id='')=>`<text x="${x}" y="${y}" class="${kind}" text-anchor="${anchor}" font-size="${size*L.f}"${id?` id="${id}"`:''}>${s}</text>`
+ // Round marks travel along a path. Their number across the ribbon follows its width.
+ function stream(id,d,kind,tip){
+  return `<g class="stream ${kind}" id="${id}"><path class="band" d="${d}"/>${[0,1,2].map(i=>`<path class="marks" d="${d}" style="animation-delay:${-.37*i}s"/>`).join('')}
+   <path class="tip" d="M-9 7L0-9L9 7L0 3Z" transform="${tip}"/></g>`
  }
- function box(x,y,w,h,color,r=0){
-  c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill()
+ function build(narrow,f){
+  L=(narrow?slim:wide)(f)
+  const large=!L.slim
+  svg.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`)
+  svg.classList.toggle('slim',!large)
+  const [cx,cw,top]=L.cook,mid=cx+cw/2,[potW,potH]=L.pot,[hoodW,mouth,neck,neckW]=L.hood
+  const [fanY,r]=L.fan,[inY,inH]=L.inlet,[px,pitch,scale]=L.crowd
+  // Low-discrepancy positions keep each dot in place while the count changes.
+  // Dots stay clear of parts, so every one of them can be seen. Those near labels come last.
+  const tagW=L.tag[2]*f/2,edge=large?10:7
+  const solid=[[mid-L.stub/2,L.roof,mid+L.stub/2,neck],[mid-hoodW/2,neck,mid+hoodW/2,mouth+6],[mid-potW/2,mouth,mid+potW/2,top],[cx,top-5,cx+cw,L.floor],
+   [L.tag[0]-tagW,L.tag[1],L.tag[0]+tagW,L.tag[1]+(large?56:44)*f],[px-4,L.floor-(large?48:26),px+8*pitch+4,L.floor]],labels=L.quiet(mid,mouth)
+  const dots=[],late=[]
+  for(let i=0;dots.length+late.length<320;i++){
+   const x=L.left+10+(.5+i*.7548777)%1*(L.right-L.left-20),y=L.roof+10+(.5+i*.5698403)%1*(L.floor-L.roof-20)
+   const near=list=>list.some(([a,b,c,d])=>x>a-edge&&x<c+edge&&y>b-edge&&y<d+edge)
+   if(!near(solid))(near(labels)?late:dots).push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${large?3.1:2.3}"/>`)
+  }
+  dots.push(...late)
+  const lane=large?1:.62
+  svg.innerHTML=`<rect class="outside" x="-400" y="-200" width="${L.W+800}" height="${L.H+400}"/>
+   <rect class="ground" x="-400" y="${L.floor}" width="${L.W+800}" height="400"/>
+   <rect class="inside" x="${L.left}" y="${L.roof}" width="${L.right-L.left}" height="${L.floor-L.roof}"/>
+   <g id="cloud">${[0,1,2,3].map(k=>`<g class="drift d${k}">${dots.filter((_,i)=>i%4===k).join('')}</g>`).join('')}</g>
+   <g class="omitted"><path d="M${mid-L.stub/2} ${L.roof}V${large?8:5}M${mid+L.stub/2} ${L.roof}V${large?8:5}M${mid-L.stub/2} ${large?24:18}H${mid+L.stub/2}M${mid-L.stub/2} ${large?36:27}H${mid+L.stub/2}"/>
+    ${text(mid+L.stub/2+(large?14:8),large?34:23,large?T('필터·배출 덕트는 모형에 없음','Filter and discharge duct are not modelled','フィルターと排気ダクトはモデル外'):T('필터·배출 덕트는 모형 밖','Filter and duct omitted','フィルター・排気は省略'),'faint','start')}</g>
+   <path class="shell" d="M${L.left} ${L.floor}V${L.roof}H${L.right}V${L.floor}Z"/>
+   <g id="exchange">
+    <path class="opening" d="M${L.left} ${inY}v${inH}M${L.right} ${fanY-r}v${2*r}"/>
+    ${stream('inflow',`M${large?8:2} ${inY+inH/2}H${L.left+(large?56:30)}`,'air',`translate(${L.left+(large?62:33)} ${inY+inH/2}) rotate(90) scale(${lane})`)}
+    ${stream('outflow',`M${L.right-(large?116:60)} ${fanY+(large?30:20)}Q${L.right-(large?70:38)} ${fanY} ${L.right-r-4} ${fanY}`,'air',`translate(${L.right-r-2} ${fanY}) rotate(90) scale(${lane})`)}
+    ${stream('outside',`M${L.right+r+2} ${fanY}H${L.W-(large?16:10)}`,'air',`translate(${L.W-(large?12:8)} ${fanY}) rotate(90) scale(${lane})`)}
+    <path class="louvre" d="M${L.left} ${inY}v${inH}"/>
+   </g>
+   <g id="wallFan" transform="translate(${L.right} ${fanY})"><circle class="case" r="${r}"/><g class="blades">${blades(r)}</g><circle class="hub" r="${r*.2}"/></g>
+   ${large?text(L.left/2,inY-24,T('바깥','Outdoor','屋外'),'place',undefined,14)+text(L.left/2,inY-7,T('공기','air','の空気'),'place',undefined,14)+text(L.left/2,inY+inH+17,'','faint',undefined,12.6,'volume')
+     +text(L.right-r-8,fanY-r+2,T('환기팬','Room fan','換気扇'),'fanName','end',14)+text(L.right-r-8,fanY-r+19,'','fanState','end',13,'fanState')
+     +text((L.right+L.W)/2,fanY+r+17,T('밖으로','To outdoors','屋外へ'),'airText')+text((L.right+L.W)/2,fanY+r+34,'','airText',undefined,12.6,'carried')
+    :text(L.left+6,inY-14-14*f,T('바깥','Outdoor','屋外'),'place','start',12.4)+text(L.left+6,inY-14,T('공기','air','の空気'),'place','start',12.4)
+     +text((L.right+L.W)/2+2,fanY+r+14*f,T('환기팬','Fan','換気扇'),'fanName',undefined,12.4)+text((L.right+L.W)/2+2,fanY+r+28*f,'','fanState',undefined,12.4,'fanState')}
+   <g id="crowd">${Array.from({length:8},(_,i)=>`<g transform="translate(${px+i*pitch+pitch/2} ${L.floor-1}) scale(${scale})">${person}</g>`).join('')}</g>
+   ${text(large?px+pitch*4:L.W-10,L.floor+(large?22:15*f),T('조리실에 있는 8명이 이 공기를 마십니다','8 people in the kitchen breathe this air','調理室の8人がこの空気を吸います'),'crowdText',large?'middle':'end',large?13:12.4)}
+   <g id="hoodPart">
+    <path class="duct" d="M${mid-L.stub/2} ${L.roof}h${L.stub}V${neck+2}h${-L.stub}Z"/>
+    <path class="canopy" d="M${mid-neckW/2} ${neck}h${neckW}L${mid+hoodW/2} ${mouth}h${-hoodW}Z"/>
+    <rect class="lip" x="${mid-hoodW/2-4}" y="${mouth}" width="${hoodW+8}" height="${large?9:6}" rx="2"/>
+    ${text(mid,(neck+mouth)/2+4.6*f+(large?0:1),T('후드','Hood','フード'),'hoodName',undefined,large?15:12.6)}
+    ${text(mid-L.stub/2-(large?9:5),neck-(large?9:6),'','hoodState','end',large?13:12.4,'hoodState')}
+   </g>
+   ${stream('captured',`M${mid} ${top-potH-3}V${mouth+(large?22:15)}`,'capture',`translate(${mid} ${mouth+(large?20:14)}) scale(${lane*1.15})`)}
+   ${stream('escaped',`M${mid+potW/2-6} ${top-potH+4}C${mid+potW/2+(large?44:24)} ${top-potH-(large?30:18)} ${L.reach-(large?66:34)} ${L.turn+(large?10:6)} ${L.reach} ${L.turn-(large?8:5)}`,'room',`translate(${L.reach+3} ${L.turn-(large?11:7)}) rotate(66) scale(${lane*1.1})`)}
+   <g id="stove"><rect class="counter" x="${cx}" y="${top}" width="${cw}" height="${L.floor-top}" rx="3"/><rect class="top" x="${cx-5}" y="${top-3}" width="${cw+10}" height="${large?8:6}" rx="2"/>
+    <rect class="pot" x="${mid-potW/2}" y="${top-potH-2}" width="${potW}" height="${potH-3}" rx="${large?6:4}"/><path class="handle" d="M${mid-potW/2-(large?10:6)} ${top-potH+(large?8:5)}h${potW+(large?20:12)}"/>
+    <path class="flame" d="M${mid-potW/2+5} ${top-3.5}h${potW-10}"/>
+    ${text(mid,(top+L.floor)/2+(large?8:7),T('조리대','Stove','調理台'),'stoveName',undefined,large?13.5:12.4)}
+    ${large?text(mid,(top+L.floor)/2+25,'','faint',undefined,12.6,'emitted'):''}</g>
+   ${text(mid-(large?31:20),(mouth+top-potH)/2+(large?8:8),'','captureText','end',large?17:14,'captureShare')}
+   ${large?text(mid-31,(mouth+top-potH)/2+26,'','captureText','end',12.6,'captureRate'):''}
+   ${text(L.reach-(large?78:70),L.turn-(large?54:26),'','roomText','start',large?17:14,'roomShare')}
+   ${large?text(L.reach-78,L.turn-36,'','roomText','start',12.6,'roomRate'):''}
+   <g id="reading" transform="translate(${L.tag[0]} ${L.tag[1]})"><rect x="${-L.tag[2]*f/2}" width="${L.tag[2]*f}" height="${(large?56:44)*f}" rx="9"/>
+    ${text(0,(large?20:15)*f,T('실내 PM₂.₅','Indoor PM₂.₅','室内PM₂.₅'),'readName',undefined,large?13:12.4)}
+    ${text(0,(large?45:35)*f,'','readValue',undefined,large?23:18,'value')}</g>`
+  shown=0
  }
- function dot(x,y,r,color){c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=color;c.fill()}
- function stroke(points,color,width,dash=[]){
-  c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y))
-  c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])
+ const width=(id,share)=>{
+  const g=$(id),w=L.ribbon*share
+  g.style.display=share?'':'none'
+  g.style.setProperty('--w',w.toFixed(1))
+  const lanes=share>.6?3:share>.3?2:1
+  g.querySelectorAll('.marks').forEach((p,i)=>{
+   p.style.display=i<lanes?'':'none'
+   const off=lanes>1?(i-(lanes-1)/2)*w/lanes:0
+   p.setAttribute('transform',id==='captured'?`translate(${off} 0)`:`translate(0 ${off})`)
+  })
  }
- function arrow(x,y,angle,color,size=6){
-  c.save();c.translate(x,y);c.rotate(angle)
-  c.beginPath();c.moveTo(-size,-size*.72);c.lineTo(size*.38,0);c.lineTo(-size,size*.72)
-  c.closePath();c.fillStyle=color;c.fill();c.restore()
+ let last
+ function draw(state){
+  last=state
+  const size=svg.clientWidth||svg.parentElement.clientWidth||760,narrow=size<520
+  const f=Math.max(1,Math.ceil((narrow?346:764)/size*50)/50)
+  if(built!==(built=(narrow?'slim ':'wide ')+f))build(narrow,f)
+  const {balance:b,release,volume,pm,active,vent}=state
+  const rate=v=>(v/1000).toFixed(1)+T(' mg/분',' mg/min',' mg/分')
+  const put=(id,s)=>{const e=$(id);if(e&&e.textContent!==s)e.textContent=s}
+  const share=v=>b.emitted?v/b.emitted:0
+  width('captured',share(b.captured));width('escaped',share(b.room))
+  svg.dataset.hood=active?'on':'off';svg.dataset.fan=vent?'on':'off';svg.dataset.source=b.emitted?'on':'off'
+  const percent=v=>Math.round(100*share(v))+'%'
+  put('captureShare',b.captured?percent(b.captured)+(L.slim?'':T(' 포집',' caught',' 捕集')):'')
+  put('captureRate',b.captured?rate(b.captured):'')
+  put('roomShare',b.room?percent(b.room)+(L.slim?T(' 실내로',' to room',' 室内へ'):T(' 실내로 퍼짐',' into the room',' 室内に拡散')):'')
+  put('roomRate',b.room?rate(b.room):'');put('emitted',b.emitted?rate(b.emitted):'')
+  put('carried',rate(b.carried));put('volume',whole(b.exchange*volume)+' m³/h')
+  put('fanState',vent?T('가동','On','運転'):T('꺼짐','Off','停止'))
+  put('hoodState',active?T('가동','On','運転'):state.hoodText)
+  put('value',whole(pm)+' µg/m³')
+  const n=Math.min(320,Math.round(pm/DOT))
+  if(n!==shown){
+   const groups=[...svg.querySelectorAll('.drift')].map(g=>g.children)
+   for(let i=Math.min(n,shown);i<Math.max(n,shown);i++)groups[i%4][i>>2].classList.toggle('on',i<n)
+   shown=n
+  }
+  if(svg.getAttribute('aria-label')!==state.label)svg.setAttribute('aria-label',state.label)
  }
- function route(points,color,f,amount,duration){
-  const at=u=>{
-   const s=Math.max(0,Math.min(.99999,u))*(points.length-1),i=Math.floor(s)
-   return points[i].map((v,j)=>v+(points[i+1][j]-v)*(s-i))
-  }
-  c.save();c.globalAlpha=.48;stroke(points,color,2,[4,4]);c.restore()
-  const a=at(.94),b=at(1)
-  arrow(...b,Math.atan2(b[1]-a[1],b[0]-a[0]),color,8)
-  for(let i=0;i<amount;i++)dot(...at((i/amount+f/duration)%1),3.1,color)
- }
- function show(flat){
-  note.hidden=!flat
-  canvas.classList.toggle('flowView',flat)
-  const height=flat?374:306
-  if(canvas.height!==height*2){canvas.height=height*2;c.setTransform(2,0,0,2,0,0)}
- }
- canvas.addEventListener('click',e=>{
-  if(note.hidden)return
-  const b=canvas.getBoundingClientRect(),x=520*(e.clientX-b.left)/b.width,y=374*(e.clientY-b.top)/b.height
-  if(y>=256&&x>=26&&x<=508)seek(Math.max(0,Math.min(60,Math.round((x-42)/7.65))))
- })
- function draw({q,p,t,active,vent,place,lag,source,hood},f){
-  const night=document.documentElement.dataset.theme==='dark'
-  const [,,rate,ach]=presets[place]
-  const {emitted,captured,room,exchange}=sourceBalance(rate,ach,source,active,vent)
-  const pending=hood&&!active&&10+lag>t
-  const phase=pending?tr((10+lag-t)+'분 뒤', 'in '+(10+lag-t)+'m',(10+lag-t)+'分後'):active?running:off
-  const ink=night?'#e2eff8':'#1a3648',muted=night?'#aac2d3':'#4e6977',paper=night?'#132638':'#f7fafb'
-  const teal=night?'#54dcc0':'#007766',orange=night?'#ffa96c':'#bb4b13',blue=night?'#80c6ff':'#125fa9'
-  const panel=night?'#20394b':'#e9f1f4',duct=night?'#304d5e':'#cddde3'
-  const unit=' mg/min'
-  const a=tr('발생','Source','発生')+' '+fmt(emitted)
-  const b=tr('포집','Captured','捕集')+' '+fmt(captured)
-  const d=tr('실내 유입','To room','室内へ')+' '+fmt(room)
-  put(stats[0],a);put(stats[1],b);put(stats[2],d)
-  const context=source?
-   (active?tr('발생량의 75%를 후드가 포집하고 25%가 실내로 퍼집니다.','The hood captures 75% of emissions. The other 25% enters the room.','発生量の75%をフードが捕集し、25%が室内に広がります。'):
-    tr('후드가 멈춰 발생량 전부가 실내로 퍼집니다.','The hood is off. All emissions enter the room.','フード停止中は全量が室内に広がります。')):
-    t<10?tr('10분부터 입자가 발생합니다.','Emissions start at minute 10.','10分から粒子が発生します。'):
-     tr('35분에 발생이 끝났습니다. 실내에 남은 입자를 확인하세요.','Emissions ended at minute 35. Residual particles can remain.','35分で発生が終了し、室内に残った粒子が減っていきます。')
-  const status=tr('실내 공기 교환 ','Air exchange ','換気回数 ')+exchange+tr('회/시간.',' /h.','回/時。')
-  const explanation=context+' '+status+' '+gap
-  put(caption,explanation)
-  const aria=[t+min,hoodName+' '+phase,fanName+' '+(vent?running:off),a+unit,b+unit,d+unit,explanation].join(' · ')
-  if(note.dataset.description!==aria){note.dataset.description=aria;canvas.setAttribute('aria-label',aria)}
-  c.save();c.lineJoin='round';c.lineCap='round'
-  box(0,0,520,374,paper)
-  box(9,40,502,180,panel,10)
-  const hoodColor=active?teal:muted
-  text(hoodName+' · '+phase,18,26,17,hoodColor,'left',155)
-  text(tr('실내 확산','Into room','室内拡散'),260,26,16,orange,'center',127)
-  text(fanName+' · '+(vent?running:off),503,26,17,vent?blue:muted,'right',163)
-  // Hood plenum ends at the source-capture boundary.
-  box(77,40,42,46,duct)
-  box(80,41,36,42,active?(night?'#135951':'#acded4'):'#a3b6bb')
-  c.beginPath();c.moveTo(74,74);c.lineTo(122,74);c.lineTo(164,96);c.lineTo(32,96);c.closePath()
-  c.fillStyle=hoodColor;c.fill()
-  box(29,94,138,10,ink,3)
-  for(let j=0;j<12;j++)box(37+10.6*j,98,7,2,active?'#75ffe0':duct,1)
-  if(active)route([[98,90],[98,70],[98,50]],night?'#abffe8':'#005249',f,source?3:0,1.1)
-  const kitchen=place==='School kitchen'
-  box(22,186,152,9,muted,3)
-  box(29,195,138,25,duct,2)
-  box(54,178,88,8,ink,3)
-  if(kitchen){
-   box(65,156,66,23,ink,7);box(65,156,66,4,muted,2)
-   box(53,160,13,5,muted,2);box(130,160,13,5,muted,2)
-   if(source)box(68,179,60,4,orange,2)
-  }else{
-   box(72,153,52,25,muted,4)
-   for(let j=0;j<5;j++)box(78+j*9,157,4,12,ink,1)
-  }
-  text(kitchen?tr('조리대','Cooktop','調理台'):tr('발생원','Source','発生源'),98,214,16,ink,'center',130)
-  if(active)for(let j=-1;j<=1;j++)route([[98+j*17,151],[98+j*22,132],[98+j*28,110]],teal,f+j*.18+1,source?3:0,1.45)
-  if(source){
-   const spill=[[121,151],[149,135],[177,121],[211,116],[243,120],[273,130]]
-   route(spill,orange,f,active?3:11,2.7)
-  }
-  const qty=Math.max(0,q[t].pm-6)
-  const count=Math.min(62,Math.ceil(qty*.115))
-  c.save();c.globalAlpha=.72
-  for(let i=0;i<count;i++){
-   const u=200+(i*61%142),v=132+(i*29%58)
-   dot(u+Math.sin(f*.75+i)*8,v+Math.cos(f*.87+i)*6,2+(i%3)*.35,orange)
-  }
-  c.restore()
-  if(source){
-   text((active?'25%':'100%')+' →',241,98,21,orange,'center',115,800)
-   if(active)text('75%',98,89,15,night?'#073b34':'white','center',66,800)
-  }else text(t<10?tr('발생 전','Not started','発生前'):tr('발생 종료','Source off','発生終了'),247,98,16,muted,'center',130)
-  text('PM₂.₅  '+q[t].pm.toFixed(1)+' µg/m³',276,213,16,ink,'center',193)
-  // The wall fan shows room exchange only. It has no connection to the hood duct.
-  box(382,76,66,77,duct,8);box(440,98,68,31,duct,3)
-  if(vent){
-   route([[306,142],[328,130],[354,118],[384,114]],blue,f,qty>0?4:0,2.1)
-   route([[439,114],[469,114],[501,114]],blue,f,qty>0?3:0,1.6)
-  }
-  dot(414,114,32,ink);dot(414,114,28,paper)
-  c.save();c.translate(414,114)
-  if(vent)c.rotate(f*2.95)
-  for(let i=0;i<5;i++){
-   c.rotate(2*Math.PI/5);c.beginPath();c.moveTo(-3,0);c.bezierCurveTo(-17,-10,-10,-27,4,-24);c.quadraticCurveTo(16,-21,3,0);c.fillStyle=vent?blue:muted;c.fill()
-  }
-  c.restore();dot(414,114,6,ink);dot(414,114,3,paper)
-  text(vent?tr('실외 배기','Exhaust','屋外排気'):tr('자연 교환만','Passive only','自然換気のみ'),437,69,16,vent?blue:muted,'center',134)
-  if(vent)route([[494,173],[437,173],[375,173]],blue,f,0,1)
-  text(vent?tr('외기 유입','Fresh air','外気取入'):exchange+tr('회/시간',' /h','回/時'),436,202,16,vent?blue:muted,'center',128)
-  text(tr('즉시 가동','Immediate','即時運転'),26,246,15,teal,'left',126)
-  text(tr('선택 조건','Selected','選択条件'),160,246,15,orange,'left',112)
-  text(t+min+'  /  60'+min,501,246,16,ink,'right',209)
-  const max=Math.max(...q.map(a=>a.pm),...p.map(a=>a.pm),1)
-  const x=i=>42+i*7.65,y=n=>339-69*n/max
-  box(x(10),260,x(35)-x(10),79,night?'#392f2e':'#f9eadb',2)
-  for(let i of [0,.5,1])stroke([[42,y(max*i)],[501,y(max*i)]],duct,1)
-  text(Math.round(max),36,275,13,muted,'right',34)
-  text('0',36,340,13,muted,'right')
-  for(const [arr,col] of [[q,orange],[p,teal]]){
-   stroke(arr.map((v,i)=>[x(i),y(v.pm)]),col,2.6,arr===p?[5,4]:[])
-   dot(x(t),y(arr[t].pm),4.6,col)
-  }
-  stroke([[x(t),257],[x(t),342]],ink,1.5)
-  for(const i of [0,10,20,35,45,60])text(i+'′',x(i),362,15,muted)
-  c.restore()
- }
- return {show,draw}
+ new ResizeObserver(()=>{if(last&&svg.clientWidth)draw(last)}).observe(svg)
+ return draw
 }
