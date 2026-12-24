@@ -15,8 +15,8 @@
 /* Stage: every view fills the same frame. */
 #story .stageBox{position:relative;container-type:inline-size}
 #story :is(#spaceFrame,#flatFrame,#stCanvas){display:block;width:100%;aspect-ratio:2.02;border-radius:12px;background:var(--stage)}
-#story #stCanvas{object-fit:contain;background:linear-gradient(#f5f9fa,#d9e6eb)}
-#story #spaceFrame{position:relative;overflow:hidden;isolation:isolate;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#story #stCanvas{touch-action:pan-y!important;object-fit:contain;background:linear-gradient(#f5f9fa,#d9e6eb)}
+#story #spaceFrame{position:relative;overflow:hidden;isolation:isolate;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 #story #spaceFrame[data-drag]{cursor:grabbing}
 #story #spaceFrame :is(canvas,.sceneTags){position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #story .sceneTags>*{position:absolute;width:max-content;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-size:13px;line-height:1.3}
@@ -36,7 +36,8 @@
 #story .keyRow span:before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--supply)}
 #story .keyRow .kRoom:before{background:var(--off)}
 #story .keyRow .kAir:before{background:var(--backup);border-radius:2px;width:14px;height:8px;vertical-align:1px}
-#story[data-view=bim] .keyRow :is(.kHood,.kAir,.kNone){display:none}
+/* Hidden keys keep their lines, so the controls below stay in place. */
+#story[data-view=bim] .keyRow :is(.kHood,.kAir,.kNone){visibility:hidden}
 #story .keyRow .kNone:before{background:none;border:1px dashed var(--muted);border-radius:2px;width:14px;height:9px;vertical-align:0}
 #story .cameraRow{min-height:44px;display:flex;align-items:center;margin:2px 0 6px}
 #story #stageNote{font-size:13px}
@@ -46,6 +47,7 @@
 #story .orbitKeys button{padding:0 10px;min-height:var(--tap);height:var(--tap);border-radius:9px;background:var(--paper);color:var(--ink);border-color:var(--line)}
 #story .orbitKeys button:not([data-orbit=home]){padding:0;width:var(--tap);font-size:18px}
 #story .orbitKeys [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--paper));color:var(--accent)}
+#story #bimSlot{margin-top:10px}
 #story .bimTools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:6px}
 #story #bRead{font-weight:650;color:var(--ink)}
 #story #bimPanel small{display:block;margin:2px 0 10px}

@@ -94,6 +94,8 @@ async function check(){
         })),[])
         await fits()
       }
+      // The floor and room lists of the BIM view stand below the clock, so nothing moves between the views.
+      assert.deepEqual((await place()).slice(1,6),start.slice(1,6))
       await press('#spaceView')
       assert.deepEqual(await place(),start)
       // The drawing, its clock and the time slider share one phone screen.
@@ -140,6 +142,27 @@ async function check(){
       assert.deepEqual(errors,[])
       await page.close()
       console.log(lang,width,'kitchen experiment checks passed')
+    }
+
+    // The address holds the conditions, so a reload or another language opens the same case.
+    for(const lang of ['ko','en','ja']){
+      const page=await browser.newPage({viewport:{width:390,height:844},offline:true})
+      await page.goto(url+'?lang='+lang)
+      const carried=page.locator('#balance [data-key=carried] dt'),usual=await carried.textContent()
+      await page.fill('#stLag','0');await page.fill('#stMin','45');await page.click('#stVent');await page.click('#flatView')
+      await page.waitForFunction(()=>location.search.endsWith('&t=45&delay=0&fan=off&view=flat'))
+      // Without the fan the model keeps 0.3 air changes per hour and the row says so.
+      assert.notEqual(await carried.textContent(),usual)
+      assert.match(await carried.textContent(),/0\.3/)
+      const shown=await page.innerText('#balance')
+      await page.reload()
+      assert.equal(await page.innerText('#balance'),shown)
+      assert.ok(await page.isVisible('#flatFrame'))
+      await page.goto(url+'?lang='+lang+'&t=-4&delay=99&view=none')
+      assert.equal(await page.inputValue('#stMin'),'15')
+      assert.equal(await page.inputValue('#stLag'),'5')
+      assert.ok(await page.isVisible('#spaceFrame'))
+      await page.close()
     }
 
     // Deep links and a browser without WebGL

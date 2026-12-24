@@ -22,15 +22,15 @@
    <svg id="flatFrame" role="img"></svg>
    <canvas id="stCanvas" width="1040" height="612" role="img" aria-label="${T('BIM 건물 도면에 모의 농도를 표시','Simulated level on a BIM floor','BIM平面に模擬濃度を表示')}"></canvas>
   </div>
-  <div class="keyRow"><span class="kHood">${T('후드가 잡음','Captured by hood','フードが捕集')}</span><span class="kRoom">${T('실내에 남음 · 점 1개 5 µg/m³','In the room · 1 dot = 5 µg/m³','室内に残る・点1個 5 µg/m³')}</span><span class="kAir">${T('환기 공기','Ventilation air','換気の空気')}</span><span class="kNone">${T('모형에 없음','Not modelled','モデル外')}</span></div>
+  <div class="keyRow"><span class="kRoom">${T('실내에 남음 · 점 1개 5 µg/m³','In the room · 1 dot = 5 µg/m³','室内に残る・点1個 5 µg/m³')}</span><span class="kHood">${T('후드가 잡음','Captured by hood','フードが捕集')}</span><span class="kAir">${T('환기 공기','Ventilation air','換気の空気')}</span><span class="kNone">${T('모형에 없음','Not modelled','モデル外')}</span></div>
   <div class="cameraRow"><p id="stageNote">${T('사람과 설비의 위치는 도식입니다.','Positions are schematic.','人と設備の位置は模式図です。')}</p><div id="orbitControls"></div></div>
-  <div id="bimSlot"></div>
  </div>
  <div class="time">
   <div class="clockLine"><button id="stRun" class="primary"></button><div class="now"><small>${T('모의 시각','Simulated time','模擬時刻')}</small><b id="stClock"></b></div><p id="stPhase"></p></div>
   <div id="stTrace"><svg role="img"></svg></div>
   <input id="stMin" type="range" min="0" max="60" step="1" aria-label="${T('실험 시각(분)','Experiment minute','実験時刻（分）')}">
   <div id="scenes" role="group" aria-label="${T('비교할 장면','Scenes to compare','比較する場面')}">${scenes.map((s,i)=>`<button data-scene="${i}"><span>${s.t}′</span>${s.name}</button>`).join('')}<button id="autoDemo"></button></div>
+  <div id="bimSlot"></div>
  </div>
  <div class="side">
   <div class="group"><h2>${T('조건 바꾸기','Change the conditions','条件を変える')}</h2>
@@ -53,8 +53,8 @@
  </div>`
 
  // The experiment keeps its own clock and conditions. The record lab below is independent.
- const state={t:15,lag:5,hood:true,vent:true}
- let start=null,playing=null,demo=null,clock=15,mode='space'
+ const state={t:addressNumber(request,'t',0,60,15),lag:addressNumber(request,'delay',0,25,5),hood:request.get('hood')!=='off',vent:request.get('fan')!=='off'}
+ let start=null,playing=null,demo=null,clock=state.t,mode='space'
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
  let runs,runKey
@@ -121,6 +121,7 @@
  const space=kitchenScene(get('spaceFrame'),T,{lost:lostSpace})
  const canvas=get('stCanvas'),paper=canvas.getContext('2d')
  paper.scale(2,2)
+ letPageScroll(canvas)
  const camera=window.attachOrbit(canvas,{lang,container:get('orbitControls'),onChange(){if(mode==='bim')paintBim()},onPick(x,y){if(mode==='bim')bim.pickAt(x,y)},onReset(){bim?.home()}})
  const angle=()=>{const v=camera.read(),k=Math.min(canvas.clientWidth/520,canvas.clientHeight/306)||1;return {...v,dx:v.dx/k,dy:v.dy/k}}
  const bim=window.taltechView?.(canvas,get('bimSlot'),()=>paintBim(),angle,()=>camera.reset())
@@ -184,10 +185,13 @@
   put(fan,s.vent?'':T('두 경우 모두 환기팬이 꺼진 결과입니다.','The room fan is off in both runs.','どちらも換気扇を止めた結果です。'))
   const net=+['room','carried','settled'].map(key=>+amounts(s.balance[key])).reduce((a,b)=>a-b).toFixed(1)
   for(const row of get('balance').children){
+   // The model keeps 0.3 air changes per hour when the room fan is off.
+   if(row.dataset.key==='carried')put(row.firstChild,s.vent?T('환기로 나감','Carried out by ventilation','換気で排出'):T('팬 없이 새어 나감 · 시간당 0.3회','Leaks out, fan off · 0.3 per hour','すき間から排出・毎時0.3回'))
    const key=row.dataset.key,v=s.balance[key],out=key==='captured'||key==='carried'||key==='settled'
    put(row.lastChild,key==='net'?(net>0?'+':net<0?'−':'')+Math.abs(net).toFixed(1):(out&&v>49?'−':'')+amounts(v))
   }
   drawTrace(s)
+  if(!playing&&!demo)keepAddress({t:s.t===15?null:s.t,delay:s.lag===5?null:s.lag,hood:s.hood?null:'off',fan:s.vent?null:'off',view:mode==='space'?null:mode})
  }
  function halt(){
   cancelAnimationFrame(playing);clearInterval(demo);playing=demo=null
@@ -235,7 +239,7 @@
  reduce.addEventListener('change',()=>animate())
  new ResizeObserver(()=>{if(shown)drawTrace(shown)}).observe(area)
  if(!space)lostSpace()
- show(location.hash==='#flow'?'flat':'space')
+ show(location.hash==='#flow'?'flat':['flat','bim'].find(v=>v===request.get('view'))||'space')
  addEventListener('hashchange',()=>{if(location.hash==='#flow')show('flat')})
  const openRecords=()=>{
   if(location.hash!=='#records')return
