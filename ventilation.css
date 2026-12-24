@@ -357,3 +357,8 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
  #vent .readout{min-height:108px}
  #vent #roomState{min-height:40px}
 }
+/* Phones zoom the whole page into a focused field whose text is under 16 px. */
+@media(max-width:560px) and (pointer:coarse){
+ #vent select,#vent #projection{font-size:16px}
+ #vent #projection{font-weight:500}
+}

@@ -163,6 +163,7 @@ If Chrome stable is missing, run `npx playwright install chrome` first. This ins
 node ui-test.js
 node language-test.js
 node difference-test.js
+node phone-test.js
 ```
 
 ### Verification results
