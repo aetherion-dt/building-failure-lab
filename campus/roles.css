@@ -1,5 +1,5 @@
 /* Requests and checks. On wide screens both sides stay in view, on phones the switch shows one. */
-#lab{word-break:keep-all;overflow-wrap:anywhere}
+#lab{overflow-wrap:anywhere}
 #desk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:var(--gap);align-items:stretch}
 #lab #desk .card{margin:0;display:flex;flex-direction:column;gap:12px}
 #desk:not([data-role=both]){grid-template-columns:minmax(0,1fr)}

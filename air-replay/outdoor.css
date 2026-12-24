@@ -1,0 +1,98 @@
+/* Outdoor readings and two restart rules share one time axis: 32px on the left, 14px on the right. */
+#sources{padding-bottom:12px;border-bottom:1px solid var(--line)}
+#lab #origin{line-height:1.45}
+#lab #status{font-size:14px}
+#lab #status.error{color:var(--off)}
+#lab #stamp{display:block;color:var(--muted)}
+#hourBoard{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:14px 28px;padding-top:12px}
+#valueRow{display:flex;align-items:flex-end;gap:6px 26px}
+#valueRow :is(div,label){display:grid;gap:0;line-height:1.35;min-height:0}
+#valueRow :is(div,label)>span{font-size:13px;font-weight:650}
+#valueRow b{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+#valueRow .outer>*{color:var(--accent)}
+#valueRow .inner>*{color:var(--note)}
+#valueRow b small{color:var(--muted)}
+#valueRow label{margin-left:auto;color:var(--muted)}
+#lab #chart{display:block;width:100%;height:204px;margin-top:6px;touch-action:pan-y;cursor:ew-resize;overflow:visible;background:none}
+#chart text{font:650 12px system-ui,sans-serif;fill:var(--muted)}
+#chart .grid{stroke:var(--line);fill:none}
+#chart .bad{fill:var(--off);opacity:.13}
+#chart .badText{fill:var(--off)}
+#chart .cursor{stroke:var(--ink);stroke-width:1.5}
+#chart .outLine{stroke:var(--accent);stroke-width:2.5;fill:none}
+#chart .inLine{stroke:var(--note);stroke-width:2.5;stroke-dasharray:6 4;fill:none}
+#chart .outDot{fill:var(--accent)}
+#chart .inDot{fill:var(--note)}
+#chart .unused{fill:var(--paper);stroke:var(--accent);stroke-width:2}
+#rules{display:grid;gap:3px}
+.ruleHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;font-weight:650}
+.ruleHead+.strip+.ruleHead{margin-top:4px}
+.ruleHead b{flex:none}
+#lab #confirm{background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+.ruleHead b[data-mode=Run]{color:var(--supply)}
+.ruleHead b[data-mode=Hold],.ruleHead b[data-mode=Wait]{color:var(--off)}
+.strip{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:1px;margin:0 14px 0 32px;height:18px;touch-action:pan-y;cursor:ew-resize}
+.strip span,#keys i{border-radius:3px;border:2px solid transparent}
+.strip .Run,#keys .Run{background:var(--supply)}
+.strip .Hold,#keys .Hold{background:var(--off)}
+.strip .Wait,#keys .Wait{background:color-mix(in srgb,var(--off) 12%,var(--paper));border-color:var(--off)}
+.strip span:last-child{outline:2px solid var(--ink);outline-offset:1px}
+#lab #seek{display:block;margin:8px 4px 0 22px;width:calc(100% - 26px)}
+#clockRow{margin-top:4px}
+#lab #play{min-width:88px;background-color:#185cce;color:#fff;border-color:#185cce}
+#lab #time{display:grid;line-height:1.25;color:var(--ink)}
+#lab #time b{font-size:18px;font-weight:800}
+#keys{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:8px 0 0;padding:0;font-size:13px;color:var(--muted)}
+#keys li{display:flex;align-items:center;gap:6px}
+#keys i{width:16px;height:12px;flex:none}
+#verdict{display:flex;flex-direction:column;gap:8px;border-left:1px solid var(--line);padding-left:28px}
+#lab #reason{color:var(--ink);background:none;min-height:65px}
+#lab #delta{font-size:13px;min-height:21px;margin-top:6px}
+#jumps{display:flex;align-items:center;gap:6px;overflow-x:auto;min-height:48px;padding:3px;margin:-3px;color:var(--muted)}
+#lab #jumps button{flex:none;padding:0 10px}
+#lab #jumps [aria-current=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
+#lab #trade{color:var(--ink);font-weight:650}
+#verdict table{font-size:13px}
+#verdict :is(th,td){white-space:nowrap}
+#lab tr.selected{background:color-mix(in srgb,var(--accent) 10%,var(--paper));font-weight:700}
+#lab .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px}
+#lab .pair section{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:none;border:0;padding:0;margin:0}
+#lab .pair .sheet{width:100%}
+#lab #roomPanel .pair{margin-top:12px}
+#lab #terms :is(h3,p){max-width:860px}
+#lab #terms p{margin:4px 0 14px}
+#lab :is(#coverage,#auditWhy){color:var(--ink);margin-bottom:8px}
+#ratePanel small,#audit small{display:block;margin-top:8px}
+#refresh{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--stage)}
+#refresh small{display:block}
+#lab #refresh button{width:100%;text-align:left;margin-top:6px;white-space:normal}
+#changedHours{max-height:200px;overflow:auto;padding:4px}
+#changedHours:empty{display:none}
+@media(max-width:899px){
+ #hourBoard{grid-template-columns:minmax(0,1fr)}
+ #verdict{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}
+ #lab .pair{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:561px) and (max-width:899px){#lab #reason{min-height:44px}#origin{flex:1 1 200px}}
+@media(max-width:560px){
+ #sources .seg{width:100%}
+ #lab #sources .seg button{padding:0 6px}
+ #origin{flex:1 1 0}
+ #valueRow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px 14px}
+ #lab #sources .seg button{white-space:normal;line-height:1.25}
+ #verdict :is(th,td){padding:8px 4px}
+}
+@media(max-width:365px){
+ #origin{flex-basis:100%}
+ #lab #play{min-width:66px}
+ #lab #clockRow{gap:8px}
+ #lab #time small{font-size:12px}
+ #lab #end{padding:0 8px}
+ #valueRow b{font-size:19px}
+ #valueRow{grid-template-columns:86px 78px 1fr;gap:6px 8px}
+ #lab #valueRow select{padding:0 0 0 2px}
+ #lab #reason{min-height:87px}
+ #lab #delta{min-height:42px}
+ #verdict th{white-space:normal}
+ #verdict :is(th,td):nth-child(5){display:none}
+}

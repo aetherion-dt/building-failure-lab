@@ -260,6 +260,27 @@ if(typeof module!=='undefined')module.exports={targetTime,particleDeviation,insp
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
+  const lang=(window.labLocale?.lang||new URLSearchParams(location.search).get('lang')||document.documentElement.lang||'en').slice(0,2)
+  const T=(ko,en,ja)=>lang==='ko'?ko:lang==='ja'?ja:en
+  const modeName={Run:T('가동','Run','稼働'),Hold:T('보류','Hold','保留'),Wait:T('대기','Wait','待機')}
+  const flagName={Missing:T('결측','Missing','欠測'),Delayed:T('지연','Late','遅延'),Unknown:T('시각 미상','No time','時刻不明'),Conflict:T('값 충돌','Conflict','不一致')}
+  const flagSign={Missing:'×',Delayed:'D',Unknown:'?',Conflict:'!'}
+  document.documentElement.lang=lang
+  const labels={
+    end:T('마지막 시각','Last hour','最終時刻'),
+    pageTitle:T('외기 관측이 끊기면 환기를 언제 다시 켤까요?','When should ventilation restart after a data gap?','外気の観測が途切れたら、換気をいつ再開する？'),
+    outName:T('━ 외기 관측값','━ Outdoor','━ 外気'),
+    inName:T('┄ 실내 모형','┄ Indoor model','┄ 室内モデル'),
+    decisionTitle:T('선택한 시각의 판단','Decision at the selected hour','選択した時刻の判断'),
+    tradeTitle:T('두 규칙의 차이','Difference between the rules','2つの条件の差'),
+    rulesMoreTitle:T('재개 규칙 자세히 비교','Restart rules in detail','再開条件の詳しい比較'),
+    rateTitle:T('환기 횟수별 실내 농도','Indoor level by air exchange','換気回数ごとの室内濃度'),
+    termsTitle:T('모형 조건','Model conditions','モデルの条件')
+  }
+  for(const [id,text] of Object.entries(labels))$(id).textContent=text
+  document.title=T('외기 PM₂.₅와 환기 재개','Outdoor PM₂.₅ and ventilation restart','外気PM₂.₅と換気再開')+' · Aetherion'
+  $('chart').setAttribute('aria-label',T('시간별 외기 관측값과 모의 실내 PM₂.₅','Hourly outdoor measurements and simulated indoor PM₂.₅','時間ごとの外気観測値と模擬の室内PM₂.₅'))
+  experimentLinks($('related'),'../','air-replay/outdoor.html',lang)
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   let previousFetch=null,baseline=null
   function showChanges(next,when){
@@ -339,14 +360,10 @@ function initOutdoor(){
     $('seek').value=index
     render()
     const current=$('jumps').querySelector('[aria-current=true]')
-    ;(current||$('returnEnd')).focus({preventScroll:true})
-    $('review').scrollIntoView({block:'nearest',behavior:'instant'})
-  }
-  $('returnEnd').onclick=()=>jump(rows.length-1)
-  $('nextWait').onclick=()=>{
-    const next=recovery(rows,+$('confirm').value).states.findIndex((s,i)=>i>+$('seek').value&&s==='Wait')
-    if(next>=0)jump(next)
-    else $('reason').textContent='No later wait in this snapshot. '+decision
+    ;(current||$('end')).focus({preventScroll:true})
+    current?.scrollIntoView({block:'nearest',inline:'nearest'})
+    const seen=$('verdict').getBoundingClientRect()
+    if(seen.bottom<120||seen.top>innerHeight-160)$('verdict').scrollIntoView({block:'center',behavior:'instant'})
   }
   let decision=''
   function explain(slice,run,required){
@@ -368,19 +385,23 @@ function initOutdoor(){
         group.append(button)
       }
     }
-    $('nextWait').disabled=i===rows.length-1
     const state=run.states[i]
     const lastHold=run.states.lastIndexOf('Hold')
-    const current=local(slice[i].at)+' SGT · '
+    const now=time(i),flag=j=>flagName[quality(slice[j])]
     if(state==='Hold'){
-      decision=current+quality(slice[i])+' update. Both rules hold. Confirmation reset to 0/'+required+'.'
+      decision=T(now+' '+flag(i)+' · 두 규칙 모두 멈춥니다. 정상 확인은 0/'+required+'부터 다시 셉니다.',
+        now+' · '+quality(slice[i])+' update. Both rules hold. Confirmation reset to 0/'+required+'.',
+        now+' '+flag(i)+'・どちらの条件も停止します。正常の確認は0/'+required+'から数え直します。')
     }else if(state==='Wait'){
-      const count=i-lastHold
-      decision=current+'Outdoor '+slice[i].pm+' µg/m³. '+quality(slice[lastHold])+' at '+time(lastHold)+
-        ' reset the count. Immediate: run. Selected: wait ('+count+'/'+required+' normal). Need '+(required-count)+' more.'
+      const count=i-lastHold,left=required-count,since=time(lastHold)
+      decision=T(now+' 정상 · 즉시 재개는 켜고, 확인 조건은 '+count+'/'+required+'를 세며 '+left+'시간 더 기다립니다. '+since+' '+flag(lastHold)+' 뒤부터 셉니다.',
+        now+' · Outdoor '+slice[i].pm+' µg/m³. '+quality(slice[lastHold])+' at '+since+
+        ' reset the count. Immediate: run. Selected: wait ('+count+'/'+required+' normal). Need '+left+' more.',
+        now+' 正常・即時再開は稼働し、確認条件は'+count+'/'+required+'まで数えてあと'+left+'時間待ちます。'+since+'の'+flag(lastHold)+'の後から数えます。')
     }else{
-      decision=current+'Both rules run. '+(lastHold<0?'No interruption so far.':
-        'Confirmed '+required+' consecutive normal hours at '+time(lastHold+required)+'.')
+      const met=time(lastHold<0?0:lastHold+required)
+      decision=now+' · '+T('두 규칙 모두 켭니다. ','Both rules run. ','どちらの条件も稼働します。')+(lastHold<0?T('지금까지 끊긴 시각이 없습니다.','No interruption so far.','ここまで途切れはありません。'):
+        T(met+'에 정상 '+required+'시간 연속을 확인했습니다.','Confirmed '+required+' consecutive normal hours at '+met+'.',met+'に正常'+required+'時間連続を確認しました。'))
     }
     if($('reason').textContent!==decision)$('reason').textContent=decision
   }
@@ -395,12 +416,13 @@ function initOutdoor(){
     })
     select.replaceChildren(...choices)
     select.disabled=!choices.length
+    select.hidden=!choices.length
     if(choices.some(o=>o.value===prior))select.value=prior
     function showTrial(){
       const t=trials[select.selectedIndex]
-      $('verifyResult').textContent=t?'Simulated Run +'+t.gained+' h through cursor · current state '+t.before+' → '+t.after:
-        slice.some(r=>quality(r)==='Normal')?'No uncertain hours through the cursor.':
-        'No valid observations through the cursor. Verification ranking unavailable.'
+      $('verifyResult').textContent=t?T('이 시각까지 가동 +'+t.gained+'시간 · 지금 상태 ','Simulated Run +'+t.gained+' h through cursor · current state ','この時刻までの稼働 +'+t.gained+'時間 · 現在の状態 ')+modeName[t.before]+' → '+modeName[t.after]:
+        slice.some(r=>quality(r)==='Normal')?T('선택한 시각까지 불확실한 자료가 없습니다.','No uncertain hours through the cursor.','選択時刻まで不確かなデータはありません。'):
+        T('선택한 시각까지 쓸 수 있는 관측이 없어 순서를 정할 수 없습니다.','No valid observations through the cursor. Verification ranking unavailable.','選択時刻まで有効な観測がなく、順位を付けられません。')
     }
     select.onchange=showTrial
     showTrial()
@@ -417,7 +439,7 @@ function initOutdoor(){
     const runs=[policies[0],policies[required-1]]
     const events=transitions(slice,runs[0].states,runs[1].states)
     $('eventCount').textContent='Mode changes through cursor · '+events.length+' hours'
-    $('eventRule').textContent=required+' samples'
+    $('eventRule').textContent=T('확인 '+required+'시간',required+' samples','確認'+required+'時間')
     $('eventRows').replaceChildren(...events.map(({index,modes})=>{
       const row=document.createElement('tr')
       for(const value of [local(slice[index].at).slice(11),...modes]){
@@ -489,7 +511,7 @@ function initOutdoor(){
       inspect.textContent='Inspect latest avoided restart · '+time(start)+'–'+time(stop)+' SGT · '+(stop-start)+' h'
       inspect.onclick=()=>jump(stop)
       if(stop===slice.length-1){
-        decision+=' Immediate ran from '+time(start)+' to '+time(stop)+'. Selected stayed paused.'
+        decision+=T(' 즉시 재개는 '+time(start)+'~'+time(stop)+'에만 잠깐 켜졌습니다.',' Immediate ran from '+time(start)+' to '+time(stop)+'. Selected stayed paused.','即時再開は'+time(start)+'〜'+time(stop)+'だけ稼働しました。')
         $('reason').textContent=decision
       }
     }else inspect.onclick=null
@@ -499,9 +521,23 @@ function initOutdoor(){
       const resume=r.resumed.length?local(r.resumed.at(-1)).slice(11):'—'
       return '<tr class="'+(n===required?'selected':'')+'"><td>'+n+'</td><td>'+state+'</td><td>'+r.switches+'</td><td>'+r.waiting+'</td><td>'+r.longest+'</td><td>'+resume+'</td></tr>'
     }).join('')
-    $('strips').innerHTML=runs.map((r,i)=>'<div class="strip" aria-label="'+(i?required:1)+' sample rule">'+
-      r.states.map((v,j)=>'<span class="'+v+'" title="'+local(slice[j].at)+' '+v+'">'+({Run:'●',Hold:'×',Wait:'·'})[v]+'</span>').join('')+'</div>').join('')
-    $('trade').textContent=(runs[0].switches-runs[1].switches)+' fewer transitions · '+runs[1].waiting+' extra normal hours held through '+local(slice.at(-1).at).slice(11)+' SGT'
+    for(const [id,run,need] of [['immediate',runs[0],1],['selected',runs[1],required]]){
+      const strip=$(id+'Strip'),now=run.states.at(-1),kept=run.states.length-1-run.states.lastIndexOf('Hold')
+      strip.replaceChildren(...run.states.map((mode,j)=>{
+        const cell=document.createElement('span')
+        cell.className=mode
+        cell.title=local(slice[j].at).slice(11)+' '+modeName[mode]
+        return cell
+      }))
+      const total=mode=>run.states.filter(s=>s===mode).length
+      strip.setAttribute('aria-label',Object.keys(modeName).map(mode=>modeName[mode]+' '+total(mode)+T('시간',' h','時間')).join(', '))
+      $(id+'Now').textContent=modeName[now]+(now==='Wait'?' '+kept+'/'+need:'')
+      $(id+'Now').dataset.mode=now
+    }
+    const until=local(slice.at(-1).at).slice(11),fewer=runs[0].switches-runs[1].switches,extra=runs[1].waiting
+    $('trade').textContent=T(until+'까지 켜고 끄기 '+fewer+'회 감소 · 정상인데 더 기다린 시간 '+extra+'시간',
+      fewer+' fewer transitions · '+extra+' extra normal hours held through '+until+' SGT',
+      until+'までに切り替え'+fewer+'回減 · 正常でも待った時間 '+extra+'時間')
   }
   function render(){
     const i=+$('seek').value
@@ -524,37 +560,55 @@ function initOutdoor(){
     })[state]
     const known=state==='Normal'
     const fmt=v=>Number.isFinite(v)?v.toFixed(1):'—'
-    $('out').textContent=fmt(sample.pm)
-    $('inside').textContent=fmt(model[i])
-    $('time').textContent=local(sample.at)+' SGT'
-    const diff=model[i]-(model[i-1]??6)
-    const lag=Number.isFinite(sample.updated)&&sample.updated>=sample.at?' · Update +'+((sample.updated-sample.at)/60000).toFixed(1)+' min':''
-    $('delta').textContent=state+lag+(known?' · Indoor Δ '+(diff>0?'+':'')+diff.toFixed(2)+' µg/m³'+(model[i-1]==null?' · Starts at 6':''):' · Excluded from every scenario')
+    $('outdoorNow').textContent=fmt(sample.pm)
+    $('indoorNow').textContent=fmt(model[i])
+    const [day,clock]=local(sample.at).split(' ')
+    $('time').innerHTML='<b>'+clock+'</b> <small>'+day+' SGT</small>'
+    const lag=Number.isFinite(sample.updated)&&sample.updated>=sample.at?((sample.updated-sample.at)/60000).toFixed(1):''
+    const start=model[i-1]==null
+    $('delta').textContent=[known?T('정상','Normal','正常'):T(flagName[state],state,flagName[state]),
+      lag&&T('갱신 '+lag+'분 뒤','update +'+lag+' min','更新 '+lag+'分後'),
+      known?T('실내 ','indoor ','室内 ')+(start?'6.0'+T('(시작값)',' (start)','（初期値）'):fmt(model[i-1]))+' → '+fmt(model[i]):
+        T('계산에 쓰지 않음','not used in any result','計算に使いません')].filter(Boolean).join(' · ')
     const slice=rows.slice(0,i+1)
     drawRecovery(slice)
     const gaps=slice.filter(r=>quality(r)!=='Normal')
-    $('coverage').textContent=(slice.length-gaps.length)+' of '+slice.length+' hours compared'+
-      gaps.map(r=>' · '+local(r.at).slice(11)+' '+quality(r)).join('')
+    const usable=slice.length-gaps.length
+    $('coverage').textContent=T(slice.length+'시간 중 '+usable+'시간 비교',usable+' of '+slice.length+' hours compared',slice.length+'時間のうち'+usable+'時間を比較')+
+      gaps.map(r=>' · '+local(r.at).slice(11)+' '+T(flagName[quality(r)],quality(r),flagName[quality(r)])).join('')
     $('results').innerHTML=compare(slice).map(r=>'<tr class="'+(r.rate===+$('rate').value?'selected':'')+'"><td>'+r.rate+'</td><td>'+fmt(r.mean)+'</td><td>'+fmt(r.peak)+'</td></tr>').join('')
-    const width=Math.max(245,$('chart').clientWidth),top=Math.ceil(Math.max(6,...rows.map(r=>r.pm))/5)*5
-    const x=j=>30+(width-54)*j/Math.max(1,rows.length-1),y=v=>176-154*v/top
-    const markers=slice.map((r,j)=>{
-      const q=quality(r)
-      if(q==='Normal')return ''
-      return '<g data-quality="'+q+'"><path d="M'+x(j)+' 21V176" stroke="#896139" stroke-dasharray="2 3"/><text x="'+x(j)+'" y="15" text-anchor="middle">'+({Missing:'×',Delayed:'D',Unknown:'?',Conflict:'!'})[q]+'</text></g>'
-    }).join('')
-    const line=(values,key,color,dash)=>values.slice(0,i+1).map((v,j)=>{
-      if(!Number.isFinite(v))return ''
-      const point='<circle cx="'+x(j)+'" cy="'+y(v)+'" r="'+(j===i?4:2)+'" fill="'+color+'"><title>'+key+' '+v.toFixed(1)+'</title></circle>'
-      if(!j||!Number.isFinite(values[j-1])||model[j]===null||model[j-1]===null)return point
-      return '<line x1="'+x(j-1)+'" y1="'+y(values[j-1])+'" x2="'+x(j)+'" y2="'+y(v)+'" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="'+dash+'"/>'+point
-    }).join('')
-    $('chart').setAttribute('viewBox','0 0 '+width+' 210')
-    $('chart').innerHTML='<g fill="#465f71" font-size="12">'+[0,top/2,top].map(v=>'<path d="M30 '+y(v)+'H'+(width-24)+'" stroke="#d7e1e7"/><text x="24" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>').join('')+
-      rows.map((r,j)=>j===rows.length-1||((rows.length-1-j)%Math.ceil(50*(rows.length-1)/(width-54))===0)?'<text x="'+x(j)+'" y="196" text-anchor="middle">'+local(r.at).slice(11)+'</text>':'').join('')+
-      markers+'<path d="M'+x(i)+' 16V176" stroke="#7d929e"/>'+line(rows.map(r=>r.pm),'Outdoor','#115985','none')+line(model,'Indoor','#994505','6 4')+'</g>'
+    drawChart(i,model)
   }
-  function display(next,label,when,candidates=next){
+  // One column per hour. The rule strips below repeat the same columns.
+  const frame={left:32,right:14,top:24,floor:178,height:204}
+  function drawChart(i,model){
+    const width=Math.max(245,$('chart').clientWidth),{left,right,top,floor,height}=frame
+    const cell=(width-left-right)/rows.length,x=j=>left+(j+.5)*cell
+    const high=Math.ceil(Math.max(6,...rows.map(r=>r.pm))/5)*5,y=v=>floor-(floor-top)*v/high
+    const flagged=rows.flatMap((r,j)=>quality(r)==='Normal'?[]:[{j,q:quality(r)}])
+    const gap=Math.min(...flagged.map((f,n)=>n?(f.j-flagged[n-1].j)*cell:Infinity))
+    const words=gap>=(lang==='en'?58:36)
+    const line=(values,key,name)=>values.slice(0,i+1).map((v,j)=>{
+      if(!Number.isFinite(v))return ''
+      const unused=quality(rows[j])!=='Normal'
+      const dot='<circle class="'+key+'Dot'+(unused?' unused':'')+'" cx="'+x(j)+'" cy="'+y(v)+'" r="'+(j===i?5:2.5)+'"><title>'+name+' '+v.toFixed(1)+'</title></circle>'
+      if(!j||!Number.isFinite(values[j-1])||model[j]===null||model[j-1]===null)return dot
+      return '<path class="'+key+'Line" d="M'+x(j-1)+' '+y(values[j-1])+'L'+x(j)+' '+y(v)+'"/>'+dot
+    }).join('')
+    const every=Math.ceil(52/cell)
+    $('chart').setAttribute('viewBox','0 0 '+width+' '+height)
+    $('chart').innerHTML=[0,high/2,high].map(v=>'<path class="grid" d="M'+left+' '+y(v)+'H'+(width-right)+'"/><text x="'+(left-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>').join('')+
+      flagged.filter(f=>f.j<=i).map(({j,q})=>'<g data-quality="'+q+'"><rect class="bad" x="'+(left+j*cell)+'" y="'+(top-6)+'" width="'+cell+'" height="'+(height-top+10)+'"/><text class="badText" x="'+x(j)+'" y="'+(top-11)+'" text-anchor="middle">'+(words?flagName:flagSign)[q]+'</text></g>').join('')+
+      '<path class="cursor" d="M'+x(i)+' '+(top-6)+'V'+floor+'"/>'+
+      line(rows.map(r=>r.pm),'out',T('외기','Outdoor','外気'))+line(model,'in',T('실내','Indoor','室内'))+
+      rows.map((r,j)=>(rows.length-1-j)%every===0?'<text x="'+x(j)+'" y="'+(height-8)+'" text-anchor="middle">'+local(r.at).slice(11)+'</text>':'').join('')
+    const kinds=[...new Set(flagged.map(f=>f.q))]
+    const note={Missing:T('관측값 없음','no reading','観測値なし'),Delayed:T('60분 넘게 늦은 갱신','updated over 60 min late','60分を超える遅れ'),Unknown:T('갱신 시각을 알 수 없음','update time unknown','更新時刻が不明'),Conflict:T('같은 시각에 다른 값','two values for one hour','同時刻に異なる値')}
+    $('keys').innerHTML='<li><i class="Run"></i>'+modeName.Run+'</li><li><i class="Hold"></i>'+modeName.Hold+T(' · 자료를 쓸 수 없어 멈춤',' · paused, data unusable','・データが使えず停止')+'</li><li><i class="Wait"></i>'+modeName.Wait+T(' · 정상 확인까지 멈춤',' · paused until confirmed','・確認できるまで停止')+'</li>'+
+      kinds.map(q=>'<li>'+(words?flagName:flagSign)[q]+' · '+note[q]+'</li>').join('')
+  }
+  function display(next,label,when,choice='latest',candidates=next){
+    for(const id of ['archive','example','bursts'])$(id).setAttribute('aria-pressed',String(id===choice))
     raw=candidates
     $('refresh').hidden=true
     pause()
@@ -591,7 +645,7 @@ function initOutdoor(){
       if(request!==controller)return
       const candidates=[...parts.flat(),...recent]
       const next=window24(candidates,latest.at)
-      display(next,'API snapshot'+(Date.now()-latest.at>2*hour?' · stale (>2 h)':''),local(Date.now())+' SGT',candidates)
+      display(next,'API snapshot'+(Date.now()-latest.at>2*hour?' · stale (>2 h)':''),local(Date.now())+' SGT','latest',candidates)
       showChanges(next,access)
     }catch{
       if(request===controller){
@@ -605,9 +659,12 @@ function initOutdoor(){
   }
   for(const id of ['archive','example','bursts'])$(id).onclick=()=>{
     request?.abort();request=null;$('latest').disabled=false
-    if(id==='bursts')display(intermittent(),'Saved observations · SIMULATED intermittent loss','2026-12-21')
-    else if(id==='example')display(example(),'Saved observations · SIMULATED gap and delay','2026-12-21')
-    else display(saved,'Saved observations','2026-12-21')
+    show(id)
+  }
+  function show(id){
+    if(id==='bursts')display(intermittent(),'Saved observations · SIMULATED intermittent loss','2026-12-21',id)
+    else if(id==='example')display(example(),'Saved observations · SIMULATED gap and delay','2026-12-21',id)
+    else display(saved,'Saved observations','2026-12-21',id)
   }
   $('play').onclick=()=>{
     if(timer)return pause()
@@ -624,6 +681,17 @@ function initOutdoor(){
   $('motion').checked=motion.matches
   $('motion').onchange=pause
   motion.onchange=()=>{$('motion').checked=motion.matches;pause()}
-  display(saved,source,access)
-  new ResizeObserver(render).observe($('chart'))
+  // Pressing or dragging on the chart or a rule strip moves the shared hour.
+  const hourAt=e=>{
+    const r=$('chart').getBoundingClientRect(),{left,right}=frame
+    return Math.max(0,Math.min(rows.length-1,Math.floor((e.clientX-r.left-left)/(r.width-left-right)*rows.length)))
+  }
+  for(const id of ['chart','immediateStrip','selectedStrip']){
+    const area=$(id),move=e=>{if(hourAt(e)!==+$('seek').value||timer){pause();$('seek').value=hourAt(e);render()}}
+    area.addEventListener('pointerdown',e=>{if(e.button)return;area.setPointerCapture(e.pointerId);move(e)})
+    area.addEventListener('pointermove',e=>{if(area.hasPointerCapture(e.pointerId))move(e)})
+  }
+  show('bursts')
+  let drawn=0
+  new ResizeObserver(([e])=>{if(e.contentRect.width!==drawn){drawn=e.contentRect.width;render()}}).observe($('chart'))
 }

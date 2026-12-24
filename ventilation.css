@@ -311,6 +311,8 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
  #vent #projection{min-height:40px}
 }
 @media(max-width:570px){
+ #vent #related{grid-template-columns:1fr 1fr}
+ #vent #related a{padding:8px 10px;line-height:1.35;white-space:normal}
  #vent{padding-top:8px;--pad:10px}
  #vent .controls{gap:6px;margin-bottom:8px}
  #vent :is(button,select){padding:0 9px}

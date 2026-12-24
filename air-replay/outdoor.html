@@ -1,60 +1,14 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>Outdoor PM₂.₅ · Aetherion</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#17364b;background:#f5f8fa;font:16px/1.45 system-ui;font-variant-numeric:tabular-nums}
-main{max-width:980px;margin:auto;padding:16px 4%}
-header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-header{font:600 13px monospace;border-top:4px solid #155d88;padding-top:12px}
-h1{letter-spacing:-.04em;font-size:clamp(25px,4vw,38px);margin:14px 0 0}
-p,small,footer{color:#465f71;margin:6px 0 12px;font-size:14px}
-a{color:#12567c}button,select{font:inherit;color:inherit;background:white;min-height:46px;border:1px solid #92adbc;border-radius:5px;padding:8px 12px;cursor:pointer}
-button:disabled{opacity:.6}#latest,#play{background:#165e89;color:white}
-nav{justify-content:flex-start}#status{margin-top:12px;font-weight:650}#status.error{color:#952d12}
-section{padding:14px;background:white;border-top:3px solid #16628d;margin:14px 0}
-#readouts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-strong{font-size:clamp(21px,3vw,30px);display:block}
-.out{color:#115985}.inside{color:#994505}
-svg{display:block;width:100%}
-#time{font-weight:600}input[type=range]{width:100%;height:32px;accent-color:#155d88}
-#motion{width:18px;height:18px;vertical-align:middle}
-label{display:inline-block}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b45309;outline-offset:2px}
-footer{border-top:1px solid #bdccd4;padding-top:12px}
-@media(max-width:520px){section{padding:9px}#readouts{font-size:14px}button,select{font-size:15px;padding:8px}#time{font-size:14px}}
-table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
-th,td{padding:6px;border-bottom:1px solid #cad9e0}
-tr.selected{background:#e5f1f8;font-weight:650}
-#coverage{font-weight:600;color:#17364b}
-#resume{margin:10px 0;padding:10px 0;border-block:1px solid #ccd8e0}
-#resume select{min-height:44px}
-#resume td,#resume th{padding:5px 2px;font-size:13px}
-.strip{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;margin:4px 0;text-align:center;font-size:11px}
-.Run{background:#d4e8f4;color:#134b70}.Hold{background:#f2d7c8;color:#7a320f}.Wait{background:#faeab0;color:#574210}
-#trade{font-weight:600;color:#144a6a}
-#review{background:#edf4f8;padding:12px;margin:8px 0}
-#jumps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-#jumps button{min-width:60px;padding:6px;font-variant-numeric:tabular-nums}
-#jumps [aria-current=true]{background:#165e89;color:white}
-#reason{margin:6px 0;color:#17364b;font-size:15px}
-#review small{display:block}#review button{min-height:46px}
-#review .row button{flex:1}
-.strip span:last-child{outline:2px solid #194968}
-#audit summary{cursor:pointer;min-height:44px;padding:10px 0;color:#15567e;font-weight:600}
-#audit table{table-layout:fixed}
-#audit th,#audit td{font-size:13px;padding:5px 2px;overflow-wrap:anywhere;text-align:left}
-#audit th:nth-child(2){width:33%}
-#audit th:nth-child(3){width:16%}
-#refresh{border-left:3px solid #155d88;padding:6px 12px;background:white}
-#changedHours button{width:100%;text-align:left;margin-top:5px}
-#changedHours{max-height:190px;overflow:auto;padding:4px}
-#changedHours:empty{display:none}
-</style>
-<main>
-<header>AETHERION <a href="index.html">Indoor replay</a></header>
-<h1>Outdoor air → indoor response</h1>
-<p>Central Singapore · Hourly outdoor PM₂.₅ readings and a simulated room. No indoor sensor.</p>
-<nav><button id="latest">Fetch latest</button><button id="archive">Saved day</button><button id="example">Simulate gaps</button><button id="bursts">Intermittent loss</button></nav>
-<div role="status" id="status"></div><p id="stamp"></p>
+<link rel="stylesheet" href="../pages.css"><link rel="stylesheet" href="outdoor.css"><title>Outdoor PM₂.₅ · Aetherion</title>
+<main id="lab">
+<header class="title"><h1 id="pageTitle" translate="no"></h1></header>
+<section id="replay" class="card">
+<div class="bar" id="sources">
+<div class="seg" role="group" id="dataset" aria-label="Data"><button id="archive">Saved day</button><button id="example">Simulate gaps</button><button id="bursts">Intermittent loss</button></div>
+<div class="grow" id="origin"><b role="status" id="status"></b> <small id="stamp"></small></div>
+<button id="latest">Fetch latest</button>
+</div>
 <div id="refresh" hidden>
 <b>Changes since last fetch</b>
 <div id="changeCount" role="status"></div>
@@ -62,93 +16,96 @@ tr.selected{background:#e5f1f8;font-weight:650}
 <div id="impact" aria-live="polite"></div>
 <div id="changedHours"></div>
 </div>
-<section>
-<div id="readouts"><div class="out">━ Outdoor reading<strong id="out"></strong></div><div class="inside">┄ Indoor model<strong id="inside"></strong></div></div>
-<small>PM₂.₅ · µg/m³</small>
-<svg id="chart" role="img" aria-label="Hourly outdoor measurements and simulated indoor PM2.5"></svg>
-<div class="row"><button id="play">Play</button><output id="time"></output><button id="end">Last hour</button></div>
+<div id="hourBoard">
+<div id="figure">
+<div id="valueRow">
+<div class="outer"><span id="outName" translate="no"></span><b><span id="outdoorNow"></span> <small>µg/m³</small></b></div>
+<div class="inner"><span id="inName" translate="no"></span><b><span id="indoorNow"></span> <small>µg/m³</small></b></div>
+<label><span>Air exchange</span><select id="rate"><option value="0.3">0.3 / h</option><option value="1" selected>1 / h</option><option value="3">3 / h</option></select></label>
+</div>
+<svg id="chart" role="img" translate="no"></svg>
+<div id="rules">
+<div class="ruleHead"><span>Immediate</span><b id="immediateNow" translate="no"></b></div>
+<div class="strip" id="immediateStrip" role="img" translate="no"></div>
+<div class="ruleHead"><label>Confirm <select id="confirm"><option value="2">2 normal hours</option><option value="3">3 normal hours</option></select></label><b id="selectedNow" translate="no"></b></div>
+<div class="strip" id="selectedStrip" role="img" translate="no"></div>
+</div>
 <input id="seek" type="range" min="0" step="1" aria-label="Observation index">
-<div class="row"><label>Air exchange <select id="rate"><option value="0.3">0.3 / h</option><option value="1" selected>1 / h</option><option value="3">3 / h</option></select></label>
-<label><input type="checkbox" id="motion"> Reduce motion</label></div>
-<p id="delta" role="status"></p>
-<details id="audit"><summary id="auditTitle"></summary>
-<p id="auditWhy"></p>
-<table><caption>Current observation · updates in SGT</caption><thead><tr><th>Query</th><th>Updated</th><th>µg/m³</th><th>Decision</th></tr></thead><tbody id="auditRows"></tbody></table>
-<small>Latest and Daily are overlapping queries to one provider. This snapshot shows only candidates for the selected hour.</small></details>
-<small>× Missing · D Update over 60 min · ? Unknown timing · ! Conflicting values</small>
-<div id="resume">
-<div class="row"><b>Ventilation restart · simulation</b><label>Confirm <select id="confirm"><option value="2">2 normal hours</option><option value="3">3 normal hours</option></select></label></div>
-<table aria-label="Restart rules compared through current hour"><thead><tr><th>Samples</th><th>State</th><th>Switches</th><th>Wait h</th><th>Max h</th><th>Last start</th></tr></thead><tbody id="policy"></tbody></table>
-<small>Max h is the longest uninterrupted wait on normal readings. The shaded row is the selected rule.</small>
-<div class="row"><label>What if one hour were verified? <select id="verifyHour"></select></label></div>
-<strong id="verifyResult" aria-live="polite"></strong>
-<small>Each trial counts one uncertain hour as normal for restart only. Ranked by extra Run hours. No PM₂.₅ values are filled in. Trials overlap and cannot be added.</small>
-<div id="strips"></div>
-<small>Top 1 sample · Bottom selected rule · ● Run　× Hold　· Wait</small>
-<p id="trade"></p>
-<details id="burdenPanel">
-<summary>Restart workload · hours per avoided start</summary>
-<table aria-label="Simulated restart workload through cursor">
-<thead><tr><th>Samples</th><th>Starts</th><th>Wait h</th><th>Avoided</th><th>h / avoided</th></tr></thead>
-<tbody id="burden"></tbody></table>
-<small>Starts counts restarts after a pause. Avoided counts completed brief runs skipped versus immediate restart. All normal hours spent waiting count, including a pending wait. A dash means no confirmed avoidance yet. No costs or equipment wear are estimated.</small>
-</details>
-<button id="avoidedStart" hidden></button>
-<details id="eventLog">
-<summary id="eventCount">Mode changes</summary>
-<small id="eventEmpty">No changes between consecutive hours yet.</small>
-<table id="eventTable" aria-label="Hourly simulated mode changes">
-<thead><tr><th>SGT</th><th>Immediate</th><th id="eventRule">Selected</th></tr></thead>
-<tbody id="eventRows"></tbody></table>
-<small>Arrows show changes since the previous hour. A single state stayed unchanged. Hold ↔ Wait keeps ventilation paused and adds no switch.</small>
-</details>
-<div id="review">
-<b>Normal hours held back</b>
-<small>Jump to an hour when only the immediate rule would run. SGT through the cursor.</small>
+<div class="bar" id="clockRow"><button id="play" class="primary">Play</button><output id="time" class="grow" translate="no"></output><button id="end" translate="no"></button></div>
+<p id="delta" role="status" translate="no"></p>
+<ul id="keys" translate="no"></ul>
+</div>
+<div id="verdict">
+<h2 id="decisionTitle" translate="no"></h2>
+<p id="reason" role="status" translate="no"></p>
+<h3>Normal hours held back</h3>
 <div id="jumps" role="group" aria-label="Waiting hours"></div>
-<p id="reason" role="status"></p>
-<details id="roomPanel">
-<summary>Compare three rooms · synthetic faults</summary>
-<label>Equipment scenario <select id="roomScenario"><option value="both">Shared fan + branch</option><option value="fan">Shared fan only</option><option value="off">No equipment faults</option></select></label>
-<p id="priority" role="status"></p>
-<table aria-label="Synthetic indoor particle inspection order">
-<thead><tr><th>Rank</th><th>Room</th><th>Δ PM₂.₅</th><th>Streak h</th><th>Total h</th></tr></thead>
-<tbody id="deviations"></tbody></table>
-<small>Simulated excess over continuous ventilation (µg/m³). Review hours at +3 or more, longest current streak first. Missing or unreliable hours break streaks. This scenario marker is not a safety limit.</small>
-<p id="roomCount" role="status"></p>
-<table aria-label="Synthetic room recovery"><thead><tr><th>Room</th><th>Block / mode</th><th>Paused h</th><th>Latest incident</th></tr></thead><tbody id="roomRows"></tbody></table>
-<details id="pairedPanel">
-<summary>Restart effect · matched one-hour comparison</summary>
-<table aria-label="Simulated indoor PM2.5 at latest restart">
-<thead><tr><th>SGT</th><th>Before</th><th>Run</th><th>Paused</th><th>Effect</th></tr></thead>
-<tbody id="pairedRows"></tbody></table>
-<small>Indoor PM₂.₅ (µg/m³). Both paths start at Before with identical outdoor data and indoor emissions. Run (2 ACH) and Paused (0.3 ACH) show one hour later. Effect = Run minus Paused. Negative means lower with restart. Times can differ by room.</small>
-<label>Simulated PM₂.₅ target (µg/m³)
-<select id="pmTarget"><option>8</option><option selected>10</option><option>15</option></select></label>
-<table aria-label="Time to first modeled target after latest restart">
-<thead><tr><th>Room</th><th>Start SGT</th><th>First endpoint ≤ target</th></tr></thead>
-<tbody id="targetRows"></tbody></table>
-<small>Latest simulated restart, even if a later hold is open. Checks stop at the cursor, a data gap or interruption. First attainment does not imply sustained recovery. Illustrative targets only.</small>
-</details>
-<small>From replay start, Office and Meeting lose their fan at +4 h until +6 h. Meeting also loses its branch at +5 h until +9 h in the combined case. Studio has independent equipment. All share the outdoor record and confirmation rule. Other panels exclude these faults.</small>
-</details>
-<details id="incidentLog">
-<summary id="incidentTitle">Restart follow-up</summary>
-<table id="incidentTable" aria-label="Simulated restart follow-up in SGT">
-<thead><tr><th>First hold</th><th>Restart</th><th>Follow-up</th></tr></thead>
-<tbody id="incidentRows"></tbody></table>
-<small>Check the flagged observation first. Run confirmed requires one more hourly Run after the simulated restart. This checks data continuity only. Fan operation is not measured.</small>
-</details>
-<div class="row"><button id="nextWait">Next wait</button><button id="returnEnd">Full window</button></div>
+<h3 id="tradeTitle" translate="no"></h3>
+<p id="trade" translate="no"></p>
+<div class="sheet"><table aria-label="Restart rules compared through current hour"><thead><tr><th>Samples</th><th>State</th><th>Switches</th><th>Wait h</th><th>Max h</th><th>Last start</th></tr></thead><tbody id="policy"></tbody></table></div>
 </div>
-<details><summary>How restart works</summary><p>Any missing, delayed or unknown update puts the simulated mode on hold and resets confirmation. Restart after consecutive normal hourly slots. Count both directions, excluding the initial state. Wait counts only normal slots spent confirming. Intermittent loss also removes 10:00 and 12:00 from Simulate gaps. These are retrospective data-quality decisions, separate from the fixed-ACH model. No physical fan commands or safety judgments.</p></details>
 </div>
-<p id="coverage"></p>
-<table><caption>Modeled indoor PM₂.₅ through cursor · µg/m³</caption><thead><tr><th>ACH</th><th>Hourly mean</th><th>Peak</th></tr></thead><tbody id="results"></tbody></table>
-<small>Only normal hours count. Each new segment starts at 6 µg/m³. Shading follows the selected air exchange rate.</small>
 </section>
+<details id="rulesMore" class="fold"><summary><span id="rulesMoreTitle" translate="no"></span></summary><div class="body pair">
+<section><h3>What if one hour were verified?</h3>
+<select id="verifyHour" aria-label="What if one hour were verified?"></select>
+<p id="verifyResult" aria-live="polite" translate="no"></p>
+<small>Each trial counts one uncertain hour as normal for restart only. Ranked by extra Run hours. No PM₂.₅ values are filled in. Trials overlap and cannot be added.</small></section>
+<section><h3 id="incidentTitle">Restart follow-up</h3>
+<div class="sheet"><table id="incidentTable" aria-label="Simulated restart follow-up in SGT">
+<thead><tr><th>First hold</th><th>Restart</th><th>Follow-up</th></tr></thead>
+<tbody id="incidentRows"></tbody></table></div>
+<small>Check the flagged observation first. Run confirmed requires one more hourly Run after the simulated restart. This checks data continuity only. Fan operation is not measured.</small></section>
+<section><h3>Restart workload · hours per avoided start</h3>
+<div class="sheet"><table aria-label="Simulated restart workload through cursor">
+<thead><tr><th>Samples</th><th>Starts</th><th>Wait h</th><th>Avoided</th><th>h / avoided</th></tr></thead>
+<tbody id="burden"></tbody></table></div>
+<button id="avoidedStart" hidden></button>
+<small>Starts counts restarts after a pause. Avoided counts completed brief runs skipped versus immediate restart. All normal hours spent waiting count, including a pending wait. A dash means no confirmed avoidance yet. No costs or equipment wear are estimated.</small></section>
+<section><h3 id="eventCount">Mode changes</h3>
+<p id="eventEmpty">No changes between consecutive hours yet.</p>
+<div class="sheet"><table id="eventTable" aria-label="Hourly simulated mode changes">
+<thead><tr><th>SGT</th><th>Immediate</th><th id="eventRule" translate="no"></th></tr></thead>
+<tbody id="eventRows"></tbody></table></div>
+<small>Arrows show changes since the previous hour. A single state stayed unchanged. Hold ↔ Wait keeps ventilation paused and adds no switch.</small></section>
+</div></details>
+<details id="roomPanel" class="fold"><summary>Compare three rooms · synthetic faults</summary><div class="body">
+<div class="bar"><label>Equipment scenario <select id="roomScenario"><option value="both">Shared fan + branch</option><option value="fan">Shared fan only</option><option value="off">No equipment faults</option></select></label>
+<b id="priority" role="status"></b></div>
+<div class="pair">
+<section><p id="roomCount" role="status"></p>
+<div class="sheet"><table aria-label="Synthetic room recovery"><thead><tr><th>Room</th><th>Block / mode</th><th>Paused h</th><th>Latest incident</th></tr></thead><tbody id="roomRows"></tbody></table></div>
+<small>From replay start, Office and Meeting lose their fan at +4 h until +6 h. Meeting also loses its branch at +5 h until +9 h in the combined case. Studio has independent equipment. All share the outdoor record and confirmation rule. Other panels exclude these faults.</small></section>
+<section>
+<div class="sheet"><table aria-label="Synthetic indoor particle inspection order">
+<thead><tr><th>Rank</th><th>Room</th><th>Δ PM₂.₅</th><th>Streak h</th><th>Total h</th></tr></thead>
+<tbody id="deviations"></tbody></table></div>
+<small>Simulated excess over continuous ventilation (µg/m³). Review hours at +3 or more, longest current streak first. Missing or unreliable hours break streaks. This scenario marker is not a safety limit.</small></section>
+<section><h3>Restart effect · matched one-hour comparison</h3>
+<div class="sheet"><table aria-label="Simulated indoor PM2.5 at latest restart">
+<thead><tr><th>SGT</th><th>Before</th><th>Run</th><th>Paused</th><th>Effect</th></tr></thead>
+<tbody id="pairedRows"></tbody></table></div>
+<small>Indoor PM₂.₅ (µg/m³). Both paths start at Before with identical outdoor data and indoor emissions. Run (2 ACH) and Paused (0.3 ACH) show one hour later. Effect = Run minus Paused. Negative means lower with restart. Times can differ by room.</small></section>
+<section><label>Simulated PM₂.₅ target (µg/m³) <select id="pmTarget"><option>8</option><option selected>10</option><option>15</option></select></label>
+<div class="sheet"><table aria-label="Time to first modeled target after latest restart">
+<thead><tr><th>Room</th><th>Start SGT</th><th>First endpoint ≤ target</th></tr></thead>
+<tbody id="targetRows"></tbody></table></div>
+<small>Latest simulated restart, even if a later hold is open. Checks stop at the cursor, a data gap or interruption. First attainment does not imply sustained recovery. Illustrative targets only.</small></section>
+</div></div></details>
+<details id="ratePanel" class="fold"><summary><span id="rateTitle" translate="no"></span></summary><div class="body">
+<p id="coverage" translate="no"></p>
+<div class="sheet"><table aria-label="Modeled indoor PM₂.₅ through cursor · µg/m³"><thead><tr><th>ACH</th><th>Hourly mean</th><th>Peak</th></tr></thead><tbody id="results"></tbody></table></div>
+<small>Only normal hours count. Each new segment starts at 6 µg/m³. Shading follows the selected air exchange rate.</small></div></details>
+<details id="audit" class="fold"><summary id="auditTitle"></summary><div class="body">
+<p id="auditWhy"></p>
+<div class="sheet"><table aria-label="Current observation · updates in SGT"><thead><tr><th>Query</th><th>Updated</th><th>µg/m³</th><th>Decision</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+<small>Latest and Daily are overlapping queries to one provider. This snapshot shows only candidates for the selected hour.</small></div></details>
+<details id="terms" class="fold"><summary><span id="termsTitle" translate="no"></span></summary><div class="body">
+<h3>How restart works</h3><p>Any missing, delayed or unknown update puts the simulated mode on hold and resets confirmation. Restart after consecutive normal hourly slots. Count both directions, excluding the initial state. Wait counts only normal slots spent confirming. Intermittent loss also removes 10:00 and 12:00 from Simulate gaps. These are retrospective data-quality decisions, separate from the fixed-ACH model. No physical fan commands or safety judgments.</p>
+<h3>Model assumptions</h3><p>For duplicate hours, the latest valid update timestamp wins. Conflicting values at the same latest timestamp are excluded from every scenario. The indoor model starts at 6 µg/m³. Each outdoor reading represents the preceding hour, held constant for a one-hour mass balance. The room is well mixed, with full outdoor penetration, no indoor sources and particle removal of 0.6/h. Changing air exchange recomputes the entire displayed window. The 24 slots end at the latest observation. Delay is measured from observation to the provider’s update timestamp, not first delivery. The 60-minute cutoff is a demo assumption. Simulate gaps removes 08:00 and assigns a 90-minute update lag to 16:00 on the saved day. Neither issue occurred in the original archive. No assessment of safety or actual building performance.</p>
+<p>Fetch latest requests public regional values only. No automatic polling. Play advances through downloaded or saved hours. All times are Singapore time (UTC+8).</p>
+<label><input type="checkbox" id="motion"> Reduce motion</label></div></details>
+<nav id="related" class="links"></nav>
 <footer>Outdoor data · National Environment Agency, Singapore · <a href="https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view">PM₂.₅ via data.gov.sg</a> · Accessed <span id="access"></span> · <a href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence v1.0</a>.</footer>
-<small>Fetch latest requests public regional values only. No automatic polling. Play advances through downloaded or saved hours. All times are Singapore time (UTC+8).</small>
-<details><summary>Model assumptions</summary><p>For duplicate hours, the latest valid update timestamp wins. Conflicting values at the same latest timestamp are excluded from every scenario. The indoor model starts at 6 µg/m³. Each outdoor reading represents the preceding hour, held constant for a one-hour mass balance. The room is well mixed, with full outdoor penetration, no indoor sources and particle removal of 0.6/h. Changing air exchange recomputes the entire displayed window. The 24 slots end at the latest observation. Delay is measured from observation to the provider’s update timestamp, not first delivery. The 60-minute cutoff is a demo assumption. Simulate gaps removes 08:00 and assigns a 90-minute update lag to 16:00 on the saved day. Neither issue occurred in the original archive. No assessment of safety or actual building performance.</p></details>
 </main>
-<script src="air.js"></script><script src="outdoor.js"></script></html>
+<script src="../pages.js"></script><script src="air.js"></script><script src="outdoor.js"></script></html>
