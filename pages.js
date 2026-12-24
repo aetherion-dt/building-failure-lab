@@ -18,3 +18,23 @@ function experimentLinks(nav,root,current,lang){
   return link
  }))
 }
+
+// Keep the address in step with the page, so that a reload, another language or a copied link opens the same case.
+// Browsers limit how often it may change, so a drag is written once it rests.
+let addressTimer
+function keepAddress(values){
+ clearTimeout(addressTimer)
+ addressTimer=setTimeout(()=>{
+  const url=new URL(location.href)
+  for(const [key,value] of Object.entries(values)){
+   if(value===null)url.searchParams.delete(key)
+   else url.searchParams.set(key,value)
+  }
+  try{history.replaceState(null,'',url)}catch{}
+ },150)
+}
+// A whole number inside the limits, or the usual value.
+function addressNumber(query,key,low,high,usual){
+ const text=query.get(key),n=Number(text)
+ return text&&Number.isInteger(n)&&n>=low&&n<=high?n:usual
+}

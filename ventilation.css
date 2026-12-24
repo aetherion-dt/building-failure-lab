@@ -142,9 +142,9 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* Model annotations and camera controls */
-#vent #modelFrame{position:relative;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#vent #modelFrame{position:relative;isolation:isolate;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #vent #ventModel,#vent #labels{position:absolute;inset:0;width:100%;height:100%;display:block}
-#vent #ventModel{cursor:grab;touch-action:none}
+#vent #ventModel{cursor:grab;touch-action:pan-y}
 #vent #modelFrame[data-drag] *{cursor:grabbing}
 #vent #modelFrame[data-drag=pan] *{cursor:move}
 #vent #labels{pointer-events:none}
@@ -206,9 +206,10 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 #vent #airFull,#vent #airPast{stroke-width:1.6;vector-effect:non-scaling-stroke}
 #vent #airFull{stroke:var(--muted);stroke-dasharray:3 3;opacity:.65}
 #vent #airPast{stroke:var(--accent);fill:color-mix(in srgb,var(--accent) 13%,transparent)}
-#vent #atLine{stroke:var(--accent);stroke-width:1.6}
-#vent #nowDot{fill:var(--accent);stroke:var(--paper);stroke-width:1.5}
-#vent #seek{appearance:none;position:absolute;top:0;left:-8px;width:calc(100% + 16px);max-width:none;height:58px;touch-action:none;cursor:ew-resize;
+#vent #atLine{stroke:var(--accent);stroke-width:1.6;vector-effect:non-scaling-stroke}
+#vent #nowDot{width:9px;height:9px;background:var(--accent);box-shadow:0 0 0 1px var(--paper)}
+#vent :is(.dot,#nowDot){position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#vent #seek{appearance:none;position:absolute;top:0;left:-8px;width:calc(100% + 16px);max-width:none;height:58px;touch-action:pan-y;cursor:ew-resize;
  background:linear-gradient(to right,var(--accent) var(--position),var(--line) var(--position)) center bottom 9px/100% 5px no-repeat}
 #vent #seek::-webkit-slider-thumb{appearance:none;width:18px;height:18px;background:var(--accent);border-radius:50%;box-shadow:0 0 0 3px var(--paper);transform:translateY(17px)}
 #vent #seek::-moz-range-thumb{width:18px;height:18px;background:var(--accent);border:0;border-radius:50%;transform:translateY(17px)}
@@ -265,8 +266,8 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 #vent .chart polyline+polyline{stroke:var(--off);stroke-dasharray:5 4}
 #vent #response[data-active=success] polyline:first-of-type,#vent #response[data-active=failure] polyline:last-of-type{stroke-width:3.5}
 #vent .chart line{stroke:var(--ink);stroke-width:1.25}
-#vent .chart circle{r:.01;stroke:var(--supply);stroke-width:10;vector-effect:non-scaling-stroke}
-#vent .chart circle+circle{stroke:var(--off);stroke-width:7}
+#vent .dot{width:10px;height:10px;background:var(--supply)}
+#vent .dot+.dot{width:7px;height:7px;background:var(--off)}
 #vent #readPair{background:var(--stage);padding:8px 10px;border-radius:8px;font-size:13px}
 #vent #readPair strong{font-size:14px}
 #vent .focus{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
@@ -299,7 +300,7 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
  #vent{--tap:40px}
  #vent .modes button{min-height:var(--tap)}
  #vent .workspace{grid-template-columns:1fr}
- #vent .chart{min-height:176px}
+ #vent .chart{min-height:214px}
  #vent #lines div{display:flex}
  #vent #network [data-id]:nth-child(n+4){grid-column:span 2}
 }

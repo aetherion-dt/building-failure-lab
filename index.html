@@ -56,8 +56,9 @@
       <path class="markers" d="M60 0V40 M120 0V40 M270 0V40"/>
       <polyline id="airFull" fill="none"/>
       <path id="airPast" clip-path="url(#past)"/>
-      <g id="atLine"><path d="M0 0V40"/><circle id="nowDot" r="3.8"/></g>
+      <path id="atLine" d="M0 0V40"/>
      </svg>
+     <i id="nowDot"></i>
      <input type="range" id="seek" min="0" max="90" step="0.05" value="5">
     </div>
     <div id="events"><button data-at="0"></button><button data-at="10"></button><button data-at="20"></button><button data-at="45"></button><button data-at="90"></button></div>
@@ -79,8 +80,8 @@
       <svg viewBox="0 0 540 148" preserveAspectRatio="none" aria-hidden="true">
        <path class="guides" d="M0 4H540 M0 74H540 M0 144H540"/>
        <path class="interval"/><polyline/><polyline/><line y1="0" y2="148"/>
-       <circle r="5"/><circle r="5"/>
       </svg>
+      <i class="dot"></i><i class="dot"></i>
       <input id="plotSeek" type="range" min="0" max="90" value="16" step=".05">
       <div class="ticks"></div>
      </div>

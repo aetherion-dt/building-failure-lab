@@ -51,7 +51,8 @@ function recoveryPlot(root, tr, onSeek){
   bar.value=t
   const cursor=find('line')
   cursor.setAttribute('x1',x(t));cursor.setAttribute('x2',x(t))
-  all('circle').forEach((c,j)=>{c.setAttribute('cx',x(t));c.setAttribute('cy',y(readings[j]))})
+  // The drawing stretches with its frame, so the round marks stand above it.
+  all('.dot').forEach((dot,j)=>{dot.style.left=x(t)/5.4+'%';dot.style.top=y(readings[j])/1.48+'%'})
   all('#lines b').forEach((el,j)=>el.textContent=display(readings[j]))
   root.dataset.active=ok?'success':'failure'
   // The difference matches a subtraction of the two readings as shown.

@@ -1,5 +1,18 @@
 'use strict'
 
+// A finger that moves up or down scrolls the page (touch-action: pan-y). Hold such moves back until the finger goes
+// sideways, so that scrolling past the drawing does not tilt it.
+function letPageScroll(surface){
+ let first=null
+ surface.addEventListener('pointerdown',e=>{first=e.pointerType==='touch'&&!first?e:null},true)
+ surface.addEventListener('pointermove',e=>{
+  if(e.pointerId!==first?.pointerId)return
+  if(Math.abs(e.clientX-first.clientX)>Math.abs(e.clientY-first.clientY))first=null
+  else e.stopImmediatePropagation()
+ },true)
+ for(const end of ['pointerup','pointercancel'])surface.addEventListener(end,()=>{first=null},true)
+}
+
 // Depth-tested drawing surface shared by the building and the kitchen.
 // Coordinates are schematic. X runs right, Y runs away from the viewer, Z is height.
 // The caller supplies three callbacks: build() for fixed parts, moving() for air and
@@ -136,6 +149,7 @@ function createStage({canvas,host,tags,home,tap,build,moving,labels,posed,lost,a
   gl.drawArrays(gl.TRIANGLES,0,n)
  }
  function refresh(){dirty=true;repaint()}
+ letPageScroll(host)
  const orbit=createOrbit(host,home,refresh,tap)
  function pose(){
   const view=orbit.view()

@@ -25,14 +25,17 @@
  }
  const success=T('기동 성공','Starts','起動成功'),failure=T('기동 실패','Start fails','起動失敗')
  const keys=Object.keys(names)
- const faults=new Set(['North','South'])
+ const usual='North,South'
+ const faults=new Set((request.get('faults')??usual).split(',').filter(id=>keys.includes(id)))
  const tab=(id,pressed)=>$(id).setAttribute('aria-pressed',String(pressed))
- let timed=request.get('mode')!=='instant',ok=true,focus=-1,frame=null,at=5,duration=60
+ const place=name=>rooms.findIndex(r=>r[0]===name)
+ let timed=request.get('mode')!=='instant',ok=request.get('start')!=='fail',focus=place(request.get('room')),frame=null
+ let at=addressNumber(request,'t',0,90,5),duration=Math.round(addressNumber(request,'hold',15,180,60)/15)*15
  const seek=$('seek')
 
  const timeText=t=>[Math.floor(t),Math.floor(t*60+1e-6)%60].map(n=>String(n).padStart(2,'0')).join(':')
  const fanDelay=()=>+$('fan').value,ductDelay=()=>+$('duct').value
- $('fan').value=3;$('duct').value=2
+ $('fan').value=addressNumber(request,'fan',0,10,3);$('duct').value=addressNumber(request,'duct',0,10,2);$('duration').value=duration
  function paint(dark){
   root.dataset.theme=dark?'dark':'light'
   const label=dark?T('밝은 화면','Light theme','ライト表示'):T('어두운 화면','Dark theme','ダーク表示')
@@ -140,7 +143,8 @@
   const x=t*6
   $('traceClip').setAttribute('width',x)
   $('atLine').setAttribute('transform','translate('+x+' 0)')
-  $('nowDot').setAttribute('cy',chartY(r.peak))
+  // The trace is 39 px high for 40 units.
+  $('nowDot').style.left=x/5.4+'%';$('nowDot').style.top=chartY(r.peak)*39/40+'px'
   const changes=[]
   if(ids.length){
    changes.push([10,actions[1]])
@@ -302,6 +306,14 @@
    if(node.lastChild.textContent!==states[state])node.lastChild.textContent=states[state]
    node.setAttribute('aria-pressed',faults.has(id))
   })
+  if(frame===null)remember()
+ }
+ const measures=[null,'people','energy']
+ function remember(){
+  const list=keys.filter(id=>faults.has(id)).join(',')
+  keepAddress({faults:list===usual?null:list||'none',start:ok?null:'fail',fan:fanDelay()===3?null:fanDelay(),duct:ductDelay()===2?null:ductDelay(),
+   mode:timed?null:'instant',t:Math.floor(at)===5?null:Math.floor(at),hold:duration===60?null:duration,
+   room:focus<0?null:rooms[focus][0],measure:measures[+$('measure').value]})
  }
  function openSetup(open){
   stop()
@@ -320,6 +332,7 @@
   cancelAnimationFrame(frame);frame=null
   playLabel(false)
   $('vent').classList.remove('playing')
+  remember()
  }
  function jump(t){
   stop()
@@ -361,5 +374,7 @@
  for(const slider of [$('fan'),$('duct')])slider.oninput=()=>{stop();render()}
 
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ $('room').value=focus
+ if(focus<0)$('measure').value=Math.max(0,measures.indexOf(request.get('measure')))
  stop();render()
 })()

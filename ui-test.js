@@ -59,8 +59,55 @@ async function test(){
       await page.tap('#returnScene')
       await page.tap('#leaveFixed')
       assert.ok(await page.isVisible('#play'))
+      // The address holds the case, so a reload or another language opens it again.
+      await page.tap('#setup')
+      await page.tap('[data-id="Forum"]')
+      await page.locator('#fan').fill('6')
+      await page.tap('#returnScene')
+      await page.tap('#failure')
+      await page.tap('[data-at="45"]')
+      await page.waitForFunction(()=>location.search.slice(1).split('&').sort().join()==='fan=6,faults=Forum,hold=15,lang=en,start=fail,t=45')
+      const kept=()=>page.evaluate(()=>[...document.querySelectorAll('#metrics b')].map(e=>e.dataset.value).concat(document.querySelector('#failure').getAttribute('aria-pressed'),document.querySelector('#seek').value))
+      const chosen=await kept()
       await page.reload()
+      assert.deepEqual(await kept(),chosen)
+      await page.goto(page.url().replace('lang=en','lang=ko'))
+      assert.deepEqual(await kept(),chosen)
+      await page.goto(page.url().replace(/\?.*/,'?lang=en&faults=none&t=999&fan=x&room=Nowhere'))
+      assert.deepEqual(await kept(),['0','0','597','false','5'])
+      await page.goto(page.url().replace(/\?.*/,'?lang=en'))
       assert.equal(await page.getAttribute('#timed','aria-pressed'),'true')
+      // Both marks are round and stand on their lines.
+      await page.tap('[data-at="45"]')
+      assert.deepEqual(await page.evaluate(()=>{
+        const box=document.querySelector('.chart').getBoundingClientRect()
+        return [...document.querySelectorAll('.chart .dot')].map((dot,i)=>{
+          const r=dot.getBoundingClientRect(),x=(r.left+r.width/2-box.left)/box.width*540,y=(r.top+r.height/2-box.top)/box.height*148
+          const line=document.querySelectorAll('.chart polyline')[i].getAttribute('points').split(' ').map(p=>p.split(',').map(Number)).find(p=>Math.abs(p[0]-x)<.6)
+          return [Math.round(r.width),Math.round(r.height),Math.abs(line[1]-y)<.6]
+        })
+      }),[[10,10,true],[7,7,true]])
+      assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#modelFrame')).touchAction),'pan-y')
+      if(width<768){
+        // One finger up over the drawing scrolls the page and leaves the view alone. Sideways it turns the view.
+        const touch=await page.context().newCDPSession(page)
+        const swipe=async(dx,dy)=>{
+          await page.locator('#modelFrame').evaluate(e=>e.scrollIntoView({block:'center'}))
+          const frame=await page.locator('#modelFrame').boundingBox(),x=frame.x+frame.width/2,y=frame.y+frame.height*.7
+          const marks=()=>page.locator('.roomMark').evaluateAll(nodes=>nodes.map(n=>n.style.left+n.style.top).join())
+          const before=[await page.evaluate(()=>scrollY),await marks()]
+          await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+          for(let i=1;i<=10;i++)await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i,y:y+dy*i}]})
+          await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+          await page.waitForTimeout(200)
+          return [await page.evaluate(()=>scrollY)-before[0]>60,await marks()!==before[1]]
+        }
+        assert.deepEqual(await swipe(0,-15),[true,false])
+        assert.deepEqual(await swipe(10,0),[false,true])
+        await page.tap('#homeView')
+        await page.evaluate(()=>scrollTo(0,0))
+      }
+      await page.goto(page.url().replace(/\?.*/,'?lang=en'))
       for(const success of [true,false]){
         await page.tap(success?'#success':'#failure')
         for(const minute of [0,10,20,23,24,25,32,44,45,48,49,50,60,90]){
