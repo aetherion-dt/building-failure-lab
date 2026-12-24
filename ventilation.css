@@ -282,7 +282,11 @@ body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0
 #vent #interpret{margin-top:12px}
 #vent footer{margin-top:18px;font-size:13px}
 #vent footer p{max-width:820px}
-#vent #related{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#vent #related{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin:14px 0}
+#vent #related a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:650;font-size:14px;text-decoration:none}
+#vent #related a:after{content:'→';color:var(--accent)}
+#vent #related a:hover{border-color:var(--accent)}
+#vent #source{display:inline-flex;align-items:center;min-height:40px;padding:0;border:0;background:none;color:var(--muted);font-size:14px;text-underline-offset:3px}
 
 @media(max-width:1080px){
  #vent .workspace{grid-template-columns:1.34fr 1fr}

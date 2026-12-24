@@ -137,6 +137,9 @@ async function check(){
     assert.ok(await page.isVisible('#flatFrame'))
     await page.goto('about:blank');await page.goto(url+'?lang=en#week')
     assert.ok(await page.isVisible('#week #coPeriods[open] button'))
+    await page.goto('about:blank');await page.goto(url+'?lang=en#records')
+    await page.waitForFunction(()=>{const r=document.querySelector('#records summary').getBoundingClientRect();return document.querySelector('#records').open&&r.top>=0&&r.top<200})
+    assert.deepEqual(await page.locator('#related a').evaluateAll(links=>links.map(a=>new URL(a.href).pathname.split('/').slice(-2).join('/'))),['building-failure-lab/','air-replay/outdoor.html','campus/','campus/campus.html'])
     await page.addInitScript(()=>{
       const get=HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext=function(kind,...rest){return kind==='webgl'?null:get.call(this,kind,...rest)}

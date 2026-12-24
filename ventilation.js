@@ -46,9 +46,7 @@
  document.querySelector('#vent h1').textContent=title
  document.title=title+' · Aetherion'
  set('eyebrow',T('모의 실험 · 방 6개 · 72명','Simulation · 6 rooms · 72 people','シミュレーション　/　6室・72人'))
- set('campus',T('100층 건물의 장애 범위','Faults across 100 floors','100階建ての障害範囲')+' →')
- set('air',T('조리실 후드와 실내 공기 기록','Kitchen hood and indoor air records','厨房フードと室内空気の記録')+' →')
- for(const id of ['campus','air'])$(id).search='?lang='+lang
+ experimentLinks($('related'),'','',lang)
  set('timed',T('시간 재생','Timeline','時系列'))
  set('instant',T('고정 조건','Fixed run','固定条件'))
  set('leaveFixed',T('시간 재생으로 돌아가기','Back to the timeline','時系列に戻る'))

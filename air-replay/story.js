@@ -234,13 +234,14 @@
  if(!space)lostSpace()
  show(location.hash==='#flow'?'flat':'space')
  addEventListener('hashchange',()=>{if(location.hash==='#flow')show('flat')})
+ const openRecords=()=>{
+  if(location.hash!=='#records')return
+  get('records').open=true
+  requestAnimationFrame(()=>get('records').scrollIntoView())
+ }
+ addEventListener('load',openRecords);addEventListener('hashchange',openRecords)
 
- get('related').setAttribute('aria-label',T('다른 환기 실험','More ventilation experiments','ほかの換気実験'))
- get('related').innerHTML=[
-  ['../',T('환기팬 고장과 복구','Fan failure and recovery','換気ファンの故障と復旧')],
-  ['outdoor.html',T('외기 PM₂.₅와 환기 재개 조건','Outdoor PM₂.₅ and restart rules','外気PM₂.₅と換気再開の条件')],
-  ['../campus/campus.html',T('100층 건물의 환기 장애 대응','Ventilation faults across 100 floors','100階建ての換気障害対応')]
- ].map(([href,name])=>`<a href="${href}${request.get('lang')?'?lang='+encodeURIComponent(request.get('lang')):''}">${name}</a>`).join('')
+ experimentLinks(get('related'),'../','air-replay/',lang)
  get('recordsTitle').innerHTML=T('기록 재생 실험실','Record replay lab','記録再生ラボ')+' <small>'+T('사무실·공장 조건, 재실 파일, 늦거나 빠진 측정값','Office and factory, occupancy files, late and missing samples','オフィスと工場、在室ファイル、遅れや欠けのある測定値')+'</small>'
  get('pickName').textContent=T('재실 JSON 열기','Open occupancy JSON','在室JSONを開く')
  get('records').ontoggle=()=>{if(!get('records').open)pause()}
