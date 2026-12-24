@@ -347,7 +347,7 @@
   const bottom=$('events').getBoundingClientRect().bottom
   if(bottom>innerHeight-8){
    const view=document.querySelector('#vent .view').getBoundingClientRect()
-   const dy=Math.min(view.top-58,bottom-innerHeight+12)
+   const dy=Math.min(view.top-58-(narrow.matches?$('metrics').offsetHeight+8:0),bottom-innerHeight+12)
    if(dy>0)window.scrollBy({top:dy,behavior:calm()?'instant':'smooth'})
   }
   playLabel(true)
@@ -374,6 +374,11 @@
  for(const slider of [$('fan'),$('duct')])slider.oninput=()=>{stop();render()}
 
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ // One column: the readings stay beside the switch that changes them, above the drawing.
+ const inspector=document.querySelector('.inspector'),narrow=matchMedia('(max-width:899px)')
+ const arrange=()=>narrow.matches?$('scene').before($('metrics')):inspector.prepend($('metrics'))
+ narrow.addEventListener('change',arrange);arrange()
+ $('vent').classList.toggle('framed',self!==top)
  $('room').value=focus
  if(focus<0)$('measure').value=Math.max(0,measures.indexOf(request.get('measure')))
  stop();render()
