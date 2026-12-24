@@ -19,7 +19,7 @@ function kitchenSection(svg,T){
  const $=id=>svg.querySelector('#'+id)
  // The text factor grows as the drawing shrinks, so labels stay at 12 screen pixels or more.
  const wide=f=>({f,W:800,H:396,left:92,right:708,roof:56,floor:360,cook:[182,164,296],pot:[84,34],hood:[180,172,134,72],stub:46,
-  ribbon:44,crowd:[430,32,2.35],fan:[118,30],inlet:[306,30],tag:[504,70,168],turn:248,reach:480,
+  ribbon:44,crowd:[430,32,2.35],fan:[118,30],inlet:[306,30],tag:[494,70,168],turn:248,reach:480,
   quiet:(mid,mouth)=>[[mid-124,mouth+22,mid-24,mouth+66],[402,176,596,216],[590,92,680,142],[mid-112,100,mid-26,130],[96,250,140,340]]})
  const slim=f=>({slim:true,f,W:356,H:292+14*f,left:30,right:306,roof:38,floor:272,cook:[92,84,218],pot:[50,22],hood:[100,132,104,42],stub:26,
   ribbon:26,crowd:[182,15,1.3],fan:[128,17],inlet:[236,17],tag:[236,48,122],turn:194,reach:236,

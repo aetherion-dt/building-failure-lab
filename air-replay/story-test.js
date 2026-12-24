@@ -4,7 +4,7 @@ const {simulateAir,presets}=require('./air')
 const {sourceBalance}=require('./air-flow')
 const url=require('node:url').pathToFileURL(require.resolve('./index.html')).href
 const [volume,,release,ach]=presets['School kitchen']
-const wide={ko:1440,en:820,ja:390},phone={ko:390,en:320,ja:320}
+const wide={ko:1440,en:1240,ja:820},phone={ko:390,en:320,ja:320}
 async function check(){
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
   try{
@@ -49,6 +49,14 @@ async function check(){
         const b=sourceBalance(release,ach,cooking,active,vent,pm-6,volume)
         const shown=Math.round(pm).toLocaleString('en')+' µg/m³'
         assert.equal(await page.textContent('#value'),shown)
+        // The reading card keeps clear of every other label.
+        assert.deepEqual(await page.evaluate(()=>{
+          const card=document.querySelector('#reading rect').getBoundingClientRect()
+          return [...document.querySelector('#reading').ownerSVGElement.querySelectorAll('text')].filter(e=>!e.closest('#reading')&&e.textContent.trim()).filter(e=>{
+            const r=e.getBoundingClientRect()
+            return r.width&&r.left<card.right+3&&card.left-3<r.right&&r.top<card.bottom&&card.top<r.bottom
+          }).map(e=>e.textContent)
+        }),[])
         assert.ok((await text('#stateLine')).includes(shown))
         assert.equal(await page.locator('#cloud .on').count(),Math.round(pm/5))
         assert.equal(await page.getAttribute('#flatFrame','data-hood'),active?'on':'off')
