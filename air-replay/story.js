@@ -121,7 +121,6 @@
  const space=kitchenScene(get('spaceFrame'),T,{lost:lostSpace})
  const canvas=get('stCanvas'),paper=canvas.getContext('2d')
  paper.scale(2,2)
- letPageScroll(canvas)
  const camera=window.attachOrbit(canvas,{lang,container:get('orbitControls'),onChange(){if(mode==='bim')paintBim()},onPick(x,y){if(mode==='bim')bim.pickAt(x,y)},onReset(){bim?.home()}})
  const angle=()=>{const v=camera.read(),k=Math.min(canvas.clientWidth/520,canvas.clientHeight/306)||1;return {...v,dx:v.dx/k,dy:v.dy/k}}
  const bim=window.taltechView?.(canvas,get('bimSlot'),()=>paintBim(),angle,()=>camera.reset())
