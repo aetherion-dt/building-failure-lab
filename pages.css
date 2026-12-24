@@ -27,6 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 #lab :is(p,small){color:var(--muted)}
 #lab small{font-size:13px}
 #lab a{color:var(--accent);text-underline-offset:3px}
+#lab .sourceLink{display:inline-flex;align-items:center;min-height:var(--tap)}
 /* The shared site header already carries the page title. */
 #lab>.title{margin-bottom:12px}
 body:has(#labsPath) #lab>.title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -251,7 +251,7 @@
  data.innerHTML=`<summary><span>${T('싱가포르 실외 PM₂.₅ 관측','Outdoor PM₂.₅ in Singapore','シンガポールの屋外PM₂.₅')} <small id="stState">${T('NEA 1시간 평균 · 누르면 조회 안내','NEA one-hour mean · open to look up','NEA 1時間平均・開いて照会')}</small></span></summary>
   <div class="body"><p id="stStamp">${T('조회를 누르면 브라우저가 싱가포르 NEA 공개 API에 연결합니다. 받은 값은 위 모의실험에 쓰지 않습니다.','Look up connects this browser to the public NEA API in Singapore. The readings are not used in the simulation above.','照会するとブラウザがシンガポールNEAの公開APIに接続します。取得した値は上の模擬実験には使いません。')}</p>
   <div id="stPlot"></div><div class="bar"><button id="stRefresh">${T('실외 관측 조회','Look up outdoor readings','屋外の観測値を照会')}</button>
-  <a target="_blank" rel="noopener" href="https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view">${T('원본 출처','Source','出典')} ↗</a></div>
+  <a class="sourceLink" target="_blank" rel="noopener" href="https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view">${T('원본 출처','Source','出典')} ↗</a></div>
   <p class="source"><a rel="noopener" target="_blank" href="https://www.airgradient.com/documentation/kb/global-indoor-air-quality-dataset/">AirGradient</a> ${T('실내 관측','indoor readings','室内観測')} · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · ${T('최근 공개 표본의 중앙값은 소스의 reference.py로 확인합니다.','reference.py in the source reports the median of recent public samples.','最近の公開標本の中央値はソースのreference.pyで確認できます。')}</p></div>`
  const status=get('stState'),rows=get('stPlot')
  const stampText=seconds=>new Date(seconds*1000).toISOString().slice(0,16).replace('T',' ')+' UTC'

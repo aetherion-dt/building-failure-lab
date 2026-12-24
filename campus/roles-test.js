@@ -30,6 +30,19 @@ async function check(){
             if(text&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')out.push('clipped '+e.textContent)
             if(touch&&e.matches('button,a,summary,label')&&e.getBoundingClientRect().height<39.9)out.push('small target '+e.textContent)
           }
+          // Status badges keep a contrast of 4.5 on their tinted background.
+          const pen=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true})
+          const light=(...layers)=>{
+            for(const color of layers){pen.fillStyle=color;pen.fillRect(0,0,1,1)}
+            const [r,g,b]=[...pen.getImageData(0,0,1,1).data].map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+            return .2126*r+.7152*g+.0722*b
+          }
+          for(const e of document.querySelectorAll('#inbox i')){
+            if(!shown(e))continue
+            const paper=getComputedStyle(e.closest('button')).backgroundColor,style=getComputedStyle(e)
+            const pair=[light(paper,style.backgroundColor),light(style.color)].sort((x,y)=>y-x)
+            if((pair[0]+.05)/(pair[1]+.05)<4.5)out.push('low contrast '+e.textContent)
+          }
           const card=[...document.querySelectorAll('#desk .card')].filter(shown).map(c=>[c,c.getBoundingClientRect()])
           for(const [c,r] of card)for(const e of c.querySelectorAll('b,span,i,small,button')){
             const b=e.getBoundingClientRect()

@@ -45,7 +45,7 @@
 #desk #inbox b{font-weight:750}
 #desk #inbox span{font-weight:500;color:var(--muted)}
 #desk #inbox i{font-style:normal;font-size:13px;color:var(--muted);border-radius:7px;padding:2px 8px;min-width:74px;text-align:center}
-#desk #inbox [data-stage=wait] i{color:var(--off);background:color-mix(in srgb,var(--off) 11%,var(--paper))}
+#desk #inbox [data-stage=wait] i{color:var(--off);background:color-mix(in srgb,var(--off) 7%,var(--paper))}
 #desk #inbox [data-stage=done] i{color:var(--supply);background:color-mix(in srgb,var(--supply) 11%,var(--paper))}
 #desk #inbox .arrived{animation:arrived 1.6s ease-out}
 @keyframes arrived{0%,35%{background:color-mix(in srgb,var(--off) 22%,var(--paper))}}
