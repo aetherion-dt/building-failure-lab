@@ -164,6 +164,7 @@ node ui-test.js
 node language-test.js
 node difference-test.js
 node phone-test.js
+node campus/campus-test.js
 ```
 
 ### Verification results
@@ -175,6 +176,8 @@ node phone-test.js
 | Early primary recovery | Four timings passed | At minutes 20, 23, 24.999 and 25, check cancellation, room supply, energy and Forum CO₂ |
 | Browser interaction | Four widths passed | 320, 390, 768 and 1280 pixels at 844 pixels high |
 | Printed differences | Seven screens passed | Every difference equals a subtraction of the rounded values printed next to it |
+| Phone fields | 40 fields passed | No field on a touch phone uses text under 16 px, so a tap does not zoom the page |
+| 100-floor page | Seven widths passed | Fault order against a separate closed form, counts before and after a trial repair, links, keyboard and search. Nothing moves on a press and every value stays inside its cell |
 
 Delay checks sample both sides of startup and arrival boundaries for both outcomes and nine delay pairs, including zero and maximum settings. Browser checks also verify the four delayed checkpoints above.
 
