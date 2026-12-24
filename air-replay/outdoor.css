@@ -37,7 +37,8 @@
 .strip .Hold,#keys .Hold{background:var(--off)}
 .strip .Wait,#keys .Wait{background:color-mix(in srgb,var(--off) 12%,var(--paper));border-color:var(--off)}
 .strip span:last-child{outline:2px solid var(--ink);outline-offset:1px}
-#lab #seek{display:block;margin:8px 4px 0 22px;width:calc(100% - 26px)}
+/* The ends of the slider stand under the middle of the first and last hour: half an hour in from the axis, less half a handle. */
+#lab #seek{--half:calc((100% - 46px)/48);display:block;margin:8px calc(6px + var(--half)) 0 calc(24px + var(--half));width:calc(100% - 30px - 2*var(--half))}
 #clockRow{margin-top:4px}
 #lab #play{min-width:88px;background-color:#185cce;color:#fff;border-color:#185cce}
 #lab #time{display:grid;line-height:1.25;color:var(--ink)}

@@ -201,6 +201,15 @@ async function check(){
     assert.match(await p.innerText('#status'),/SIMULATED/)
     assert.equal(await p.innerText('#outdoorNow'),'11.0')
     await layout(p,width)
+    // The handle, 16 pixels wide, stands under the hour it selects.
+    for(const [hour,end] of [['0','left'],['23','right']]){
+      await p.fill('#seek',hour)
+      const off=await p.evaluate(end=>{
+        const line=document.querySelector('#chart .cursor').getBoundingClientRect(),track=document.querySelector('#seek').getBoundingClientRect()
+        return track[end]+(end==='left'?8:-8)-(line.left+line.right)/2
+      },end)
+      assert.ok(Math.abs(off)<1,width+' '+hour+' '+off)
+    }
     await p.click('#terms summary')
     assert.equal(await p.innerText('#play'),'Step')
     await p.click('#play')
