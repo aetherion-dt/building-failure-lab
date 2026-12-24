@@ -46,7 +46,7 @@ The list ranks the faults by the people in zones that would pass 1,000 ppm CO₂
 
 ## Quick start
 
-Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [stage.js](stage.js), [response.js](response.js), [orbit.js](orbit.js), [scene.js](scene.js), [pages.js](pages.js), [ventilation.js](ventilation.js) and [ventilation.css](ventilation.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
+Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [stage.js](stage.js), [response.js](response.js), [orbit.js](orbit.js), [scene.js](scene.js), [pages.js](pages.js), [ventilation.js](ventilation.js), [ventilation.css](ventilation.css) and [lists.css](lists.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
 
 - **Fixed run** compares a fixed duration with and without standby coverage. Append `?mode=instant` to open this view directly.
 - **Timeline** opens at minute 5, before the outage. Keep both branches selected, advance to minute 49 and choose **People affected** to reproduce the recovery view. The moon icon switches to the dark palette without changing simulation time.
@@ -163,7 +163,7 @@ If Chrome stable is missing, run `npx playwright install chrome` first. This ins
 node ui-test.js
 node language-test.js
 node difference-test.js
-node phone-test.js
+node fields-test.js
 node campus/campus-test.js
 ```
 
@@ -176,7 +176,7 @@ node campus/campus-test.js
 | Early primary recovery | Four timings passed | At minutes 20, 23, 24.999 and 25, check cancellation, room supply, energy and Forum CO₂ |
 | Browser interaction | Four widths passed | 320, 390, 768 and 1280 pixels at 844 pixels high |
 | Printed differences | Seven screens passed | Every difference equals a subtraction of the rounded values printed next to it |
-| Phone fields | 40 fields passed | No field on a touch phone uses text under 16 px, so a tap does not zoom the page |
+| Fields and lists | Eight views passed | At 320, 390 and 1440 px every drop-down list has the height of the buttons beside it, and no field on a touch phone uses text under 16 px |
 | 100-floor page | Seven widths passed | Fault order against a separate closed form, counts before and after a trial repair, links, keyboard and search. Nothing moves on a press and every value stays inside its cell |
 
 Delay checks sample both sides of startup and arrival boundaries for both outcomes and nine delay pairs, including zero and maximum settings. Browser checks also verify the four delayed checkpoints above.
