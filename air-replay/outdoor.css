@@ -73,11 +73,12 @@
  #verdict{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}
  #lab .pair{grid-template-columns:minmax(0,1fr)}
 }
-@media(min-width:561px) and (max-width:899px){#lab #reason{min-height:44px}#origin{flex:1 1 200px}}
+@media(min-width:561px) and (max-width:899px){#lab #reason{min-height:44px}#origin{flex:1 1 60%}}
 @media(max-width:560px){
  #sources .seg{width:100%}
  #lab #sources .seg button{padding:0 6px}
- #origin{flex:1 1 0}
+ /* Room for the longest status, so the chart stays in place while fetching. */
+ #origin{flex:1 1 0;min-height:96px}
  #valueRow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px 14px}
  #lab #sources .seg button{white-space:normal;line-height:1.25}
  #verdict :is(th,td){padding:8px 4px}

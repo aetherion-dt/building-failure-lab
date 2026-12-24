@@ -454,6 +454,34 @@ async function check(){
     await p.close()
     console.log(width,lang,'layout checks passed')
   }
+  for(const width of [390,820,1440]){
+    // The address holds the saved day, the rate, the rule and the hour. A fetch leaves the chart where it is.
+    const p=await b.newPage({viewport:{width,height:844},offline:true})
+    await p.goto(url+'?lang=ko')
+    await p.click('#archive');await p.selectOption('#rate','3');await p.selectOption('#confirm','3');await p.fill('#seek','14')
+    await p.waitForFunction(()=>location.search==='?lang=ko&data=archive&rate=3&confirm=3&hour=14')
+    const read=()=>p.evaluate(()=>['outdoorNow','indoorNow','time','reason'].map(id=>document.getElementById(id).textContent))
+    const shown=await read()
+    await p.reload()
+    assert.deepEqual(await read(),shown)
+    assert.equal(await p.getAttribute('#archive','aria-pressed'),'true')
+    await p.evaluate(()=>{
+      window.tops=[]
+      new ResizeObserver(()=>tops.push(Math.round(document.querySelector('#chart').getBoundingClientRect().top+scrollY))).observe(document.querySelector('#origin'))
+      const timestamp=new Date(Math.floor(Date.now()/3600000)*3600000).toISOString()
+      window.fetch=async()=>new Response(JSON.stringify({code:0,data:{items:[{timestamp,updatedTimestamp:timestamp,readings:{pm25_one_hourly:{central:0}}}]}}))
+    })
+    const top=()=>p.evaluate(()=>Math.round(document.querySelector('#chart').getBoundingClientRect().top+scrollY)),before=await top()
+    for(let i=0;i<2;i++){
+      await p.click('#latest')
+      await p.waitForFunction(()=>!document.querySelector('#latest').disabled&&!document.querySelector('#refresh').hidden)
+      assert.equal(await top(),before)
+    }
+    assert.deepEqual([...new Set(await p.evaluate(()=>tops))].filter(y=>y!==before),[])
+    await p.waitForFunction(()=>location.search==='?lang=ko&rate=3&confirm=3')
+    await p.close()
+    console.log(width,'address and fetch checks passed')
+  }
   if(process.argv.includes('--live')){
     const p=await b.newPage()
     p.on('console',m=>console.log(m.text().slice(0,150)))

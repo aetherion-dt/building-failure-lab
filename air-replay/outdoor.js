@@ -260,7 +260,8 @@ if(typeof module!=='undefined')module.exports={targetTime,particleDeviation,insp
 if(typeof document!=='undefined')initOutdoor()
 function initOutdoor(){
   const $=id=>document.getElementById(id)
-  const lang=(window.labLocale?.lang||new URLSearchParams(location.search).get('lang')||document.documentElement.lang||'en').slice(0,2)
+  const query=new URLSearchParams(location.search)
+  const lang=(window.labLocale?.lang||query.get('lang')||document.documentElement.lang||'en').slice(0,2)
   const T=(ko,en,ja)=>lang==='ko'?ko:lang==='ja'?ja:en
   const modeName={Run:T('가동','Run','稼働'),Hold:T('보류','Hold','保留'),Wait:T('대기','Wait','待機')}
   const flagName={Missing:T('결측','Missing','欠測'),Delayed:T('지연','Late','遅延'),Unknown:T('시각 미상','No time','時刻不明'),Conflict:T('값 충돌','Conflict','不一致')}
@@ -353,6 +354,7 @@ function initOutdoor(){
   function pause(){
     clearInterval(timer)
     timer=null
+    remember(+$('seek').value)
     $('play').textContent=$('motion').checked?'Step':'Play'
   }
   function jump(index){
@@ -579,6 +581,12 @@ function initOutdoor(){
       gaps.map(r=>' · '+local(r.at).slice(11)+' '+T(flagName[quality(r)],quality(r),flagName[quality(r)])).join('')
     $('results').innerHTML=compare(slice).map(r=>'<tr class="'+(r.rate===+$('rate').value?'selected':'')+'"><td>'+r.rate+'</td><td>'+fmt(r.mean)+'</td><td>'+fmt(r.peak)+'</td></tr>').join('')
     drawChart(i,model)
+    if(!timer)remember(i)
+  }
+  // Fetched readings are not kept, so their hour is left out of the address.
+  function remember(i){
+    keepAddress({data:['archive','example'].find(id=>$(id).getAttribute('aria-pressed')==='true')??null,rate:$('rate').value==='1'?null:$('rate').value,
+      confirm:$('confirm').value==='2'?null:$('confirm').value,hour:i===rows.length-1||raw!==rows?null:i})
   }
   // One column per hour. The rule strips below repeat the same columns.
   const frame={left:32,right:14,top:24,floor:178,height:204}
@@ -636,7 +644,7 @@ function initOutdoor(){
     request=controller
     const timeout=setTimeout(()=>controller.abort(),12000)
     $('latest').disabled=true
-    $('status').textContent='Fetching public readings… Showing '+source
+    $('status').textContent='Fetching public readings…'
     try{
       const recent=await read(endpoint,controller.signal)
       const latest=recent.sort((a,b)=>b.at-a.at)[0]
@@ -692,7 +700,10 @@ function initOutdoor(){
     area.addEventListener('pointerdown',e=>{if(e.button)return;area.setPointerCapture(e.pointerId);move(e)})
     area.addEventListener('pointermove',e=>{if(area.hasPointerCapture(e.pointerId))move(e)})
   }
-  show('bursts')
+  for(const id of ['rate','confirm'])if([...$(id).options].some(o=>o.value===query.get(id)))$(id).value=query.get(id)
+  show(['archive','example'].find(id=>id===query.get('data'))||'bursts')
+  $('seek').value=addressNumber(query,'hour',0,rows.length-1,rows.length-1)
+  render()
   let drawn=0
   new ResizeObserver(([e])=>{if(e.contentRect.width!==drawn){drawn=e.contentRect.width;render()}}).observe($('chart'))
 }

@@ -9,13 +9,6 @@
 <div class="grow" id="origin"><b role="status" id="status"></b> <small id="stamp"></small></div>
 <button id="latest">Fetch latest</button>
 </div>
-<div id="refresh" hidden>
-<b>Changes since last fetch</b>
-<div id="changeCount" role="status"></div>
-<small>Full API window · PM₂.₅ in µg/m³ · SGT. Select a changed hour to inspect its current readings.</small>
-<div id="impact" aria-live="polite"></div>
-<div id="changedHours"></div>
-</div>
 <div id="hourBoard">
 <div id="figure">
 <div id="valueRow">
@@ -44,6 +37,13 @@
 <p id="trade" translate="no"></p>
 <div class="sheet"><table aria-label="Restart rules compared through current hour"><thead><tr><th>Samples</th><th>State</th><th>Switches</th><th>Wait h</th><th>Max h</th><th>Last start</th></tr></thead><tbody id="policy"></tbody></table></div>
 </div>
+</div>
+<div id="refresh" hidden>
+<b>Changes since last fetch</b>
+<div id="changeCount" role="status"></div>
+<small>Full API window · PM₂.₅ in µg/m³ · SGT. Select a changed hour to inspect its current readings.</small>
+<div id="impact" aria-live="polite"></div>
+<div id="changedHours"></div>
 </div>
 </section>
 <details id="rulesMore" class="fold"><summary><span id="rulesMoreTitle" translate="no"></span></summary><div class="body pair">
