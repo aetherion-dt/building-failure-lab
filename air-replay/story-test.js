@@ -65,7 +65,8 @@ async function check(){
         assert.equal(parseInt(await page.textContent('#roomShare'))||0,cooking?active?25:100:0)
         const row=key=>text(`#balance [data-key=${key}] dd`)
         for(const key of ['emitted','captured','room','carried','settled'])assert.equal((await row(key)).replace('−',''),(b[key]/1000).toFixed(1))
-        assert.equal((await row('net')).replace('−','-').replace('+',''),(b.net/1000).toFixed(1).replace(/^-0\.0$/,'0.0'))
+        const net=+['room','carried','settled'].map(key=>+(b[key]/1000).toFixed(1)).reduce((a,c)=>a-c).toFixed(1)
+        assert.equal(await row('net'),(net>0?'+':net<0?'−':'')+Math.abs(net).toFixed(1))
         // Labels stay inside the frame and clear of each other.
         assert.deepEqual(await page.evaluate(()=>{
           const frame=document.querySelector('#flatFrame').getBoundingClientRect()

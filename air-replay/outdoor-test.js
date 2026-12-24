@@ -252,7 +252,7 @@ async function check(){
     await p.selectOption('#pmTarget','10')
     const paired=()=>p.locator('#pairedRows tr:nth-child(2)').innerText()
     assert.match(await paired(),/No restart/)
-    assert.match(await p.innerText('#pairedRows'),/14.86.*8.94.*14.94.*-6.01/)
+    assert.match(await p.innerText('#pairedRows'),/14.86.*8.94.*14.94.*-6.00/)
     await p.fill('#seek','10')
     assert.match(await paired(),/9.65.*15.16.*-5.51/)
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))

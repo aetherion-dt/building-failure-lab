@@ -88,8 +88,9 @@
   // The slider covers the half of the axis after "now". Its minute stands in the other half.
   get('when').style.gridTemplateColumns=x(NOW)-9+'px '+(x(60)-x(NOW)+18)+'px'
   put(get('when').firstChild,T(`${minute}분 예상`,`At minute ${minute}`,`${minute}分の予測`))
-  const diff=at[0]-at[1]
-  ;[amount(at[0],key),amount(at[1],key),(diff>=.05?'−':'')+amount(diff,key)].forEach((value,i)=>{
+  // The difference matches a subtraction of the two values as shown.
+  const pair=at.map(v=>amount(v,key)),[left,fixed]=pair.map(v=>+v.replace(/,/g,'')),diff=fixed-left
+  ;[...pair,(diff>0?'+':diff<0?'−':'')+amount(Math.abs(diff),key)].forEach((value,i)=>{
    put(get('outcome').children[i].children[1],value);put(get('outcome').children[i].children[2],m.unit.trim())
   })
  }

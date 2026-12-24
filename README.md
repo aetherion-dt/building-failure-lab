@@ -159,6 +159,8 @@ If Chrome stable is missing, run `npx playwright install chrome` first. This ins
 
 ```sh
 node ui-test.js
+node language-test.js
+node difference-test.js
 ```
 
 ### Verification results
@@ -169,6 +171,7 @@ node ui-test.js
 | Compound faults | 1,024 cases passed | All 512 fault subsets under two start outcomes at 60 minutes, checked against a separate branch truth table and fixed room expectations |
 | Early primary recovery | Four timings passed | At minutes 20, 23, 24.999 and 25, check cancellation, room supply, energy and Forum CO₂ |
 | Browser interaction | Four widths passed | 320, 390, 768 and 1280 pixels at 844 pixels high |
+| Printed differences | Seven screens passed | Every difference equals a subtraction of the rounded values printed next to it |
 
 Delay checks sample both sides of startup and arrival boundaries for both outcomes and nine delay pairs, including zero and maximum settings. Browser checks also verify the four delayed checkpoints above.
 

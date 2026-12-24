@@ -475,7 +475,8 @@ function initOutdoor(){
         cell.textContent=r.restart===null?'No restart in latest incident':'Missing adjacent data'
       }else{
         row.cells[0].append(document.createElement('br'),local(slice[r.restart].at).slice(11))
-        for(const v of [c.before,c.after,c.paused,c.effect])row.insertCell().textContent=v.toFixed(2)
+        const [before,after,paused]=[c.before,c.after,c.paused].map(v=>v.toFixed(2))
+        for(const v of [before,after,paused,(after-paused).toFixed(2)])row.insertCell().textContent=v
       }
       return row
     }))

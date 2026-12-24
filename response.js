@@ -11,7 +11,7 @@ function recoveryPlot(root, tr, onSeek){
  bar.setAttribute('aria-label',tr('그래프에서 시간 이동','Scrub chart','グラフで時刻を選択'))
  bar.oninput=()=>onSeek(+bar.value)
  all('#lines span').forEach((s,k)=>s.textContent=k?tr('기동 실패','Failed start','起動失敗'):tr('기동 성공','Started','起動成功'))
- let signature='',curves,display,x,y
+ let signature='',curves,display,shown,x,y
  function prepare(timed,ids,fan,duct,focus){
   const kind=+metric.value
   const signatureNext=JSON.stringify([timed,ids,fan,duct,kind,kind===0?focus:-1])
@@ -21,6 +21,7 @@ function recoveryPlot(root, tr, onSeek){
   bar.min=first;bar.max=end;bar.step=timed ? 0.05 : 15
   const fmt=v=>kind===2?v.toFixed(2):String(Math.round(v))
   display=v=>fmt(v)+' '+units[kind]
+  shown=v=>+fmt(v)
   curves=[true,false].map(ok=>Array.from({length:1+(end-first)/step},(_,i)=>{
    const t=first+step*i
    const r=timed?timeline(ids,t,ok,fan,duct):simulate(ids,t,ok)
@@ -53,7 +54,8 @@ function recoveryPlot(root, tr, onSeek){
   all('circle').forEach((c,j)=>{c.setAttribute('cx',x(t));c.setAttribute('cy',y(readings[j]))})
   all('#lines b').forEach((el,j)=>el.textContent=display(readings[j]))
   root.dataset.active=ok?'success':'failure'
-  const gap=readings[0]-readings[1],v=display(Math.abs(gap))
+  // The difference matches a subtraction of the two readings as shown.
+  const gap=shown(readings[0])-shown(readings[1]),v=display(Math.abs(gap))
   const zero=v.startsWith('0 ')||v.startsWith('0.00 ')
   find('#readPair strong').textContent=(zero?'':gap>0?'+':'−')+v
   bar.setAttribute('aria-valuetext',Math.floor(t)+'′ · '+readings.map(display).join(' / '))

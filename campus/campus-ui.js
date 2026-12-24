@@ -40,9 +40,10 @@ function floorImpact(u,s,done,animate=false){
   get('detail').dataset.phase=phase
   const unit=key==='co2'?' ppm':' µg/m³'
   const format=v=>(v>0?'+':'')+v.toFixed(1)
+  const change=(a,b)=>+(a.toFixed(1)-b.toFixed(1)).toFixed(1)
   const base=u.fault?s.reduced:s.before
   const label=!u.fault?tr('Normal','정상','正常'):done?tr('Recovered','복구','復旧'):tr('Preview','복구 예측','復旧予測')
-  get('impactStatus').textContent=s.count?label+' · '+format(s.restored[key]-base[key])+unit:tr('Comparison unavailable','비교 불가','比較不可')
+  get('impactStatus').textContent=s.count?label+' · '+format(change(s.restored[key],base[key]))+unit:tr('Comparison unavailable','비교 불가','比較不可')
   get('impactNote').textContent=tr('Simulated floor Δ · ','층별 모의 변화량 · ','階別の試算差 · ')+
     (u.fault?tr('Recovery − reduced at +15 min','15분 후 복구 − 저하 유지','15分後の復旧 − 低下継続'):tr('Normal at +15 min − snapshot','15분 후 정상 − 현재','15分後の正常 − 現在'))+
     tr(' · Bars scaled to largest absolute floor difference.',' · 가장 큰 층별 절댓값 기준',' · 階別の最大絶対値を基準に表示')
@@ -113,7 +114,7 @@ function show(message=''){
   get('rows').innerHTML=zones.map(z=>'<tr><td>'+z.id+'</td><td>'+(z.age===null?'Missing':z.age+' min')+'</td>'+
     (quality(z)==='Current'?'<td>'+z.co2+'</td><td>'+z.pm+'</td>':'<td colspan="2">Excluded</td>')+'</tr>').join('')
   if(done){
-    const difference=(key)=>(s.restored[key]-s.reduced[key]).toFixed(1)
+    const difference=(key)=>(s.restored[key].toFixed(1)-s.reduced[key].toFixed(1)).toFixed(1)
     const result=document.createElement('p')
     result.textContent='Δ vs reduced · CO₂ '+difference('co2')+' ppm · PM₂.₅ '+difference('pm')+' µg/m³'
     get('compare').append(result)

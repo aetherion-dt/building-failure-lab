@@ -109,7 +109,8 @@ async function check(){
             await page.fill('#ahead',String(t))
             const text=v=>v.toLocaleString('en',{minimumFractionDigits:digits,maximumFractionDigits:digits})
             const a=run.base[t][key],b=run.restored[t][key]
-            assert.deepEqual(await page.locator('#outcome b').allInnerTexts(),[text(a),text(b),(a-b>=.05?'−':'')+text(a-b)])
+            const drop=+(text(a).replace(',','')-text(b).replace(',','')).toFixed(digits)
+            assert.deepEqual(await page.locator('#outcome b').allInnerTexts(),[text(a),text(b),(drop>0?'−':'')+text(drop)])
             assert.match(await page.innerText('#when b'),new RegExp(t))
             assert.equal(await height(),steady,'the forecast moved the page')
           }

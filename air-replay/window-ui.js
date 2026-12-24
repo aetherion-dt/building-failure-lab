@@ -78,17 +78,19 @@ function showGuidance(place,w){
     return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+(t>=1440?' (+1d)':'')
   }
   for(const vent of [true,false]){
-    const {gap,gain,blocks}=peakGuidance(place,w,vent)
+    const {gap,gain,blocks,peaks}=peakGuidance(place,w,vent)
+    // The gap matches a subtraction of the two peaks in the table above.
+    const shown=(peaks[1].toFixed(1)-peaks[0].toFixed(1)).toFixed(1)
     const tr=target.insertRow()
     if(vent===el('vent').checked)tr.className='chosen'
     const cell=tr.insertCell()
     cell.colSpan=5
     const title=document.createElement('div')
-    title.textContent='Vent '+(vent?'on':'off')+' · Either hood setting · CO₂ peak gap '+gap.toFixed(1)+' ppm'
+    title.textContent='Vent '+(vent?'on':'off')+' · Either hood setting · CO₂ peak gap '+shown+' ppm'
     cell.append(title)
     const detail=document.createElement('small')
     detail.textContent=blocks.length?'Observe '+blocks.map(i=>clock(i)+'–'+clock(i+1)).join(' or ')+
-      ' · Mean gap reduction '+gain.toFixed(1)+' ppm':'No single observation narrows the peak gap.'
+      ' · Mean gap reduction '+(gap-gain<1e-8?shown:gain.toFixed(1))+' ppm':'No single observation narrows the peak gap.'
     cell.append(detail)
   }
 }
@@ -102,6 +104,7 @@ function showTrial(){
   el('lag').textContent=delay+' min'
   el('trialInfo').textContent='Ventilation '+(vent?'on':'off')+' · Same occupancy and release (minutes 10–35) · Both runs use a hood.'
   const row=(label,p,i)=>'<tr><td>'+label+'</td><td>'+p.toFixed(1)+'</td><td>'+i.toFixed(1)+'</td></tr>'
+  const change=key=>b[key].toFixed(1)-a[key].toFixed(1)
   el('trialRows').innerHTML=row('10 · Immediate',a.peak,a.area)+row((10+delay)+' · Selected',b.peak,b.area)+
-    row('Change',b.peak-a.peak,b.area-a.area)
+    row('Change',change('peak'),change('area'))
 }

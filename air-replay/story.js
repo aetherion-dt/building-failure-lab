@@ -176,13 +176,15 @@
    put(get(id).lastChild,whole(v))
    get(id).dataset.at=m;get(id).title=T(`${m}분으로 이동`,`Go to minute ${m}`,`${m}分へ移動`)
   }
-  const more=top-base
+  // Differences and sums use the rounded values on screen, so a reader can check them.
+  const more=Math.round(top)-Math.round(base)
   const [gap,fan]=get('peakText').children
-  put(gap,more<.05?T('두 조건이 같습니다.','Both runs are the same.','2つの条件は同じです。'):T(`${whole(more)} µg/m³ 더 높고 ${topAt}분에 나타납니다.`,`${whole(more)} µg/m³ higher, at minute ${topAt}.`,`${whole(more)} µg/m³高く、${topAt}分に現れます。`))
+  put(gap,top-base<.05?T('두 조건이 같습니다.','Both runs are the same.','2つの条件は同じです。'):!more?T('차이가 1 µg/m³보다 작습니다.','They differ by less than 1 µg/m³.','差は1 µg/m³未満です。'):T(`${whole(more)} µg/m³ 더 높고 ${topAt}분에 나타납니다.`,`${whole(more)} µg/m³ higher, at minute ${topAt}.`,`${whole(more)} µg/m³高く、${topAt}分に現れます。`))
   put(fan,s.vent?'':T('두 경우 모두 환기팬이 꺼진 결과입니다.','The room fan is off in both runs.','どちらも換気扇を止めた結果です。'))
+  const net=+['room','carried','settled'].map(key=>+amounts(s.balance[key])).reduce((a,b)=>a-b).toFixed(1)
   for(const row of get('balance').children){
    const key=row.dataset.key,v=s.balance[key],out=key==='captured'||key==='carried'||key==='settled'
-   put(row.lastChild,key==='net'?(v>49?'+':v<-49?'−':'')+amounts(Math.abs(v)):(out&&v>49?'−':'')+amounts(v))
+   put(row.lastChild,key==='net'?(net>0?'+':net<0?'−':'')+Math.abs(net).toFixed(1):(out&&v>49?'−':'')+amounts(v))
   }
   drawTrace(s)
  }

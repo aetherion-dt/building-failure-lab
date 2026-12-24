@@ -128,9 +128,13 @@ if(typeof module!=='undefined')Object.assign(module.exports,{parseWindow,bounds,
 // Hood capture changes particles only. Rank blocks once per ventilation setting.
 function peakGuidance(place,w,vent){
   if(!w?.counts.includes(null))return null
-  function spread(counts){
+  function range(counts){
     const series=bounds(place,false,vent,{counts})
-    return Math.max(...series.map(r=>r.upper))-Math.max(...series.map(r=>r.co2))
+    return [Math.max(...series.map(r=>r.co2)),Math.max(...series.map(r=>r.upper))]
+  }
+  function spread(counts){
+    const [low,high]=range(counts)
+    return high-low
   }
   const gap=spread(w.counts)
   let gain=0,blocks=[]
@@ -146,6 +150,6 @@ function peakGuidance(place,w,vent){
     if(reduction>gain+1e-8){ gain=reduction; blocks=[i] }
     else if(gain>0 && Math.abs(reduction-gain)<1e-8)blocks.push(i)
   })
-  return {gap,gain,blocks}
+  return {gap,gain,blocks,peaks:range(w.counts)}
 }
 if(typeof module!=='undefined')module.exports.peakGuidance=peakGuidance
