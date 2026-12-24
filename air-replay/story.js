@@ -105,9 +105,27 @@
    <path class="base" d="${line(runs.base)}"/><path class="chosen" d="${line(runs.now)}"/>
    <path class="timeLine" d="M${x(at)} ${plot.top}V${floor}"/>
    ${s.hood?`<g class="hoodStart"><path d="M${x(on)} ${floor}l-5 8h10z"/>${same&&s.lag===0?'':`<path class="rise" d="M${x(on)} ${floor}V${y(runs.now[on])}"/><text x="${x(on)+6}" y="${floor-7}">${T('후드 켬','Hood on','フード起動')}</text>`}</g>`:''}
-   ${same?'':`<text class="baseText" x="${x(36)}" y="${y(runs.base[35])+(nowTop>baseTop*1.6?-8:18)}">${T('동시에 켤 때 ','On time ','同時起動 ')}${whole(baseTop)}</text>`}
-   <text class="topText" x="${Math.min(x(nowAt)+7,w-plot.right-70)}" y="${Math.max(plot.top+11,y(nowTop)-6)}">${T('최고 ','Peak ','最高 ')}${whole(nowTop)}</text>
+   ${same?'':`<text class="baseText">${T('동시에 켤 때 ','On time ','同時起動 ')}${whole(baseTop)}</text>`}
+   <text class="topText">${T('최고 ','Peak ','最高 ')}${whole(nowTop)}</text>
    <circle class="baseDot" cx="${x(at)}" cy="${y(value(runs.base))}" r="4"/><circle class="dot" cx="${x(at)}" cy="${y(value(runs.now))}" r="5.5"/>`
+  // Each value takes the first place that no curve and no other label crosses.
+  const right=w-plot.right,placed=[...trace.querySelectorAll('.cookingText,.hoodStart text')].map(e=>{const b=e.getBBox();return [b.x,b.x+b.width,+e.getAttribute('y')]})
+  const height=(run,px)=>{const m=Math.max(0,Math.min(60,(px-plot.left)*60/(right-plot.left))),i=Math.min(59,Math.floor(m));return y(run[i]+(run[i+1]-run[i])*(m-i))}
+  const settle=(name,places)=>{
+   const node=trace.querySelector(name)
+   if(!node)return
+   const long=node.getComputedTextLength(),spots=places(long).map(([left,base])=>[Math.min(left,w-long-3),base])
+   const free=([left,base])=>base>=11&&base<floor&&placed.every(([a,b,other])=>b<=left||a>=left+long||Math.abs(other-base)>=12)&&[runs.base,runs.now].every(run=>{
+    const line=Array.from({length:Math.ceil(long/3)+2},(_,k)=>height(run,left-2+k*3))
+    return Math.max(...line)<base-12||Math.min(...line)>base+3
+   })
+   const [left,base]=spots.find(free)??spots[0]
+   node.setAttribute('x',left);node.setAttribute('y',base)
+   placed.push([left,left+long,base])
+  }
+  const climb=(left,base)=>Array.from({length:60},(_,k)=>[left,base-k])
+  settle('.topText',()=>[[x(nowAt)+7,Math.max(plot.top+11,y(nowTop)-6)],[x(nowAt)+7,y(nowTop)-6],[x(35)+2,y(nowTop)-6]])
+  settle('.baseText',long=>[[x(36),y(runs.base[35])+18],[x(34)-long,y(runs.base[34])-6],...climb(x(36),y(runs.base[35])-8),...climb(right-long,floor-4)])
   trace.setAttribute('aria-label',T('60분 동안의 실내 PM₂.₅. ','Indoor PM₂.₅ over 60 minutes. ','60分間の室内PM₂.₅。')+T('최고 ','Peak ','最高 ')+nowTop.toFixed(1)+' µg/m³ · '+nowAt+minute)
  }
  const minuteAt=e=>{
