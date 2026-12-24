@@ -6,9 +6,9 @@
 
 [Trace the two air paths](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en#flow). Move between minutes 14 and 15 in the kitchen scenario. The source emits 18 mg/min from minute 10 up to minute 35. With a five-minute delay the hood starts at minute 15 and captures 13.5 mg/min. The remaining 4.5 mg/min enters the room.
 
-![Hood capture, room dispersion and ventilation at minute 17](../docs/hood-flow.png)
+![Labelled kitchen at minute 17 with the hood, cooking counter, room fan, outdoor air and particles left in the room](../docs/hood-flow.png)
 
-Green arrows mark source capture, orange marks dispersion and blue shows the separate room fan and outdoor air exchange. Turning off that fan leaves passive exchange at 0.3 changes per hour. The model tracks a well-mixed room. The moving dots are schematic. The hood model ends at capture and makes no assumption about downstream filtration or discharge. Run `node air-flow.test.cjs` to reconcile the displayed rates with each one-minute model step.
+Green marks particles caught by the hood. Orange marks particles that stay in the room, one dot for each 5 µg/m³. Blue marks outdoor air and the separate room fan. Dashed outlines mark the filter and discharge duct, which the model leaves out. Turning off that fan leaves passive exchange at 0.3 changes per hour. The model tracks a well-mixed room. Dot positions are schematic. The hood model ends at capture and makes no assumption about downstream filtration or discharge. Run `node air-flow.test.cjs` to reconcile the displayed rates with each one-minute model step.
 
 The weekly CO₂ bars below the simulation use archived measurements. Select a day to inspect its intervals. A missing reading leaves the duration unobserved.
 
@@ -38,13 +38,13 @@ Choose **Compare dates** in the sensor replay and set a reference day. The mean 
 
 Open **TalTech sensor replay** and select PM₂.₅ on 22 March 2025. Jump to the peak and scrub through nearby intervals. Gray bands mark missing samples. The particulate record comes from a different device than temperature, humidity and CO₂. The [archived readings](SOURCES.md) have no confirmed connection to a kitchen or a ventilation incident. The link under the chart opens the same interval in the 3D building model, where temperature and CO₂ can be used as hypothetical initial conditions.
 
-Press **자동 시연** to explore the emission interval, extraction delay and post-release decay. The top chart compares immediate capture with the selected delay. The lower baseline plots retain the original initial conditions. Particle dots illustrate changes in a single well-mixed zone. They do not represent a computed flow field or individual exposure.
+Press **Auto demo** to explore the emission interval, extraction delay and post-release decay. The top chart compares immediate capture with the selected delay. The lower baseline plots retain the original initial conditions. Particle dots illustrate changes in a single well-mixed zone. They do not represent a computed flow field or individual exposure.
 
 **Public reference data.** The outdoor lookup sends a request to [NEA PM2.5 via data.gov.sg](https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view) under the [Singapore Open Data Licence](https://developers.data.gov.sg/open-data-licence). Readings are shown separately with their timestamps.
 
-For optional indoor observations run `python3 reference.py` with Python 3.10+ from this folder. Open the printed loopback URL and choose **실내 표본 조회**. The tool selects matching [AirGradient](https://www.airgradient.com/documentation/kb/global-indoor-air-quality-dataset/) public metadata and measurements on the first page, drops readings older than 15 minutes and calculates separate CO₂ and PM2.5 medians for at least five valid sites. Results are cached for five minutes. Provider and data source are AirGradient. Derived data retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). No station identifiers or coordinates are included in the response. This sample does not represent a specific building.
+For optional indoor observations run `python3 reference.py` with Python 3.10+ from this folder. Open the printed loopback URL and choose **Look up indoor samples**. The tool selects matching [AirGradient](https://www.airgradient.com/documentation/kb/global-indoor-air-quality-dataset/) public metadata and measurements on the first page, drops readings older than 15 minutes and calculates separate CO₂ and PM2.5 medians for at least five valid sites. Results are cached for five minutes. Provider and data source are AirGradient. Derived data retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). No station identifiers or coordinates are included in the response. This sample does not represent a specific building.
 
-Choose **모의 시작값으로 사용** to use these medians at minute zero. All later values are modeled. The optional tools do not require an API key. Run `node test.js` for deterministic checks and `node browser-test.js` with Playwright installed to test the UI.
+Choose **Use as start values** to use these medians at minute zero. All later values are modeled. The optional tools do not require an API key. Run `node test.js` for deterministic checks and `node browser-test.js` with Playwright installed to test the UI.
 
 Open index.html locally. The baseline uses synthetic observations. No equipment control or safety classification is provided.
 
@@ -60,13 +60,13 @@ Run `node test.js` for closed-form and replay checks. Run `node browser-test.js`
 
 When API responses overlap, each observation hour counts once. The newest valid provider update takes precedence, even if an older response arrives last. Identical repeats collapse into one reading. If the newest updates disagree, **! Conflict** marks the hour and both readings are withheld. This breaks the indoor series and resets restart confirmation. A newer unambiguous revision can resolve the conflict on the next fetch.
 
-Open [outdoor.html](outdoor.html) locally with [air.js](air.js) and [outdoor.js](outdoor.js) in the same directory. The saved day works offline. **Fetch latest** requests the latest Central Singapore reading and public date queries on demand. No key or location input is needed. A failed request leaves the previous series visible.
+Open [outdoor.html](outdoor.html) from this folder. It uses [air.js](air.js), [outdoor.js](outdoor.js) and [outdoor.css](outdoor.css) with the shared [pages.js](../pages.js) and [pages.css](../pages.css). The saved day works offline. **Fetch latest** requests the latest Central Singapore reading and public date queries on demand. No key or location input is needed. A failed request leaves the previous series visible.
 
-1. Select **Intermittent loss** to remove the 08:00, 10:00 and 12:00 slots and simulate a 90-minute update delay at 16:00 on 20 December 2026. These interruptions are synthetic.
+1. The page opens on **Intermittent loss**, which removes the 08:00, 10:00 and 12:00 slots and simulates a 90-minute update delay at 16:00 on 20 December 2026. These interruptions are synthetic.
 2. Compare all three rules through 23:00 Singapore time. One confirmation gives eight switches. Two and three confirmations both give four switches, with four and six total normal hours held back. The longest uninterrupted waits are one and two hours respectively.
-3. Choose three confirmations and jump to **14:00**. Two valid readings have followed the noon gap. One more is needed. Use **Full window** to restore the full comparison.
+3. Choose three confirmations and jump to **14:00**. Two valid readings have followed the noon gap. One more is needed. Press **Last hour** to return to the full comparison.
 
-![Restart comparison showing four switches with two or three confirmations and different maximum waits](docs/restart.png)
+![Outdoor readings, the indoor model and two restart rules on one 24-hour axis with four unusable hours shaded](docs/restart.png)
 
 Outdoor readings and the saved series use National Environment Agency [PM₂.₅ via data.gov.sg](https://data.gov.sg/datasets/d_e1058d6974c877257e32048ab128ad83/view), accessed 21 December 2026 under the [Singapore Open Data Licence v1.0](https://data.gov.sg/open-data-licence). The repository MIT license applies to the code. The public observations retain their source terms. No agency endorsement is implied.
 
@@ -78,7 +78,7 @@ Run `node outdoor-test.js` with the existing browser test dependencies. Add `--l
 
 ## Review a synthetic record anomaly
 
-At minute 17, select the pending minute-15 sample. Enter a short exercise note and choose **Confirm & log note**. The reference is the latest sample available then (minute 10). The delayed minute-15 reading arrives at minute 19 but predates the note. At minute 20 the first newly sampled reading is compared with minute 10. At minute 35, select the missing event and log a second note. Advance to minute 40 to compare samples 30 and 40.
+Open the [record lab](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en#records). At minute 17, select the pending minute-15 sample. Enter a short exercise note and choose **Confirm & log note**. The reference is the latest sample available then (minute 10). The delayed minute-15 reading arrives at minute 19 but predates the note. At minute 20 the first newly sampled reading is compared with minute 10. At minute 35, select the missing event and log a second note. Advance to minute 40 to compare samples 30 and 40.
 
 Notes are local to this tab and keyed by space, hood, ventilation and event. Reload clears them. Changing time, event or scenario clears unsaved text. Rewinding hides future notes and readings. Annotations cannot alter the frozen log. A comparison reports observed differences only. Notes never operate equipment or change the simulation. Events describe record timing and gaps only.
 
@@ -132,7 +132,7 @@ When a mode difference carries forward, **Inspect reset** jumps to the latest ea
 
 ### Which uncertain observation would change the decision?
 
-Under **Ventilation restart**, choose a missing, late, conflicting or untimed hour. Each trial treats just that hour as a valid confirmation and replays the selected rule through the cursor. The list ranks trials by additional simulated Run hours, earliest first on ties. The result also compares the two modes at the cursor. In the two-gap example, verifying the first gap adds two Run hours under the two-sample rule and three under the three-sample rule at the end of the replay.
+Under **Restart rules in detail**, choose a missing, late, conflicting or untimed hour. Each trial treats just that hour as a valid confirmation and replays the selected rule through the cursor. The list ranks trials by additional simulated Run hours, earliest first on ties. The result also compares the two modes at the cursor. In the two-gap example, verifying the first gap adds two Run hours under the two-sample rule and three under the three-sample rule at the end of the replay.
 
 This is a sensitivity check. Other uncertain hours still interrupt confirmation. Effects can overlap and should not be summed. The trial supplies no concentration, changes no evidence or indoor estimate, and makes no prediction about whether verification will succeed.
 
@@ -144,7 +144,7 @@ If no valid observation exists through the cursor, the verification ranking is u
 
 ### Compare mode changes over time
 
-Open **Mode changes through cursor** under Ventilation restart. Each row compares the immediate rule with the selected confirmation rule at an hour when either mode changed. In the intermittent example at 09:00 SGT, the immediate rule moves from Hold to Run while the two-sample rule moves from Hold to Wait. Both Hold and Wait pause ventilation, so a mode change need not count as a switch.
+Open **Restart rules in detail** and find **Mode changes through cursor**. Each row compares the immediate rule with the selected confirmation rule at an hour when either mode changed. In the intermittent example at 09:00 SGT, the immediate rule moves from Hold to Run while the two-sample rule moves from Hold to Wait. Both Hold and Wait pause ventilation, so a mode change need not count as a switch.
 
 Rewind to exclude later transitions or change the confirmation rule to recompute the history. The first sample has no previous state. The comparison skips pairs separated by a timestamp gap and records only hourly endpoints, not events within an hour.
 
@@ -154,13 +154,13 @@ Rewind to exclude later transitions or change the confirmation rule to recompute
 
 ### Compare restart workload
 
-Open **Restart workload** in the intermittent example at the end of the replay. Immediate restart produces four simulated restarts and zero waiting hours. Two confirmations produce two restarts and four waiting hours. Three confirmations produce two restarts and six waiting hours. Both confirmation rules skip two completed brief runs, so their total waits per avoided restart are 2.0 and 3.0 hours respectively.
+Open **Restart rules in detail** and read **Restart workload** in the intermittent example at the end of the replay. Immediate restart produces four simulated restarts and zero waiting hours. Two confirmations produce two restarts and four waiting hours. Three confirmations produce two restarts and six waiting hours. Both confirmation rules skip two completed brief runs, so their total waits per avoided restart are 2.0 and 3.0 hours respectively.
 
 Starts exclude the initial running state. Wait includes every normal hour spent waiting through the cursor, including pending waits. Only a complete Hold → Wait → Hold sequence counts as avoided. A pending restart may still occur, so a lower start count alone does not prove avoidance. The ratio is undefined (—) until at least one avoidance is confirmed. This comparison measures simulated restart activity and delay, without assigning monetary cost, equipment wear or staffing effort.
 
 ### Check recovery after a data interruption
 
-Open **Restart follow-up** for the selected rule. Review the first flagged observation and the restart time in SGT. Repeated holds during confirmation stay in one incident. A simulated restart remains pending until the next consecutive hourly slot. Another Run confirms that single follow-up. A new Hold marks the previous restart as interrupted and opens another incident. A timestamp gap prevents confirmation.
+Open **Restart rules in detail** and read **Restart follow-up** for the selected rule. Review the first flagged observation and the restart time in SGT. Repeated holds during confirmation stay in one incident. A simulated restart remains pending until the next consecutive hourly slot. Another Run confirms that single follow-up. A new Hold marks the previous restart as interrupted and opens another incident. A timestamp gap prevents confirmation.
 
 In the intermittent example, two confirmations restart at 14:00 and pass the 15:00 follow-up. Three confirmations restart at 15:00 and encounter a delayed record at 16:00. Rewind to inspect only evidence available through the cursor. This checks continuity of a simulated decision, not airflow, fan condition or indoor safety.
 
@@ -184,6 +184,6 @@ With the saved record, combined faults and two confirmations, Office starts at 1
 
 ### Time to a modeled PM₂.₅ target
 
-In **Restart effect**, select 8, 10 or 15 µg/m³. The target table follows the latest simulated restart in each room through the cursor, even if a new hold has begun. A baseline at or below the target counts as zero hours. Otherwise the first hourly endpoint at or below it counts, starting at one hour for the restart slot. **Not reached** gives the checked duration so far. Missing evidence, interrupted ventilation and no restart are distinct outcomes. No future values or interpolation are used.
+Below **Restart effect**, set **Simulated PM₂.₅ target** to 8, 10 or 15 µg/m³. The target table follows the latest simulated restart in each room through the cursor, even if a new hold has begun. A baseline at or below the target counts as zero hours. Otherwise the first hourly endpoint at or below it counts, starting at one hour for the restart slot. **Not reached** gives the checked duration so far. Missing evidence, interrupted ventilation and no restart are distinct outcomes. No future values or interpolation are used.
 
 With saved observations, combined faults, two confirmations and an 8 µg/m³ target, Office reaches the target in two hours. At 10:00 SGT Meeting has checked one hour without reaching it. Advance to 12:00 to see attainment after three hours. These example targets do not define safety or demonstrate sustained recovery.
