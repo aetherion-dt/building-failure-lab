@@ -1,0 +1,122 @@
+/* Requests and checks. On wide screens both sides stay in view, on phones the switch shows one. */
+#lab{word-break:keep-all;overflow-wrap:anywhere}
+#desk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:var(--gap);align-items:stretch}
+#lab #desk .card{margin:0;display:flex;flex-direction:column;gap:12px}
+#desk:not([data-role=both]){grid-template-columns:minmax(0,1fr)}
+#desk .head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+#desk #openCount{font-size:14px;color:var(--off)}
+#desk #openCount[data-count="0"]{color:var(--supply)}
+#lab #sides{display:none;margin-bottom:10px}
+#desk .airNow{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+#desk .airNow p{grid-column:1/-1;font-size:13px}
+#desk .airNow div{display:grid;grid-template-columns:auto 1fr;gap:0 8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#desk .airNow span{font-weight:650;color:var(--muted)}
+#desk .airNow b{font-size:17px;font-weight:800;text-align:right;white-space:nowrap}
+#desk .airNow svg{grid-column:1/-1;width:100%;height:34px}
+#desk .airNow path{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
+#desk .airNow small{grid-column:1/-1;font-size:12px}
+#desk #feel{border:0;margin:0;padding:0}
+#desk #feel legend{padding:0 0 6px;font-weight:750;font-size:15px}
+#desk .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#desk .choices label{border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:44px;font-weight:650}
+#desk .choices label:has(:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--paper));color:var(--accent)}
+#desk .choices input{appearance:none;border:2px solid var(--edge);border-radius:50%;background:var(--paper);opacity:1}
+#desk .choices input:checked{border:6px solid var(--accent)}
+#desk .choices label:has(:disabled){cursor:default}
+#desk .choices label:has(:disabled:not(:checked)){opacity:.5}
+#desk #sendRequest{min-height:46px;font-size:15px}
+#desk #progress{list-style:none;margin:0;padding:0;display:grid}
+#desk #progress li{display:grid;grid-template-columns:22px 88px minmax(0,1fr);gap:0 8px;align-items:start;min-height:38px;position:relative;color:var(--muted)}
+#desk #progress li:before{content:'';width:16px;height:16px;border-radius:50%;border:2px solid var(--edge);background:var(--paper);margin:2px 0 0 1px;z-index:1}
+#desk #progress li:not(:last-child):after{content:'';position:absolute;left:8px;top:18px;bottom:-2px;width:2px;background:var(--line)}
+#desk #progress li:last-child{min-height:44px}
+#desk #progress b{font-weight:650}
+#desk #progress [data-step=done]{color:var(--ink)}
+#desk #progress [data-step=done]:before{background:var(--supply);border-color:var(--supply)}
+#desk #progress [data-step=now]{color:var(--ink)}
+#desk #progress [data-step=now]:before{border-color:var(--off);background:var(--off)}
+#desk #reply{min-height:22px;flex-wrap:nowrap}
+#desk #follow{white-space:nowrap;flex:none}
+#desk #said{font-size:13px}
+#desk #follow{display:none}
+
+#desk #inbox{display:grid;gap:6px}
+#desk #inbox button{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;min-height:44px}
+#desk #inbox b{font-weight:750}
+#desk #inbox span{font-weight:500;color:var(--muted)}
+#desk #inbox i{font-style:normal;font-size:13px;color:var(--muted);border-radius:7px;padding:2px 8px;min-width:74px;text-align:center}
+#desk #inbox [data-stage=wait] i{color:var(--off);background:color-mix(in srgb,var(--off) 11%,var(--paper))}
+#desk #inbox [data-stage=done] i{color:var(--supply);background:color-mix(in srgb,var(--supply) 11%,var(--paper))}
+#desk #inbox .arrived{animation:arrived 1.6s ease-out}
+@keyframes arrived{0%,35%{background:color-mix(in srgb,var(--off) 22%,var(--paper))}}
+#desk #inbox [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+#desk :is(#subject,#action){flex-wrap:nowrap}
+#desk #cause{font-size:14px;color:var(--ink);min-height:43px;display:flex;align-items:center}
+#desk #managerPane .seg{flex:none}
+#desk #forecast{height:190px}
+#desk #forecast svg{display:block;width:100%;height:100%}
+#managerPane svg text{font:650 12px system-ui,sans-serif;fill:var(--muted)}
+#managerPane svg path{fill:none}
+#managerPane .grid{stroke:var(--line)}
+#managerPane .fault{fill:var(--off);opacity:.1}
+#managerPane svg .faultText{fill:var(--off)}
+#managerPane svg .nowText{fill:var(--ink)}
+#managerPane .now{stroke:var(--muted);stroke-width:1.5}
+#managerPane .past{stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+#managerPane .reduced{stroke:var(--off);stroke-width:3;stroke-dasharray:6 4}
+#managerPane .restored{stroke:var(--supply);stroke-width:3}
+#managerPane .pick{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 3}
+#managerPane circle{stroke:var(--paper);stroke-width:2}
+#managerPane .reducedDot{fill:var(--off)}
+#managerPane .restoredDot{fill:var(--supply)}
+#desk #when{display:grid;align-items:center;margin-top:-8px}
+#desk #when b{font-size:14px;font-weight:750;white-space:nowrap}
+#desk #outcome{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#desk #outcome div{border-top:3px solid var(--still);padding-top:6px}
+#desk #outcome .left{border-color:var(--off)}
+#desk #outcome .fixed{border-color:var(--supply)}
+#desk #outcome span{display:block;font-size:13px;color:var(--muted)}
+#desk #outcome b{font-size:clamp(15px,4.3vw,18px);font-weight:800;white-space:nowrap}
+#desk #outcome small{font-size:12px;white-space:nowrap}
+#desk #managerPane{scroll-margin-top:64px}
+#desk #checkLine{border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:46px;font-weight:650}
+#desk #checkLine[data-off=true]{opacity:.55}
+#desk #action{margin-top:auto;min-height:46px}
+#desk #markDone{min-height:46px;min-width:200px;font-size:15px}
+#desk #undo{white-space:nowrap}
+#desk #noted{font-size:13px}
+#desk #history{margin:0}
+#desk #history svg{display:block;width:100%;max-width:520px}
+#lab #limits{font-size:13px;margin:12px 0 var(--gap)}
+#lab #roleViews .links{margin:0;padding-top:0}
+/* A single role fills the same width: what to pick on the left, what it leads to on the right. */
+@media(min-width:900px){
+ #lab #desk:not([data-role=both]) .card{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:12px 28px;align-items:start}
+ #lab #desk:not([data-role=both]) .card>*{grid-column:2}
+ #lab #desk:not([data-role=both]) .card>:is(.head,#history){grid-column:1/-1}
+ #lab #desk:not([data-role=both]) :is(.card>.seg,.airNow,#feel,#sendRequest){grid-column:1}
+ #lab #desk:not([data-role=both]) #inbox{grid-column:1;grid-row:2/span 5}
+ #lab #desk:not([data-role=both]) #progress{grid-row:2/span 3;align-self:center}
+ #lab #desk:not([data-role=both]) #progress li{min-height:64px}
+}
+@media(prefers-reduced-motion:reduce){#desk #inbox .arrived{animation:none}}
+@media(max-width:899px){
+ #lab #sides:not([hidden]){display:flex}
+ #desk{grid-template-columns:minmax(0,1fr)}
+ #desk[data-role=both][data-side=occupant] #managerPane,#desk[data-role=both][data-side=manager] #occupantPane{display:none}
+ #desk #follow:not([hidden]){display:block}
+ #desk[data-role=both] #reply{min-height:42px}
+}
+@media(max-width:560px){
+ #desk :is(#subject,#action){flex-wrap:wrap}
+ #desk #subject .seg{width:100%}
+ #desk #forecast{height:176px}
+ #desk #markDone{flex:1 1 0;min-width:0}
+ #desk #noted{flex:0 0 100%;min-height:21px}
+ #desk #inbox button{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;gap:6px;padding:0 10px}
+}
+@media(max-width:365px){
+ #desk .airNow div{grid-template-columns:1fr}
+ #desk .airNow b{text-align:left}
+ #desk #outcome small{display:block}
+}
