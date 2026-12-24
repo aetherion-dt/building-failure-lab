@@ -1,123 +1,253 @@
 :root{
  color-scheme:light;
- --bg:#edf2f7;--paper:#fff;--ink:#13283e;--muted:#53697e;--line:#dbe5ed;
+ --bg:#edf2f7;--paper:#fff;--ink:#13283e;--muted:#4f6479;--line:#dbe5ed;
  --supply:#007967;--backup:#185cce;--off:#bb4817;--accent:#185cce;
- --stage:#f4f8fc;--grid:#d8e4ef;--tile:#d0e0ec;--edge:#aac2d4;--wall:#e1ebf3;
- --glass-side:#c2d2e2;--desktop:#fff;--furniture:#93a9bc;--screen:#557593;--chair:#284b6a;
+ --stage:#f4f8fc;--edge:#aac2d4;--open:#e3f1f8;--person:#3d6c92;--still:#c3d0db;
 }
 :root[data-theme=dark]{
  color-scheme:dark;
  --bg:#09131f;--paper:#122235;--ink:#edf6ff;--muted:#afc5dd;--line:#2b435a;
  --supply:#52dbc1;--backup:#81b5ff;--off:#ff9f62;--accent:#81b5ff;
- --stage:#0d1c2d;--grid:#1e394f;--tile:#324e6b;--edge:#41617b;--wall:#223950;
- --glass-side:#30516e;--desktop:#b4cbdd;--furniture:#6c8aa6;--screen:#93b7d9;--chair:#07101d;
+ --stage:#0d1c2d;--edge:#41617b;--open:#0b2030;--person:#8db6d6;--still:#3b5268;
 }
 body{margin:0;background:var(--bg);color:var(--ink)}
 #vent{
  max-width:1240px;margin:auto;padding:14px clamp(12px,3vw,36px) 30px;
- font:500 14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;
- accent-color:var(--accent);--state:var(--supply);--pad:clamp(14px,1.4vw,20px);
+ font:500 14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ accent-color:var(--accent);--state:var(--supply);--pad:clamp(12px,1.4vw,18px);--tap:38px;
 }
+#vent[data-condition=out]{--state:var(--off)}
+#vent[data-condition=spare]{--state:var(--backup)}
 #vent,#vent *{box-sizing:border-box;min-width:0}
-#vent [hidden],#vent.fixed .delays{display:none!important}
+#vent [hidden],#vent.fixed :is(.delays,#upcoming){display:none!important}
 #vent :where(h1,h2,p){margin:0}
-#vent :where(header,.head,.controls,.modes,.focus,.key,#readPair,footer,footer>div,#arrivals){display:flex;align-items:center;gap:10px}
-#vent :where(header>div,.head>:first-child,.focus span,footer p){margin-right:auto}
-#vent h1{font-size:clamp(19px,2vw,28px);line-height:1.3;letter-spacing:-.04em}
+#vent h1{font-size:clamp(20px,2vw,28px);line-height:1.3;letter-spacing:-.03em}
 #vent h2,#vent .focus span{font-size:15px;font-weight:750;letter-spacing:-.02em}
-#vent small{font-size:12px;color:var(--muted);font-weight:650}
-#vent header small{display:block;color:var(--muted);font-size:12px;line-height:1.4;letter-spacing:.02em;margin-bottom:3px}
+#vent small{font-size:12px;color:var(--muted);font-weight:600}
+#vent header{margin-bottom:12px}
+#vent header small{display:block}
+/* The shared site header already carries the page title. */
+body:has(#labsPath) #vent header{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #vent :is(button,select,a,summary){
  border:1px solid var(--line);color:var(--ink);font:inherit;font-weight:650;
- background:var(--paper);border-radius:10px;padding:0 12px;min-height:38px;
+ background:var(--paper);border-radius:10px;padding:0 12px;min-height:var(--tap);
  cursor:pointer;align-content:center;text-decoration:none;white-space:nowrap;
 }
 #vent :is(button,select,a):hover{border-color:var(--accent)}
 #vent :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #vent :disabled{opacity:.54;cursor:default}
 #vent input[type=range]{margin:0;cursor:pointer;width:100%;min-height:24px}
-#vent #skin{width:40px;padding:0;font:700 21px system-ui}
-#vent .controls{margin:14px 0;gap:12px}
-#vent .modes{gap:0;background:var(--paper);border:1px solid var(--line);padding:3px;border-radius:11px}
-#vent .modes button{border:0;background:transparent;min-height:32px;color:var(--muted);border-radius:8px}
-#vent .modes [aria-pressed=true],#vent #events [aria-current=step]{background:color-mix(in srgb,var(--accent) 10%,var(--paper));color:var(--accent)}
-#vent #setup{margin-left:auto}
+#vent :is(.head,.controls,.modes,.outcome,.focus,#readPair,#arrivals){display:flex;align-items:center;gap:8px}
+#vent :is(.head>:first-child,.focus span,.outcome){margin-right:auto}
+#vent .head>button{flex:none}
+#vent .controls{margin-bottom:12px}
+#vent .outcome{font-weight:700}
+#vent #skin{width:var(--tap);padding:0;font-size:20px}
 #vent #setup:after{content:' ＋'}
 #vent #setup[aria-expanded=true]:after{content:' −'}
+#vent .modes{gap:0;background:var(--paper);border:1px solid var(--line);padding:2px;border-radius:11px}
+#vent .modes button{border:0;background:transparent;min-height:calc(var(--tap) - 6px);color:var(--muted);border-radius:8px}
+#vent .modes [aria-pressed=true],#vent #events [aria-current=step]{background:color-mix(in srgb,var(--accent) 12%,var(--paper));color:var(--accent)}
+
+/* Two cards. The drawing and its clock always share one card. */
 #vent .workspace{display:grid;grid-template-columns:1.52fr 1fr;gap:14px}
-#vent section,#vent details{border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 5px 16px #142d4504}
-#vent section{padding:var(--pad)}
-#vent :where(.view,.inspector){display:flex;flex-direction:column}
-#vent .stage{border-radius:12px;margin:12px 0;background:var(--stage);padding:10px 6px;display:grid;align-content:center;flex:1}
-#vent #building{width:100%;display:block;user-select:none}
-#building text{font:700 22px system-ui;text-anchor:middle;fill:currentColor;pointer-events:none}
-#building .roomName{fill:var(--ink)}
-#building .branch{font-size:20px}
-#building .duct-label{font-size:17px}
-#building .zoneTag{fill:var(--paper);stroke:var(--line);stroke-width:2}
+#vent .workspace:has(#settings:not([hidden])){align-items:start}
+#vent section,#vent details{border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+#vent section{padding:var(--pad);display:flex;flex-direction:column}
+#vent .view>.head{min-height:46px;flex-wrap:nowrap}
+#vent #viewTitle{font-size:16px;line-height:1.4;font-weight:650}
+#vent #viewTitle b{display:block;font-weight:800;color:var(--state)}
+#vent #viewTitle span{display:block;font-size:14px;color:var(--ink);white-space:nowrap}
+#vent #viewModes{flex:none}
+#vent .stage{position:relative;margin:10px 0 12px;container-type:inline-size}
+#vent :is(#modelFrame,#building){display:block;width:100%;aspect-ratio:1.78;border-radius:12px;background:var(--stage)}
+@container (max-width:519px){#vent :is(#modelFrame,#building){aspect-ratio:1.08}}
+#vent .key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12.5px;color:var(--muted);margin-top:8px}
+#vent .key span:before{content:'';display:inline-block;background:var(--supply);height:9px;width:14px;border-radius:2px;margin-right:6px}
+#vent #spareKey:before{background:var(--backup)}
+#vent #offKey:before{background:var(--off);width:9px;border-radius:50%}
+#vent #exitKey:before{background:none;height:8px;border:1px dashed var(--muted)}
+#vent .hintRow{display:flex;align-items:center;gap:6px;margin-top:4px;min-height:var(--tap);font-size:12.5px;color:var(--muted);line-height:1.35}
+#vent .hintRow>div{margin-right:auto}
+#vent #roomHint b{color:var(--ink)}
+#vent #roomHint span{color:var(--supply);margin-left:10px;white-space:nowrap}
+#vent #roomHint span+span{color:var(--off)}
+#vent .stage:has(#modelFrame[hidden]) :is(#navHelp,#markView,#projection),
+#vent:not(.chosen) .stage:not(:has(#modelFrame[hidden])) #roomHint,
+#vent.chosen #navHelp,#vent #touchHelp{display:none}
+#vent #projection{font-size:12.5px;padding:0 4px;min-height:34px;flex:none}
+
+/* Supply diagram: moving air keeps its fan color, still ducts are gray. */
+#vent #building{--air:var(--still);user-select:none}
+#building text{font-family:system-ui,sans-serif;font-weight:650;fill:var(--ink);pointer-events:none}
+#building .outside{fill:var(--open)}
+#building .shell{fill:var(--paper);stroke:var(--edge);stroke-width:3}
+#building .slab{stroke:var(--edge);stroke-width:3}
+#building .louvre{stroke:var(--edge);stroke-width:6;stroke-dasharray:3 3}
+#building .place{font-weight:750}
+#building .note{fill:var(--muted);font-weight:600}
+#building [data-air="0"]{--air:var(--supply)}
+#building [data-air="1"]{--air:var(--backup)}
+#building [data-air="2"]{--air:var(--still)}
+#building .duct>rect{fill:var(--air)}
+#building .duct path{fill:none;stroke:var(--paper);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#building .duct[data-air="2"] .run{display:none}
+#building .duct.filling>rect{fill:color-mix(in srgb,var(--air) 45%,var(--still))}
+#building .exit{fill:var(--paper);stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 4}
+#building .leaving>rect{fill:none}
+#building .leaving path{stroke:var(--muted);stroke-width:1.8}
+#building .exhaust.idle :is(.run,.routeNote),#building .exhaust:not(.idle) .stallNote{display:none}
+#building .exhaust.idle .exit{opacity:.5}
+#building :is(.routeNote,.stallNote){fill:var(--muted)}
+#building .stallNote{fill:var(--off)}
+#building .grille{stroke:var(--air);stroke-width:5;stroke-dasharray:4 2}
+#building .stop{display:none}
+#building .cross{stroke:var(--off);stroke-width:4.5;stroke-linecap:round;fill:none}
+#building #mouth[data-air="2"]>.stop,#building .unit:is([data-state=failed]) .stop,#building .blocked>.stop{display:block}
+#building .case{fill:var(--paper);stroke:var(--still);stroke-width:4}
+#building .rotor path{fill:var(--still)}
+#building .hub{fill:var(--paper);stroke:var(--still);stroke-width:2}
+#building .unit:is([data-state=on],[data-state=moving]){--still:var(--supply)}
+#building #spareFan:is([data-state=on],[data-state=moving]){--still:var(--backup)}
+#building .unit[data-state=failed]{--still:var(--off)}
+#building .unit[data-state=failed] .rotor{opacity:.25}
+#building .unitState{fill:var(--muted)}
+#building .unit:is([data-state=on],[data-state=moving]) .unitState{fill:var(--still)}
+#building .unit[data-state=failed] .unitState{fill:var(--off);font-weight:750}
+#building .zoneTag{fill:var(--stage);stroke:var(--edge);stroke-width:1.4}
+#building .crowd{pointer-events:none}
+#building .crowd path{fill:var(--person)}
+#building .headcount,#building .roomFlow{fill:var(--muted)}
+#building .roomValue{font-weight:750}
+#building .roomValue tspan{font-size:.74em;font-weight:650}
+#building .affected .zoneTag{fill:color-mix(in srgb,var(--off) 13%,var(--paper));stroke:var(--off)}
+#building .affected .crowd path{fill:var(--off)}
+#building .affected :is(.headcount,.roomFlow){fill:var(--off)}
 #building [data-room]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* The room's projection includes a ceiling duct. Keep focus on its label. */
 #vent #building [data-room]:focus{outline:none}
+#building [data-room]:is(:hover,[aria-pressed=true]) .zoneTag{stroke:var(--accent);stroke-width:2.5}
 #vent #building [data-room]:focus-visible .zoneTag{stroke:var(--accent);stroke-width:4}
-#vent #building [data-room][aria-pressed=true] .zoneTag{fill:color-mix(in srgb,currentColor 7%,var(--paper))}
 @media(forced-colors:active){
  #vent #building [data-room]:focus-visible .zoneTag{stroke:Highlight}
 }
-#building [data-room]:is(:hover,:focus-visible,[aria-pressed=true]) .zoneTag{stroke:currentColor;stroke-width:4}
-#building .pipe path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#building .jacket{stroke:var(--tile);stroke-width:13}
-#building .core{stroke:currentColor;stroke-width:7}
-#building .flow{stroke:var(--paper);stroke-dasharray:3 17;stroke-width:3}
-#building .blocked .core{stroke-dasharray:9 9;stroke-width:5}
-#building .blocked :is(.flow,.cone){display:none}
-#building .idle .flow{display:none}
 #building .rotor{transform-box:view-box;transform-origin:0 0}
 @media(prefers-reduced-motion:no-preference){
- #vent #building .flow{animation:stream .8s linear infinite}
- #vent #building g:not(.blocked)>.rotor{animation:spin 1.6s linear infinite}
+ #vent #building .run{animation:stream .9s linear infinite}
+ #vent #building .leaving .run{animation-duration:1.6s}
+ #vent #building .unit:is([data-state=on],[data-state=moving]) .rotor{animation:spin 1.4s linear infinite}
 }
-@keyframes stream{to{stroke-dashoffset:-40}}
+@keyframes stream{to{transform:translateX(22px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-#vent .key{justify-content:center;gap:20px;font-size:12px;font-weight:600;color:var(--muted)}
-#vent .key span:before{content:'';display:inline-block;background:var(--supply);height:9px;width:9px;border-radius:50%;margin-right:5px}
-#vent #spareKey:before{background:var(--backup)}
-#vent #offKey:before{background:var(--off)}
-#vent .clockRow{display:grid;grid-template-columns:114px 1fr 106px 72px;align-items:center;gap:12px}
-#vent .clock{display:grid}
-#vent #clock{font-size:28px;line-height:1.14;font-weight:800;letter-spacing:-.02em}
-#vent[data-condition=out]{--state:var(--off)}
-#vent[data-condition=spare]{--state:var(--backup)}
-#vent #phase{color:var(--state);font-size:14px;font-weight:750}
-#vent #play,#vent #returnScene{background:#185cce;color:white;border:0;min-height:42px}
-#vent #play:hover{background:#0e4fb9}
-#vent .rail{margin:5px 0;position:relative;height:28px}
-#vent #seek{appearance:none;height:28px;display:block;background:linear-gradient(to right,var(--accent) var(--position),var(--line) var(--position)) center/100% 5px no-repeat}
-#vent #seek::-webkit-slider-thumb{appearance:none;width:16px;height:16px;background:var(--accent);border-radius:50%;box-shadow:0 0 0 3px var(--paper)}
+
+/* Model annotations and camera controls */
+#vent #modelFrame{position:relative;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#vent #ventModel,#vent #labels{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vent #ventModel{cursor:grab;touch-action:none}
+#vent #modelFrame[data-drag] *{cursor:grabbing}
+#vent #modelFrame[data-drag=pan] *{cursor:move}
+#vent #labels{pointer-events:none}
+#vent #labels>*{position:absolute;width:max-content;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;line-height:1.25;font-size:12.5px;--signal:var(--supply)}
+#vent #labels [data-air="1"]{--signal:var(--backup)}
+#vent #labels [data-air="2"]{--signal:var(--muted)}
+#vent #labels .affected{--signal:var(--off);border-color:var(--off)}
+#vent #labels button{
+ pointer-events:auto;display:grid;min-height:0;min-width:6.6em;padding:3px 7px;background:var(--paper);
+ border:1px solid var(--edge);border-radius:7px;box-shadow:0 1px 4px #092c4426;-webkit-tap-highlight-color:transparent;
+}
+#vent #labels button span{color:var(--signal);font-weight:750}
+#vent #labels button i{color:var(--muted);font-style:normal;font-weight:600}
+#vent #labels .affected i{color:var(--off)}
+#vent #labels button:is(:hover,[aria-pressed=true]){border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
+#vent .drive{display:grid;padding:2px 6px;border-radius:6px;background:var(--paper);box-shadow:0 1px 4px #092c4426}
+#vent .drive b{font-weight:700}
+#vent .drive i{font-style:normal;font-weight:700;color:var(--muted)}
+#vent .drive:is([data-state=on],[data-state=moving]) i{color:var(--supply)}
+#vent .drive.spare:is([data-state=on],[data-state=moving]) i{color:var(--backup)}
+#vent .drive[data-state=failed] i{color:var(--off)}
+#vent .airNote{font-weight:700;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--stage) 82%,transparent)}
+#vent .airNote.outgoing{color:var(--muted);font-weight:600}
+#vent #camera{position:absolute;top:8px;right:8px;display:grid;gap:4px}
+#vent :is(#camera button,#markView){display:grid;place-items:center;width:34px;min-height:34px;padding:0;font-size:18px;border-radius:9px;flex:none}
+#vent :is(#camera,#markView) svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#vent #markView[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--paper));color:var(--accent)}
+#vent #zoomLevel{position:absolute;left:8px;top:8px;pointer-events:none;font-size:12px;font-weight:700;padding:3px 6px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+
+/* Clock, CO₂ trace and event jumps */
+#vent .clockRow{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:14px}
+#vent :is(#play,#returnScene){background:#185cce;color:#fff;border-color:#185cce}
+#vent :is(#play,#returnScene):hover{background:#0e4fb9}
+#vent #play{min-width:104px;min-height:44px;font-weight:750}
+#vent #play i{font-style:normal;margin-right:7px}
+#vent.playing #play{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+#vent .clock{display:grid;line-height:1.2}
+#vent #clock{display:flex;align-items:baseline;gap:2px;font-size:23px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+#vent #clock i{font:650 13px system-ui;color:var(--muted);letter-spacing:0}
+#vent #minuteUnit{margin-right:4px}
+#vent #upcoming{justify-self:end;display:grid;border:0;padding:0 4px;text-align:right;line-height:1.3;font-size:13px;color:var(--accent);background:none}
+#vent #upcoming i{font-style:normal}
+#vent #upcoming:hover{text-decoration:underline}
+#vent #speed{padding:0 6px}
+#vent .rail{position:relative;height:56px;margin:10px 8px 6px}
+#vent #airName{position:absolute;right:0;top:0;font-size:11.5px;line-height:1;pointer-events:none}
+#vent #airTrace{display:block;width:100%;height:39px;overflow:visible}
+#vent #airTrace .markers{stroke:var(--edge);stroke-dasharray:3 3}
+#vent #airFull,#vent #airPast{stroke-width:1.6;vector-effect:non-scaling-stroke}
+#vent #airFull{stroke:var(--muted);stroke-dasharray:3 3;opacity:.65}
+#vent #airPast{stroke:var(--accent);fill:color-mix(in srgb,var(--accent) 13%,transparent)}
+#vent #atLine{stroke:var(--accent);stroke-width:1.6}
+#vent #nowDot{fill:var(--accent);stroke:var(--paper);stroke-width:1.5}
+#vent #seek{appearance:none;position:absolute;top:0;left:-8px;width:calc(100% + 16px);max-width:none;height:58px;touch-action:none;cursor:ew-resize;
+ background:linear-gradient(to right,var(--accent) var(--position),var(--line) var(--position)) center bottom 9px/100% 5px no-repeat}
+#vent #seek::-webkit-slider-thumb{appearance:none;width:18px;height:18px;background:var(--accent);border-radius:50%;box-shadow:0 0 0 3px var(--paper);transform:translateY(17px)}
+#vent #seek::-moz-range-thumb{width:18px;height:18px;background:var(--accent);border:0;border-radius:50%;transform:translateY(17px)}
 #vent #events{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#vent #events button{padding:4px 1px;line-height:1.3;font-size:13px}
-#vent #events span{display:block;font-size:11px;color:var(--muted)}
-#vent #instantTime p,#vent #insight,#vent details p,#vent footer p{color:var(--muted);font-size:13px;line-height:1.55}
+#vent #events button{padding:3px 1px;line-height:1.3;font-size:13px}
+#vent #events span{display:block;font-size:11.5px;color:var(--muted)}
+#vent :is(#instantTime p,#insight,details p,footer p){color:var(--muted);line-height:1.55}
+#vent #leaveFixed{margin-top:10px}
+
+/* Fault settings sit under the drawing they change. */
+#vent #settings{border:1px solid var(--line);border-radius:12px;background:var(--stage);padding:10px 12px;margin-bottom:12px;display:grid;gap:10px;scroll-margin:60px 0 12px}
+#vent #network{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#vent #network button{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;border-top:3px solid var(--supply);white-space:normal;padding:2px 6px;line-height:1.3;font-size:13px}
+#vent #network [data-id=Intake]{grid-column:span 6}
+#vent #network :is([data-id=South],[data-id=North]){grid-column:span 3}
+#vent #network [data-state="1"]{border-top-color:var(--backup)}
+#vent #network [data-state="2"]{border-top-color:var(--off)}
+#vent #network [data-state="2"] small{color:var(--off)}
+#vent #network [aria-pressed=true]{background:color-mix(in srgb,var(--off) 12%,var(--paper));color:var(--off);border-color:var(--off)}
+#vent .delays{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;font-size:13px}
+#vent .delays label{display:grid;grid-template-columns:1fr auto}
+#vent .delays input{grid-column:1/-1}
+
+/* Readings */
 #vent #metrics{display:grid;grid-template-columns:repeat(3,1fr)}
 #vent #metrics>div+div{border-left:1px solid var(--line);padding-left:clamp(8px,1.2vw,16px)}
-#vent #metrics b{display:block;white-space:nowrap;font-size:clamp(21px,1.9vw,28px);line-height:1.35}
+#vent #metrics small{white-space:nowrap}
+#vent #metrics b{display:block;white-space:nowrap;font-size:clamp(21px,1.9vw,27px);line-height:1.35}
 #vent #metrics>div:first-child b{color:var(--state)}
-#vent #metrics b span{font-size:12px;font-weight:600;color:var(--muted)}
-#vent .readout{background:color-mix(in srgb,var(--state) 7%,var(--paper));border-radius:10px;padding:12px 14px;margin:14px 0;min-height:96px}
-#vent #status{display:block;color:var(--state);margin-bottom:4px}
+#vent #metrics b span{font-size:12.5px;font-weight:600;color:var(--muted)}
+#vent .instruments{display:flex;flex-wrap:wrap;gap:0 18px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13px}
+#vent .instruments b{font-weight:700;white-space:nowrap}
+#vent .readout{background:color-mix(in srgb,var(--state) 7%,var(--paper));border-radius:10px;padding:10px 14px;margin:12px 0;min-height:88px}
+#vent #status{display:block;color:var(--state)}
 #vent #response{flex:1;display:flex;flex-direction:column}
-#vent :is(#measure,#room){font-size:13px;min-height:34px;padding:0 7px}
-#vent #lines{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-#vent #lines div,#vent #readPair{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px}
+#vent #lines{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0;font-size:13px}
+#vent #lines div,#vent #readPair{display:flex;justify-content:space-between;align-items:center;gap:4px}
+#vent :is(#lines b,#readPair strong){white-space:nowrap}
 #vent #lines span{color:var(--muted)}
 #vent #lines span:before{content:'';display:inline-block;width:14px;margin-right:5px;vertical-align:middle;border-top:3px solid var(--supply)}
 #vent #lines div+div span:before{border-top:3px dashed var(--off)}
-#vent #plot{display:grid;grid-template-columns:38px 1fr;flex:1;font-size:11px;color:var(--muted);margin-bottom:25px;padding-right:8px}
-#vent .axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding-right:8px;line-height:1}
+#vent #plot{display:grid;grid-template-columns:42px 1fr;flex:1 0 214px;font-size:12px;color:var(--muted);margin-bottom:28px;padding-right:8px}
+#vent .axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding-right:8px;line-height:1;white-space:nowrap}
 #vent .chart{position:relative;min-height:130px}
 #vent .chart svg,#vent #plotSeek{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #vent #plotSeek{opacity:0;cursor:ew-resize}
 #vent .chart:has(:focus-visible){outline:2px solid var(--accent)}
 #vent .ticks span{white-space:nowrap;position:absolute;top:100%;transform:translateX(-50%);line-height:2}
+#vent .ticks span:first-child{transform:none}
+#vent .ticks span:last-child{transform:translateX(-100%)}
 #vent .chart :is(path,polyline,line){vector-effect:non-scaling-stroke;fill:none;stroke:var(--line)}
 #vent .chart .interval{fill:var(--off);opacity:.055;stroke:none}
 #vent .chart polyline{stroke:var(--supply);stroke-width:2}
@@ -126,247 +256,84 @@ body{margin:0;background:var(--bg);color:var(--ink)}
 #vent .chart line{stroke:var(--ink);stroke-width:1.25}
 #vent .chart circle{r:.01;stroke:var(--supply);stroke-width:10;vector-effect:non-scaling-stroke}
 #vent .chart circle+circle{stroke:var(--off);stroke-width:7}
-#vent #readPair{background:var(--stage);padding:8px 10px;border-radius:8px}
+#vent #readPair{background:var(--stage);padding:8px 10px;border-radius:8px;font-size:13px}
 #vent #readPair strong{font-size:14px}
-#vent .focus{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+#vent .focus{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
 #vent #roomState{margin-top:6px;color:var(--muted);font-size:13px}
 #vent details{margin-top:12px}
-#vent summary{border:none;white-space:normal;min-height:48px;padding:13px var(--pad)}
+#vent summary{border:none;border-radius:16px;white-space:normal;min-height:48px;padding:12px var(--pad)}
 #vent summary:hover{color:var(--accent)}
 #vent details[open]{padding-bottom:var(--pad)}
-#vent details :is(p,#comparison,#network){margin:0 var(--pad)}
+#vent details :is(p,#comparison){margin:0 var(--pad)}
 #vent table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px;text-align:right}
-#vent th,#vent td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+#vent :is(th,td){padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 #vent th:first-child{text-align:left;width:30%}
 #vent td.active{font-weight:700;background:var(--stage)}
 #vent #interpret{margin-top:12px}
-#vent #network{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding-top:12px}
-#vent #network button{border-top:3px solid var(--supply);white-space:normal;padding:6px}
-#vent #network [data-id=Intake]{grid-column:span 6}
-#vent #network :is([data-id=South],[data-id=North]){grid-column:span 3}
-#vent #network [data-state="1"]{border-color:var(--backup)}
-#vent #network [data-state="2"]{border-color:var(--off)}
-#vent #network small{display:block;font-weight:500}
-#vent #network [aria-pressed=true],#vent #faults [aria-pressed=true]{background:color-mix(in srgb,var(--off) 9%,var(--paper));color:var(--off);border-color:var(--off)}
-#vent #settings{margin-bottom:14px}
-#vent #faults{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-#vent .delays{display:grid;grid-template-columns:1fr 1fr auto;gap:14px}
-#vent .delays label{display:grid;grid-template-columns:1fr auto}
-#vent .delays input{grid-column:1/-1}
-#vent #returnScene{margin-top:12px}
-#vent footer{justify-content:space-between;margin-top:18px}
-#vent footer p{max-width:720px}
+#vent footer{margin-top:18px;font-size:13px}
+#vent footer p{max-width:820px}
+#vent #related{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
 @media(max-width:1080px){
  #vent .workspace{grid-template-columns:1.34fr 1fr}
- #vent .readout{min-height:110px}
  #vent #lines div{display:grid}
- #vent .clockRow{grid-template-columns:104px 1fr 90px 62px;gap:7px}
- #vent :is(button,a,select){padding:0 8px}
  #vent .delays{grid-template-columns:1fr 1fr}
  #vent #arrivals{grid-column:1/-1}
 }
 @media(max-width:899px){
+ #vent{--tap:40px}
  #vent .workspace{grid-template-columns:1fr}
- #vent .stage{max-height:474px}
- #vent #building{max-height:388px}
- #vent .readout{min-height:94px}
  #vent .chart{min-height:176px}
  #vent #lines div{display:flex}
- #vent footer{flex-direction:column;align-items:start}
- #vent #network button{grid-column:span 2}
+ #vent #network [data-id]:nth-child(n+4){grid-column:span 2}
 }
-@media(max-width:570px){
- #vent{font-size:13px;--pad:12px;padding-top:10px}
- #vent header{gap:6px}
- #vent header small{font-size:10px;letter-spacing:0}
- #vent header :is(a,button){font-size:12px}
- #vent h2,#vent .focus span{font-size:14px}
- #vent .controls{display:grid;grid-template-columns:1fr auto;gap:6px;margin:10px 0}
- #vent .modes button{flex:1;padding:0 4px}
- #vent .choice{grid-row:2;grid-column:1/-1}
- #vent .stage{margin:6px -6px 10px;padding:6px 2px}
- #vent .key{font-size:11px;gap:12px}
- #building .roomValue,#building .roomName{font-size:24px}
- #building .branch{font-size:22px}
- #building .duct-label{font-size:19px}
- #vent .clockRow{grid-template-columns:86px 1fr 74px 54px;gap:6px}
- #vent #clock{font-size:24px}
- #vent .clock small{font-size:10px}
- #vent #phase{font-size:12px;line-height:1.15}
- #vent :is(#play,#speed){padding:0 3px;min-height:40px}
- #vent #events{gap:4px}
- #vent #events button{font-size:12px}
- #vent #metrics b span{font-size:11px}
- #vent .readout{min-height:105px;padding:10px 12px}
- #vent #lines div{display:grid}
- #vent .delays{grid-template-columns:1fr;gap:6px}
- #vent #network{gap:4px}
- #vent #network button{padding:4px}
- #vent #network small{font-size:11px}
- #vent table{font-size:11px}
- #vent th,#vent td{padding:6px 2px}
-}
-@media(max-width:365px){
- #vent{--pad:10px}
- #vent h1{font-size:16px}
- #vent #skin{width:34px}
- #vent .clockRow{gap:4px;grid-template-columns:78px 1fr 68px 49px}
- #vent .clock small{font-size:9px}
- #vent #events button{font-size:11px}
- #vent .readout{min-height:119px}
- #vent #roomState{font-size:12px}
- #vent #readPair{padding:7px 5px;font-size:11px}
- #vent #readPair strong{font-size:12px}
- #vent #arrivals button{font-size:12px}
- #vent #measure{max-width:52%}
- #vent :is(h2,.focus span){font-size:13px}
-}
-#vent #readPair strong,#vent #lines b{white-space:nowrap}
-#vent #speed{height:42px}
-#vent #reset{flex-shrink:0}
-#vent :is(#measure,#room){height:34px}
-#vent .ticks span:first-child{transform:none}
-#vent .ticks span:last-child{transform:translateX(-100%)}
-#vent .key{margin-top:4px}
-#vent .modes button{min-height:34px}
-#vent #phase{overflow-wrap:break-word}
-#vent .view .head{min-height:28px}
-#vent #roomState{word-spacing:-.04em}
-@media(max-width:400px){#vent #roomState{font-size:12px}}
-
-#vent #roomHint{font-size:12px;text-align:center;color:var(--muted);margin-top:5px;line-height:19px}
-#vent #roomHint b{color:var(--ink);margin-right:9px}
-#vent #roomHint span{color:var(--supply)}
-#vent #roomHint span+span{margin-left:8px;color:var(--off)}
-@media(max-width:410px){#vent #roomHint{font-size:11px}}
-@media(max-width:365px){#vent #roomHint{font-size:10px}}
-/* Model controls and annotation layer */
-#vent #viewModes{display:flex;align-items:center;gap:3px}
-#vent #viewModes button{flex:0 0 auto;padding:0 10px;min-height:34px}
-#vent #modelFrame{position:relative;width:100%;aspect-ratio:1.58;container-type:inline-size;isolation:isolate}
-#vent #ventModel,#vent #labels{position:absolute;inset:0;width:100%;height:100%;display:block}
-#vent #ventModel{cursor:grab;touch-action:none}
-#vent #ventModel:active{cursor:grabbing}
-#vent #labels{pointer-events:none}
-#vent #labels>*{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;line-height:1.24;--signal:var(--supply)}
-#vent #labels [data-air="1"]{--signal:var(--backup)}
-#vent #labels [data-air="2"]{--signal:var(--off)}
-#vent #labels button{
- pointer-events:auto;cursor:pointer;display:grid;align-items:center;min-height:0;width:clamp(51px,14.8%,92px);padding:3px 0;
- background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:7px;
- font-size:clamp(10px,2.08cqw,13px);box-shadow:0 2px 5px #092c4420;-webkit-tap-highlight-color:transparent;
-}
-#vent #labels button span{font-size:.94em;color:var(--signal);font-weight:750}
-#vent #labels button:is(:hover,[aria-pressed=true]){border-color:var(--signal);box-shadow:0 0 0 1.5px var(--signal),0 4px 12px #15395235}
-#vent #labels button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#vent .drive{font-size:clamp(9px,2cqw,13px);color:var(--signal);background:var(--paper);font-weight:750;padding:3px 5px;border-radius:6px}
-#vent #modelFrame{touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:9px}
-#vent #modelFrame[data-drag] *{cursor:grabbing}
-#vent #modelFrame[data-drag=pan] *{cursor:move}
-#vent #camera{display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap;margin:2px auto 5px}
-#vent #navHelp{color:var(--muted);font-size:12px;text-align:center}
-#vent #touchHelp{display:none}
-#vent .tools{display:flex;gap:4px}
-#vent #camera button,#vent #camera select{display:grid;place-items:center;min-height:34px;padding:0 6px;font-size:12px;border-radius:8px}
-#vent #camera button{width:34px;font-size:18px}
-#vent #camera svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-#vent #camera #markView[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 9%,var(--paper));color:var(--accent)}
 @media(pointer:coarse){
+ #vent{--tap:40px}
  #vent #mouseHelp{display:none}
  #vent #touchHelp{display:inline}
- #vent #camera button,#vent #camera select{min-height:38px}
- #vent #camera button{width:38px}
+ #vent :is(#camera button,#markView){width:40px;min-height:40px}
+ #vent #projection{min-height:40px}
 }
-#vent .view .stage:has(#modelFrame:not([hidden])){max-height:none}
 @media(max-width:570px){
- #vent #modelFrame{aspect-ratio:1.29}
- #vent #labels button{padding:2px 0;border-radius:5px}
- #vent #viewModes button{min-height:36px}
- #vent #camera{gap:5px}
- #vent .drive{padding:2px}
-}
-@media(max-width:365px){#vent #labels button{font-size:9px}}
-/* Elapsed simulation time, room delivery and fan energy. */
-#vent .clockRow{grid-template-columns:44px auto 1fr 65px;gap:12px;min-height:48px}
-#vent #clock{display:flex;align-items:baseline;gap:3px;font-size:26px;letter-spacing:-.035em}
-#vent #clock i{font:650 13px system-ui;color:var(--muted);letter-spacing:0}
-#vent #minuteUnit{margin-right:4px}
-#vent #play{width:42px;height:42px;min-height:0;font-size:17px;border-radius:50%;padding:0 0 0 2px}
-#vent.playing #play{padding:0;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent)}
-#vent #phase{justify-self:end;display:flex;align-items:center;gap:6px;line-height:1.2}
-#vent #phase:before{content:'';flex-shrink:0;width:7px;height:7px;border-radius:50%;background:currentColor}
-#vent #speed{height:34px;min-height:34px;padding:0 6px}
-#vent .instruments{background:var(--stage);border-radius:10px;display:grid;grid-template-columns:1.12fr 1fr 1fr;align-items:center;padding:8px 12px;gap:12px;margin:9px 0 4px}
-#vent .instruments>div:first-child{display:flex;align-items:center;gap:8px}
-#vent .instruments>div{white-space:nowrap;line-height:1.25}
-#vent .instruments b{font-size:16px}
-#vent .instruments small{display:block;margin-bottom:2px}
-#vent .instruments em{font:600 11px system-ui;color:var(--muted)}
-#vent #flowRing{width:30px;height:30px;flex-shrink:0;border-radius:50%;background:conic-gradient(var(--supply) var(--share),var(--line) 0);mask:radial-gradient(circle,transparent 46%,black 49%)}
-#vent #peopleStrip{display:flex;gap:2px;margin-top:2px;max-width:104px}
-#vent #peopleStrip i{flex:1;height:6px;border-radius:1px;background:var(--line)}
-#vent #peopleStrip i.on{background:var(--supply)}
-#vent .trackHead{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px}
-#vent .trackHead b{color:var(--ink);font-size:13px}
-#vent #upcoming{display:flex;align-items:center;justify-content:flex-end;gap:7px;padding:0 3px;border:none;color:var(--accent);min-height:32px;font-size:12px}
-#vent #upcoming b{color:inherit;font-size:12px}
-#vent #upcoming:hover{text-decoration:underline}
-#vent .rail{height:52px;margin:0 8px 6px}
-#vent #airTrace{display:block;width:100%;height:39px;border-radius:4px;overflow:visible;background:linear-gradient(var(--stage),transparent)}
-#vent #airTrace .markers{stroke:var(--edge);stroke-dasharray:3 3}
-#vent #airFull,#vent #airPast{stroke-width:1.6;vector-effect:non-scaling-stroke}
-#vent #airFull{stroke:var(--muted);stroke-dasharray:3 3;opacity:.65}
-#vent #airPast{stroke:var(--accent);fill:color-mix(in srgb,var(--accent) 13%,transparent)}
-#vent #atLine{stroke:var(--accent);stroke-width:1.6}
-#vent #nowDot{fill:var(--accent);stroke:var(--paper);stroke-width:1.5}
-#vent .rail #seek{margin:0;position:absolute;top:0;left:-8px;width:calc(100% + 16px);height:56px;padding:0 0 0 0;background-position:center bottom 9px;touch-action:none;cursor:ew-resize}
-#vent .rail #seek::-webkit-slider-thumb{transform:translateY(16px)}
-#vent .rail #seek::-moz-range-thumb{transform:translateY(16px);border:0;background:var(--accent);border-radius:50%;height:16px;width:16px}
-@media(prefers-reduced-motion:no-preference){
- #vent.playing #phase:before{animation:heartbeat 1.3s ease-in-out infinite}
- #vent #peopleStrip i{transition:background-color .2s}
-}
-@keyframes heartbeat{50%{opacity:.4;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 15%,transparent)}}
-@media(max-width:600px){
- #vent .clockRow{grid-template-columns:38px auto 1fr 50px;gap:7px}
- #vent #speed{padding:0 4px}
- #vent #play{height:37px;width:37px;font-size:15px}
- #vent #clock{font-size:22px}
- #vent #clock i{font-size:12px}
- #vent .instruments{gap:6px;padding:8px;grid-template-columns:1.27fr .95fr 1fr}
- #vent .instruments>div:first-child{gap:5px}
- #vent .instruments b{font-size:14px}
- #vent .instruments small,#vent .trackHead,#vent #upcoming{font-size:11px}
- #vent .instruments em{font-size:10px}
- #vent #peopleStrip{max-width:75px;gap:1px}
- #vent #flowRing{width:23px;height:23px}
- #vent .tools select{max-width:114px}
-}
-@media(max-width:375px){
- #vent .clockRow{grid-template-columns:36px auto 1fr 46px;gap:4px}
- #vent #clock{font-size:20px;gap:1px}
- #vent #flowRing{display:none}
- #vent #phase{font-size:11px}
- #vent #upcoming,#vent #upcoming b,#vent .trackHead,#vent .instruments small{font-size:10px;gap:3px}
- #vent .instruments{grid-template-columns:1fr .92fr 1fr}
- #vent #upcoming span{white-space:normal;text-align:right}
-}
-#vent #phase[data-motor="1"]{color:var(--backup)}
-#vent #camera #homeView{display:flex;gap:4px;align-items:center;width:auto;padding:0 8px;font-size:12px}
-#vent #zoomLevel{position:absolute;right:8px;top:8px;pointer-events:none;font-size:12px;font-weight:700;padding:3px 6px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
-@media(max-width:470px){
- #vent #homeView svg{display:none}
- #vent #camera #homeView{padding:0 5px}
- #vent #camera button{width:34px}
+ #vent{padding-top:8px;--pad:10px}
+ #vent .controls{gap:6px;margin-bottom:8px}
+ #vent :is(button,select){padding:0 9px}
+ #vent .workspace{gap:10px}
+ #vent #viewTitle{font-size:15px;line-height:1.35}
+ #vent #viewTitle span{font-size:13px}
+ #vent #labels>*{font-size:11px}
+ #vent #labels button{padding:2px 5px}
+ #vent .drive{padding:1px 4px}
+ #vent .key{gap:0 12px;font-size:12px;justify-content:space-between}
+ #vent .key span:before{margin-right:4px;width:11px}
+ #vent .hintRow{font-size:12px}
+ #vent .clockRow{gap:9px}
+ #vent #play{min-width:88px;padding:0 8px}
+ #vent #play i{margin-right:5px}
+ #vent #clock{font-size:20px}
+ #vent #upcoming{font-size:12px}
+ #vent #speed{padding:0 3px}
+ #vent #events{gap:4px}
+ #vent #lines div{display:grid}
+ #vent .instruments{display:grid;grid-template-columns:1fr 1fr}
+ #vent .instruments small{display:block}
+ #vent .delays{grid-template-columns:1fr 1fr;gap:8px}
+ #vent table{font-size:12px}
+ #vent :is(th,td){padding:6px 3px}
 }
 @media(max-width:365px){
- #vent #camera button{width:30px}
- #vent #camera select{max-width:96px;font-size:11px;padding:0 2px}
+ #vent .view>.head{min-height:60px}
+ #vent #viewTitle{font-size:14px}
+ #vent #viewTitle span{font-size:12.5px}
+ #vent #outcomeName{display:none}
+ #vent .outcome button{padding:0 7px}
+ #vent #setup:after{content:''}
+ #vent #labels>*{font-size:10px}
+ #vent .clockRow{gap:6px}
+ #vent #play{min-width:78px;padding:0 5px}
+ #vent :is(.clock small,#upcoming i){display:none}
+ #vent #clock{font-size:18px}
+ #vent #events button{font-size:12px}
+ #vent .readout{min-height:108px}
+ #vent #roomState{min-height:40px}
 }
-
-#vent #labels button{width:clamp(66px,15.2%,96px)}
-#vent #labels b{font-size:.96em;letter-spacing:-.035em}
-#vent #labels i{color:var(--muted);font:600 .92em system-ui;letter-spacing:-.03em}
-#vent #labels i:before{content:'· '}
-#vent #roomHint{min-height:19px}
-#vent #camera #homeView{white-space:nowrap}

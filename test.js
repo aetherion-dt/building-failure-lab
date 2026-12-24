@@ -135,3 +135,34 @@ for (const ready of [20,23,24.999,25]) {
 }
 assert.throws(()=>timeline(both,30,true,5,2,26))
 console.log('Primary recovery during standby startup and ties passed')
+
+// The drawings read one equipment record. It has to agree with the rooms the model supplies.
+const {equipment}=require('./building')
+const units=['Intake','North','South','Studio','Office']
+const sets=Array.from({length:1<<units.length},(_,n)=>units.filter((_,i)=>n>>i&1))
+const places=['Studio','Forum','Archive','Lab','Office','Gallery']
+for(const faults of sets)for(const started of [true,false]){
+  const moments=Array.from({length:181},(_,i)=>[timeline(faults,i/2,started,3,2),true])
+  moments.push([simulate(faults,60,started),false])
+  for(const [r,timed] of moments){
+    const plant=equipment(r,faults,timed)
+    plant.ducts.forEach((duct,k)=>{
+      const zones=r.zones.slice(3*k,3*k+3)
+      if(zones.some(z=>!z.stopped))assert.ok(duct.arrived&&duct.source!==2)
+      if(duct.arrived)zones.forEach(z=>assert.equal(z.stopped,faults.includes(z.name)&&r.offline.has(z.name)))
+      else assert.ok(zones.every(z=>z.stopped))
+      if(duct.source===0)assert.ok(['on','moving'].includes(plant.fans[k]))
+      if(duct.source===1){assert.equal(plant.target,k);assert.ok(['on','moving'].includes(plant.spare))}
+      if(plant.fans[k]==='failed')assert.notEqual(duct.source,0)
+    })
+    if(plant.intake==='shut')assert.ok(plant.ducts.every(d=>d.source===2))
+    assert.ok(plant.ducts.filter(d=>d.source===1).length<=1)
+    if(!faults.length){assert.deepEqual(plant.fans,['on','on']);assert.equal(plant.spare,'idle')}
+  }
+}
+const drawn=(t,started)=>equipment(timeline(both,t,started,3,2),both)
+assert.deepEqual(drawn(12,true).fans,['failed','failed'])
+assert.deepEqual([12,21,24,30].map(t=>drawn(t,true).spare),['idle','starting','moving','on'])
+assert.deepEqual([12,21,30,46].map(t=>drawn(t,false).spare),['idle','failed','failed','failed'])
+assert.deepEqual([44,46,49,50].map(t=>drawn(t,true).fans[1]),['failed','starting','moving','on'])
+console.log('Equipment states agree with supplied rooms in',sets.length,'fault sets')

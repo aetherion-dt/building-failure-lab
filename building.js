@@ -1,5 +1,7 @@
-// Branch motor: primary (0), standby (1) or stopped (2).
-// A running motor may still be filling a duct upstream of a stopped room.
+'use strict'
+
+// Branch supply: primary fan (0), standby fan (1) or no running fan (2).
+// A running fan may still be filling a duct upstream of an unsupplied room.
 function fanMode(run,k){
  const id=k?'South':'North'
  if(!run.offline.has(id))return run.backup===id?1:0
@@ -8,110 +10,181 @@ function fanMode(run,k){
  return 2
 }
 
-'use strict'
-
-// Two stacked branches, north above south. Only the camera changes the projection.
-function cutaway(svg, names, labels, onPick) {
+// What each unit is doing at one moment of a run. Both drawings read this record,
+// so a picture cannot contradict the rooms that the model supplies.
+// Fans: on, moving (air still in the duct), starting, ready, starved (no intake air), failed.
+// Spare: idle, starting, moving, on, failed.
+function equipment(run,faults,timed=true){
+ const settled=timed&&(run.event==='Normal supply'||run.event==='Primary restored')
+ const live=!settled&&faults.length>0
+ const repaired=timed&&(run.event==='Primary restart'||run.event==='Supply in transit')
+ const shut=live&&!repaired&&faults.includes('Intake')
  const branches=['North','South']
+ const fans=branches.map(id=>{
+  const own=faults.includes(id)
+  if(!live||!own&&!faults.includes('Intake'))return 'on'
+  if(!repaired)return own?'failed':'starved'
+  if(run.backup===id)return 'ready'
+  return run.event==='Supply in transit'?'moving':'starting'
+ })
+ const target=faults.includes('North')?0:faults.includes('South')?1:-1
+ let spare='idle'
+ if(live&&target>=0&&!faults.includes('Intake')){
+  if(run.backup)spare='on'
+  else if(run.status==='Starting')spare='starting'
+  else if(run.status==='Running · air in transit')spare='moving'
+  else if(run.status==='Start failed'||repaired)spare='failed'
+ }
+ return {intake:shut?'shut':'open',fans,spare,target:spare==='idle'?-1:target,
+  ducts:branches.map((id,k)=>({source:fanMode(run,k),arrived:!run.offline.has(id)}))}
+}
+
+if(typeof module!=='undefined')module.exports={fanMode,equipment}
+
+// Outdoor air enters on the left, crosses a fan and a duct, and reaches three rooms per floor.
+// The dashed strip carries the equal volume that leaves. Its route is outside the model.
+function supplyDiagram(svg,names,states,T,onPick){
  const $=id=>svg.querySelector('#'+id)
- const colors=['var(--supply)','var(--backup)','var(--off)']
- const path=(d,id)=>`<g class="pipe" id="${id}"><path d="${d}" class="jacket"/><path d="${d}" class="core"/><path d="${d}" class="flow"/></g>`
- const rotor=Array.from({length:5},(_,i)=>`<path transform="rotate(${72*i})" d="M-2 0 C-13 -12 -11 -18 -1 -18 Q4 -18 1 -11 L2 0 Z" fill="currentColor"/>`).join('')
- let previousDepth
- function build(depth){
-  const xShift=v=>v*depth
-  const block=(x,y,z,w,d,h,top,front,side)=>{
-   const at=(u,v,k)=>[x+u+xShift(v),y-.49*v-z-k].join(',')
-   const a=at(0,0,h),b=at(w,0,h),c=at(w,d,h),e=at(0,d,h)
-   return `<polygon points="${a} ${b} ${c} ${e}" fill="${top}"/>
-    <polygon points="${a} ${b} ${at(w,0,0)} ${at(0,0,0)}" fill="${front}"/>
-    <polygon points="${b} ${c} ${at(w,d,0)} ${at(w,0,0)}" fill="${side}"/>`
-  }
-  let out=`<defs>
-    <pattern id="floorGrid" width="34" height="17" patternUnits="userSpaceOnUse" patternTransform="skewX(-36)"><path d="M0 0 H34 M0 0 V17" stroke="var(--grid)" fill="none" stroke-width="1"/></pattern>
-    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".07"/><stop offset="1" stop-color="currentColor" stop-opacity=".27"/></linearGradient>
-    <linearGradient id="jet" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".34"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
-   </defs>
-   <path fill="url(#floorGrid)" d="M30 333 L634 333 L717 295 L717 331 L645 372 L0 372Z"/>
-   ${path('M15 23 V269','inlet')}
-   <g id="intake"><path d="M15 23 H30" stroke="currentColor" stroke-width="6"/><rect x="28" y="8" height="30" width="76" rx="8" fill="var(--paper)" stroke="currentColor" stroke-width="2"/><text x="66" y="29" class="duct-label">${names.Intake}</text></g>`
+ // Text stays close to its nominal size, so narrow screens get their own proportions.
+ const wide={W:760,H:427,out:76,exit:694,trunk:102,fan:150,r:22,link:188,left:200,room:158,gap:6,
+  floor:208,duct:28,pipe:17,top:68,height:108,strip:22,name:15.5,value:18,small:13,row:12,pitch:11.6,step:15,mouth:28,
+  line:{name:23,crowd:47,base:96}}
+ const slim={W:356,H:330,out:25,exit:335,trunk:40,fan:64,r:16,link:88,left:95,room:78,gap:3,
+  floor:160,duct:20,pipe:12,top:42,height:92,strip:17,name:12.5,value:14.5,small:11.5,row:8,pitch:9,step:11.5,mouth:17,
+  line:{name:15,crowd:29,count:68,base:85}}
+ const branches=['North','South']
+ const person='<path d="M0-12.2a2.7 2.7 0 1 1 0 5.4a2.7 2.7 0 1 1 0-5.4M-4 0v-2a4 4 0 0 1 8 0v2z"/>'
+ const cross=r=>`<path class="cross" d="M${-r} ${-r}L${r} ${r}M${r} ${-r}L${-r} ${r}"/>`
+ const rotor=r=>Array.from({length:5},(_,i)=>`<path transform="rotate(${72*i}) scale(${r/21})" d="M-2 0C-13-12-11-18-1-18Q4-18 1-11L2 0Z"/>`).join('')
+ let plan,signature
+ // A duct drawn in its own frame, with arrowheads that travel along the flow.
+ function duct(x,y,u,v,size,kind,name=''){
+  const length=Math.hypot(u-x,v-y),angle=Math.atan2(v-y,u-x)*180/Math.PI,h=size/2,step=22
+  const marks=Array.from({length:Math.ceil(length/step)+1},(_,i)=>`<path d="M${i*step-15} ${2.6-h}l${h-2.6} ${h-2.6}l${2.6-h} ${h-2.6}"/>`).join('')
+  return `<g class="duct ${kind}" ${name?`id="${name}"`:''} transform="translate(${x} ${y}) rotate(${angle})">
+   <rect x="${-h}" y="${-h}" width="${length+size}" height="${size}" rx="${kind==='leaving'?0:3}"/>
+   <svg x="${-h}" y="${-h}" width="${length+size}" height="${size}"><g transform="translate(0 ${h})"><g class="run">${marks}</g></g></svg></g>`
+ }
+ function build(L){
+  plan=L
+  svg.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`)
+  svg.classList.toggle('slim',L===slim)
+  const label=(x,y,s,kind,anchor='middle',size=L.small,key='')=>`<text x="${x}" y="${y}" class="${kind}" text-anchor="${anchor}" font-size="${size}"${key?` data-key="${key}"`:''}>${s}</text>`
+  const y=k=>k*(L.floor+6)+2
+  const ductY=k=>y(k)+L.duct
+  const spareY=(ductY(0)+ductY(1))/2-(L===wide?1:2)
+  const right=L.exit
+  let out=`<rect class="outside" width="${L.W}" height="${L.H}" rx="8"/>
+   <path class="shell" d="M${L.out} ${y(0)}H${right}V${y(1)+L.floor}H${L.out}Z"/>
+   <path class="slab" d="M${L.out} ${y(1)-3}H${right}"/>`
+  // One opening feeds the shared trunk.
+  const halfway=spareY+(ductY(1)-spareY)*.5
+  out+=`<g id="mouth">
+    ${duct(L===wide?12:5,halfway,L.trunk-6,halfway,L.mouth,'intakeAir','inflow')}
+    <path class="louvre" d="M${L.out} ${halfway-L.mouth/2-3}v${L.mouth+6}"/>
+    <g class="stop" transform="translate(${L.out-(L===wide?20:9)} ${halfway})">${cross(L===wide?9:6)}</g>
+   </g>`
+  if(L===wide){
+   out+=label(L.out/2,halfway-38,T('바깥','Outdoor','屋外'),'place',undefined,14)+label(L.out/2,halfway-22,T('공기','air','の空気'),'place',undefined,14)
+   out+=label(L.out/2,halfway+32,'CO₂ 420','note')+label(L.out/2,halfway+46,'ppm','note')
+   out+=label((L.exit+L.W)/2,y(0)+L.top+L.height-6,T('바깥','Outdoor','屋外'),'place',undefined,14)
+  }else if(T(0,1,0))out+=`<text class="place" font-size="12" transform="translate(17 ${halfway-16}) rotate(-90)">Outdoor air</text>`
+  else out+=label(L.out/2,halfway-31,T('바깥','','屋外'),'place',undefined,11.5)+label(L.out/2,halfway-17,T('공기','','空気'),'place',undefined,11.5)
+  out+=duct(L.trunk,halfway-8,L.trunk,spareY,L.pipe,'trunk','rise')+duct(L.trunk,spareY,L.trunk,ductY(0),L.pipe,'trunk','upper')
+  out+=duct(L.trunk,halfway+8,L.trunk,ductY(1),L.pipe,'trunk','fall')
+  // One spare can join either floor through its own link.
+  out+=duct(L.trunk+8,spareY,L.fan-L.r,spareY,L.pipe-4,'link','spareIn')
+  out+=duct(L.link,spareY-6,L.link,ductY(0)+L.pipe,L.pipe-4,'link','link0')+duct(L.link,spareY+6,L.link,ductY(1)-L.pipe,L.pipe-4,'link','link1')
+  const unit=(key,cy,title)=>`<g class="unit" id="${key}"><g transform="translate(${L.fan} ${cy})">
+    <circle class="case" r="${L.r}"/><g class="rotor">${rotor(L.r)}</g><circle class="hub" r="${L.r*.2}"/><g class="stop">${cross(L.r*.5)}</g></g>
+    ${label(L.fan,cy+L.r+(L===wide?15:12),title,'unitName',undefined,L.small)}
+    ${label(L.fan,cy+L.r+(L===wide?30:24),'','unitState',undefined,L===wide?12:10.5)}</g>`
+  out+=unit('spareFan',spareY,T('예비 팬','Spare','予備機'))
   branches.forEach((branch,k)=>{
-   const y=173+k*173,dy=y-77
-   out+=`<g class="deck">
-     ${block(111,y,0,525,94,9,'var(--tile)','var(--edge)','var(--wall)')}
-     ${block(111+xShift(89),y-.49*89,9,525,5,69,'var(--edge)','var(--wall)','var(--edge)')}
-     ${path('M15 '+dy+'H107 V'+(y-151)+'H'+(549+xShift(37)),'feed'+k)}
-     <g id="fan${k}" transform="translate(57 ${dy})">
-       <circle r="29" fill="var(--paper)" stroke="var(--edge)" stroke-width="3"/>
-       <circle r="23" fill="none" stroke="currentColor" stroke-width="2"/>
-       <g class="rotor">${rotor}</g><circle r="5" fill="currentColor"/>
-       <text y="52" class="branch">${names[branch]}</text><text y="74" class="duct-label state"></text>
-     </g>`
+   const cy=ductY(k),top=y(k)+L.top,center=j=>L.left+j*(L.room+L.gap)+L.room/2
+   out+=duct(L.trunk+8,cy,L.fan-L.r,cy,L.pipe-2,'trunk','feed'+k)
+   out+=duct(L.fan+L.r,cy,center(2),cy,L.pipe,'main','main'+k)
+   out+=unit('fan'+k,cy,names[branch]+T(' 팬',' fan','ファン'))
+   // Leaving air: volume follows supply, route is not modelled.
+   const low=top+L.height+4+L.strip/2
+   const note=L===wide?T(224,276,270):T(154,168,172)
+   out+=`<g class="exhaust" id="exhaust${k}"><rect class="exit" x="${L.left}" y="${low-L.strip/2}" width="${L.W-L.left-(L===wide?8:3)}" height="${L.strip}"/>
+     ${duct(L.left+note,low,L.W-(L===wide?20:12),low,L.strip,'leaving')}
+     ${label(L.left+(L===wide?10:6),low+4,L===wide?T('나가는 실내 공기 · 배기 경로는 모형에 없음','Room air leaving · exit route not modelled','出ていく室内空気・排気経路はモデル外'):T('나가는 공기 · 경로는 모형 밖','Leaving air · route not modelled','出ていく空気・経路はモデル外'),'routeNote','start',L===wide?12.5:11)}
+     ${label(L.left+(L===wide?10:6),low+4,T('공기 교환 멈춤 → 사람이 있는 방은 CO₂ 상승','No air exchange → CO₂ rises where people are','換気停止 → 人がいる部屋でCO₂上昇'),'stallNote','start',L===wide?12.5:11)}</g>`
    for(let j=0;j<3;j++){
-    const i=k*3+j,[name,people]=rooms[i],x=113+j*175,mid=x+86,ax=mid+xShift(37)
+    const i=k*3+j,[name,people]=rooms[i],x=L.left+j*(L.room+L.gap),mid=center(j)
+    const rows=Array.from({length:Math.ceil(people/L.row)},(_,r)=>Math.min(L.row,people-r*L.row))
+    const crowd=rows.map((n,r)=>Array.from({length:n},(_,c)=>`<g transform="translate(${mid+(c-(n-1)/2)*L.pitch} ${top+L.line.crowd+r*L.step}) scale(${L===wide?1:.86})">${person}</g>`).join('')).join('')
+    const edge=L===wide?10:6,count=people?people+T('명',' people','人'):T('빈방','Empty','空室')
     out+=`<g id="zone${i}" data-room="${name}" role="button" tabindex="0">
-      ${block(x,y,9,170,88,1,'var(--tile)','var(--edge)','var(--edge)')}
-      ${block(x+166,y,10,4,90,64,'var(--paper)','var(--edge)','var(--glass-side)')}
-      ${block(x+xShift(86)+5,y-42,28,151,2,37,'var(--paper)','url(#glass)','var(--edge)')}
-      <path d="M${x+xShift(86)+8} ${y-104}h142" stroke="var(--paper)" stroke-width="3"/>`
-    // Furniture is illustrative. Occupant counts are taken from the model.
-    if(people){
-     for(const n of [0,1,2]){
-      const cx=x+9+n*47+xShift(54),cy=y-47
-      out+=block(cx,cy,10,32,23,19,'var(--desktop)','var(--furniture)','var(--edge)')
-      out+=block(cx+6,cy,29,19,3,12,'var(--paper)','var(--screen)','var(--furniture)')
-      out+=`<path d="M${cx+19} ${cy-18}v-5q7 -11 14 0v5" fill="var(--chair)"/><circle cx="${cx+26}" cy="${cy-33}" r="5.6" fill="var(--chair)"/>`
-     }
-    }else{
-     for(const n of [0,1,2,3])out+=block(x+13+n*36+xShift(45),y-37,10,25,27,42,'var(--paper)','var(--furniture)','var(--edge)')
-    }
-    out+=`${path('M'+ax+' '+(y-151)+'v40','drop'+i)}
-     <path class="cone" d="M${ax-19} ${y-109} h38 l26 62 h-90Z" fill="url(#jet)"/>
-     <rect x="${ax-22}" y="${y-115}" width="44" height="8" rx="4" fill="currentColor"/>
-     <rect class="zoneTag" x="${x+1}" y="${y-62}" width="165" height="63" rx="7"/>
-     <rect x="${x+1}" y="${y-62}" width="6" height="63" rx="3" fill="currentColor"/>
-     <text x="${mid}" y="${y-37}" class="roomName">${names[name]}</text>
-     <text x="${mid}" y="${y-10}" class="roomValue"></text>
+      <rect class="zoneTag" x="${x}" y="${top}" width="${L.room}" height="${L.height}" rx="6"/>
+      ${duct(mid,cy+L.pipe/2,mid,top-5,L.pipe-3,'drop','drop'+i)}
+      <path class="grille" d="M${mid-L.pipe} ${top}h${2*L.pipe}"/>
+      <g class="stop" transform="translate(${mid} ${top-(L===wide?12:9)})">${cross(L===wide?7:5)}</g>
+      ${label(x+edge,top+L.line.name,names[name],'roomName','start',L.name)}
+      ${L===wide?label(x+L.room-edge,top+L.line.name,count,'headcount','end'):label(x+edge,top+L.line.count,count,'headcount','start')}
+      <g class="crowd">${crowd}</g>
+      ${L===wide?label(mid+L.pipe,top-9,'','roomFlow','start',12.5):''}
+      ${label(x+edge,top+L.line.base,'','roomValue','start',L.value)}
      </g>`
    }
-   out+='</g>'
   })
   svg.innerHTML=out
   svg.querySelectorAll('[data-room]').forEach((g,i)=>{
    g.onclick=()=>onPick(i)
-   g.onkeydown=e=>{
-    if(e.key==='Enter'||e.key===' '){e.preventDefault();onPick(i)}
+   g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onPick(i)}}
+  })
+ }
+ let last
+ function draw(run,plant,selected){
+  last=[run,plant,selected]
+  const L=svg.clientWidth&&svg.clientWidth<520?slim:wide
+  const fresh=L!==plan
+  if(fresh)build(L)
+  const flow=(key,source,arrived=true)=>{const g=$(key);g.dataset.air=source;g.classList.toggle('filling',!arrived)}
+  const next=JSON.stringify([plant,run.zones.map(z=>z.stopped),run.backup])
+  if(fresh||next!==signature){
+   signature=next
+   // The shared trunk carries air only as far as a running fan draws it.
+   const [north,south]=plant.ducts.map(d=>d.source===0)
+   const helping=plant.spare==='on'||plant.spare==='moving'
+   $('mouth').dataset.air=plant.intake==='open'?0:2
+   flow('inflow',north||south||helping?0:2)
+   flow('rise',north||helping?0:2);flow('upper',north?0:2);flow('fall',south?0:2)
+   flow('spareIn',helping?0:2)
+   for(let k=0;k<2;k++){
+    const {source,arrived}=plant.ducts[k]
+    flow('feed'+k,source===0?0:2)
+    flow('main'+k,source,arrived)
+    flow('link'+k,helping&&plant.target===k?1:2)
+    // The model exchanges equal volumes, so nothing leaves a branch without supply.
+    $('exhaust'+k).classList.toggle('idle',run.zones.slice(3*k,3*k+3).every(z=>z.stopped))
+   }
+   const units=[['fan0',plant.fans[0]],['fan1',plant.fans[1]],['spareFan',plant.spare]]
+   for(const [key,state] of units){
+    const g=$(key)
+    g.dataset.state=state
+    g.querySelector('.unitState').textContent=key==='spareFan'&&state==='failed'?states.noStart:states[state]
+   }
+  }
+  run.zones.forEach((z,i)=>{
+   const g=$('zone'+i),k=i<3?0:1,air=z.stopped?2:plant.ducts[k].source
+   const ppm=Math.round(z.ppm)+' ppm'
+   if(g.dataset.air!==String(air)){g.dataset.air=air;flow('drop'+i,air)}
+   g.classList.toggle('affected',z.stopped&&z.people>0)
+   g.classList.toggle('blocked',z.stopped&&plant.ducts[k].arrived)
+   g.setAttribute('aria-pressed',i===selected)
+   const text=names[z.name]+' · '+z.people+T('명',' people','人')+' · '+(z.stopped?T('급기 끊김','no supply','給気停止'):T('급기 중','supplied','給気中'))+' · '+ppm
+   if(g.getAttribute('aria-label')!==text)g.setAttribute('aria-label',text)
+   const value=g.querySelector('.roomValue'),rate=g.querySelector('.roomFlow')
+   if(value.textContent!==ppm)value.innerHTML=ppm.replace(' ppm','<tspan> ppm</tspan>')
+   if(rate){
+    const supply=z.stopped?T('공기 없음','No air','空気なし'):3*rooms[i][2]+' m³/h'
+    if(rate.textContent!==supply)rate.textContent=supply
    }
   })
  }
- function tint(g,state){
-  g.style.color=colors[state]
-  g.classList.toggle('blocked',state===2)
- }
- return (run,depth,selected)=>{
-  if(previousDepth!==depth){build(depth);previousDepth=depth}
-  const inlet=run.offline.has('Intake')&&run.event!=='Supply in transit'?2:0
-  tint($('intake'),inlet);tint($('inlet'),inlet)
-  $('inlet').classList.toggle('idle',branches.every((_,k)=>fanMode(run,k)===2))
-  branches.forEach((b,k)=>{
-   const state=run.offline.has(b)?2:run.backup===b?1:0
-   const motor=fanMode(run,k)
-   tint($('feed'+k),motor)
-   const fan=$('fan'+k)
-   tint(fan,motor)
-   fan.dataset.motor=motor
-   fan.querySelector('.state').textContent=labels[state]
-   const inTransit=state===2&&motor!==2
-   fan.classList.toggle('inTransit',inTransit)
-   if(inTransit)fan.querySelector('.state').textContent=labels[3]
-   run.zones.slice(3*k,3*k+3).forEach((z,j)=>{
-    const i=k*3+j,g=$('zone'+i),s=z.stopped?2:state
-    tint(g,s);tint($('drop'+i),s)
-    const ppm=Math.round(z.ppm)+' ppm'
-    g.setAttribute('aria-pressed',i===selected)
-    g.setAttribute('aria-label',names[z.name]+' · '+labels[s]+' · '+ppm)
-    g.querySelector('.roomValue').textContent=ppm
-   })
-  })
- }
+ new ResizeObserver(()=>{if(last&&svg.clientWidth)draw(...last)}).observe(svg)
+ return draw
 }

@@ -8,60 +8,49 @@
 </head>
 <body>
 <main id="vent" translate="no">
- <header>
-  <div><small id="eyebrow"></small><h1></h1></div>
-  <a id="campus" href="campus/campus.html"></a>
-  <button id="skin"></button>
- </header>
+ <header><small id="eyebrow"></small><h1></h1></header>
  <div class="controls">
-  <div class="modes"><button id="timed"></button><button id="instant"></button></div>
-  <div class="modes choice"><button id="success"></button><button id="failure"></button></div>
+  <div class="outcome" role="group" aria-labelledby="outcomeName"><span id="outcomeName"></span><div class="modes"><button id="success"></button><button id="failure"></button></div></div>
   <button id="setup" aria-expanded="false" aria-controls="settings"></button>
+  <button id="skin"></button>
  </div>
- <section id="settings" hidden>
-  <div class="head"><h2 id="faultTitle"></h2><button id="reset"></button></div>
-  <div id="faults"></div>
-  <div class="delays">
-   <label><span id="fanName"></span><output id="fanOut"></output><input type="range" id="fan" min="0" max="10" value="0"></label>
-   <label><span id="ductName"></span><output id="ductOut"></output><input type="range" id="duct" min="0" max="10" value="0"></label>
-   <div id="arrivals"><button></button><button></button></div>
-  </div>
-  <button id="returnScene"></button>
- </section>
  <div class="workspace" id="scene">
   <section class="view">
-   <div class="head"><h2 id="viewTitle"></h2><div id="viewModes" class="modes" hidden><button id="modelView"></button><button id="planView"></button></div></div>
+   <div class="head"><h2 id="viewTitle" aria-live="polite"></h2><div id="viewModes" class="modes" hidden><button id="modelView"></button><button id="planView"></button></div></div>
    <div class="stage">
     <div id="modelFrame" role="group" tabindex="0" aria-describedby="navHelp" hidden><canvas id="ventModel" role="img"></canvas><div id="labels"></div><output id="zoomLevel" hidden></output></div>
-    <svg id="building" viewBox="0 0 720 372" role="group"></svg>
-    <div id="camera" hidden>
-     <div id="navHelp"><span id="mouseHelp"></span><span id="touchHelp"></span></div>
-     <div class="tools">
-      <select id="projection" data-orbit="projection"><option value="perspective"></option><option value="orthographic"></option></select>
-      <button id="turnView" data-orbit="turn">↻</button><button id="zoomOut" data-orbit="out">−</button><button id="zoomIn" data-orbit="in">+</button>
-      <button id="markView" data-orbit="marks" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
-      <button id="homeView" data-orbit="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg><span></span></button>
-     </div>
+    <div id="camera" class="tools" role="group" hidden>
+     <button id="zoomIn" data-orbit="in">+</button><button id="zoomOut" data-orbit="out">−</button><button id="turnView" data-orbit="turn">↻</button>
+     <button id="homeView" data-orbit="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg></button>
     </div>
-    <div class="key"><span id="primaryKey"></span><span id="spareKey"></span><span id="offKey"></span></div>
-    <div id="roomHint"></div>
+    <svg id="building" viewBox="0 0 760 392" role="group"></svg>
+    <div class="key"><span id="primaryKey"></span><span id="spareKey"></span><span id="offKey"></span><span id="exitKey"></span></div>
+    <div class="hintRow">
+     <div id="navHelp"><span id="mouseHelp"></span><span id="touchHelp"></span></div>
+     <div id="roomHint"></div>
+     <button id="markView" data-orbit="marks" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+     <select id="projection" data-orbit="projection"><option value="perspective"></option><option value="orthographic"></option></select>
+    </div>
+   </div>
+   <div id="settings" hidden>
+    <div class="head"><h2 id="faultTitle"></h2><button id="reset"></button></div>
+    <div id="network"></div>
+    <div class="delays">
+     <label><span id="fanName"></span><output id="fanOut"></output><input type="range" id="fan" min="0" max="10" value="0"></label>
+     <label><span id="ductName"></span><output id="ductOut"></output><input type="range" id="duct" min="0" max="10" value="0"></label>
+     <div id="arrivals"><button></button><button></button></div>
+    </div>
+    <div class="head"><div class="modes"><button id="timed"></button><button id="instant"></button></div><button id="returnScene"></button></div>
    </div>
    <div id="transport">
     <div class="clockRow">
      <button id="play"></button>
      <div class="clock"><small id="elapsed"></small><time id="clock"><b id="mins"></b><i id="minuteUnit"></i><b id="secs"></b><i id="secondUnit"></i></time></div>
-     <span id="phase"></span>
+     <button id="upcoming"><span id="nextEvent"></span><b id="countdown"></b></button>
      <select id="speed"><option value="1">1×</option><option value="3">3×</option><option value="6">6×</option></select>
     </div>
-    <div class="instruments">
-     <div><i id="flowRing"></i><div><small id="flowName"></small><b id="flowNow"></b> <em>m³/h</em></div></div>
-     <div><small id="peopleName"></small><b id="peopleNow"></b><div id="peopleStrip"></div></div>
-     <div><small id="energyName"></small><b id="energyNow"></b> <em>kWh</em></div>
-    </div>
-    <div class="trackHead"><span><span id="airName"></span>　<b id="peakNow"></b> ppm</span>
-     <button id="upcoming"><span id="nextEvent"></span> <b id="countdown"></b></button>
-    </div>
     <div class="rail">
+     <small id="airName"></small>
      <svg id="airTrace" viewBox="0 0 540 40" preserveAspectRatio="none" aria-hidden="true">
       <defs><clipPath id="past"><rect id="traceClip" width="0" height="40"/></clipPath></defs>
       <path class="markers" d="M60 0V40 M120 0V40 M270 0V40"/>
@@ -73,12 +62,13 @@
     </div>
     <div id="events"><button data-at="0"></button><button data-at="10"></button><button data-at="20"></button><button data-at="45"></button><button data-at="90"></button></div>
    </div>
-   <div id="instantTime" hidden><div class="head"><label for="duration"></label><output id="time"></output></div><input type="range" id="duration" min="15" max="180" step="15" value="60"><p></p></div>
+   <div id="instantTime" hidden><div class="head"><label for="duration"></label><output id="time"></output></div><input type="range" id="duration" min="15" max="180" step="15" value="60"><p></p><button id="leaveFixed"></button></div>
   </section>
   <section class="inspector">
    <div id="metrics">
     <div><small></small><b></b></div><div><small></small><b></b></div><div><small></small><b></b></div>
    </div>
+   <div class="instruments"><span><small id="flowName"></small> <b id="flowNow"></b></span><span id="energyItem"><small id="energyName"></small> <b id="energyNow"></b></span></div>
    <div class="readout"><strong id="status"></strong><p id="insight"></p></div>
    <div id="response">
     <div class="head"><h2 id="plotTitle"></h2><select id="measure"></select></div>
@@ -106,11 +96,7 @@
   <div id="comparison"></div>
   <p id="interpret"></p>
  </details>
- <details id="supply">
-  <summary></summary>
-  <p></p><div id="network"></div>
- </details>
- <footer><p id="method"></p><div><a id="air" href="air-replay/"></a><a href="https://github.com/aetherion-dt/building-failure-lab">GitHub ↗</a></div></footer>
+ <footer><p id="method"></p><nav id="related"><a id="campus" href="campus/campus.html"></a><a id="air" href="air-replay/"></a><a href="https://github.com/aetherion-dt/building-failure-lab">GitHub ↗</a></nav></footer>
 </main>
 <script src="model.js"></script>
 <script src="building.js"></script>

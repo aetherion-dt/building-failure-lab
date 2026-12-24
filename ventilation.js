@@ -12,12 +12,18 @@
  root.lang=lang
  const minute=T('분',' min','分'),people=T('명',' people','人')
  const names={
-  Intake:T('외기','Intake','外気'),North:T('북측','North','北側'),South:T('남측','South','南側'),
+  Intake:T('외기 흡입구','Intake','外気取入口'),North:T('북측','North','北側'),South:T('남측','South','南側'),
   Studio:T('스튜디오','Studio','スタジオ'),Forum:T('강당','Forum','講堂'),Archive:T('기록실','Archive','資料室'),
   Lab:T('실험실','Lab','実験室'),Office:T('사무실','Office','事務室'),Gallery:T('전시실','Gallery','展示室')
  }
- const states=[T('정상','On','通常'),T('예비','Spare','予備'),T('중단','Off','停止'),T('송풍 중','Transit','送風中')]
- const success=T('기동 성공','Started','起動成功'),failure=T('기동 실패','Failed','起動失敗')
+ const fanName=id=>names[id]+T(' 팬',' fan','ファン')
+ const states=[T('정상','On','通常'),T('예비 팬','Spare fan','予備機'),T('중단','Off','停止')]
+ const unitStates={
+  on:T('가동','On','運転'),moving:T('송풍 시작','Filling duct','送風開始'),starting:T('기동 중','Starting','起動中'),
+  ready:T('수리됨','Repaired','修理済'),starved:T('공기 없음','No air','空気なし'),failed:T('정지','Stopped','停止'),
+  idle:T('대기','Standby','待機'),noStart:T('기동 실패','Start failed','起動失敗')
+ }
+ const success=T('기동 성공','Starts','起動成功'),failure=T('기동 실패','Start fails','起動失敗')
  const keys=Object.keys(names)
  const faults=new Set(['North','South'])
  const tab=(id,pressed)=>$(id).setAttribute('aria-pressed',String(pressed))
@@ -40,36 +46,37 @@
  document.querySelector('#vent h1').textContent=title
  document.title=title+' · Aetherion'
  set('eyebrow',T('모의 실험 · 방 6개 · 72명','Simulation · 6 rooms · 72 people','シミュレーション　/　6室・72人'))
- set('campus',T('100층 건물','100 floors','100階建て')+' ↗')
- set('air',T('실내 공기질 기록 보기','Indoor air replay','室内空気の記録を見る')+' →')
+ set('campus',T('100층 건물의 장애 범위','Faults across 100 floors','100階建ての障害範囲')+' →')
+ set('air',T('조리실 후드와 실내 공기 기록','Kitchen hood and indoor air records','厨房フードと室内空気の記録')+' →')
  for(const id of ['campus','air'])$(id).search='?lang='+lang
  set('timed',T('시간 재생','Timeline','時系列'))
  set('instant',T('고정 조건','Fixed run','固定条件'))
- set('success',T('예비 팬 기동','Fan starts','予備機起動'))
- set('failure',T('기동 실패','Start fails','起動失敗'))
+ set('leaveFixed',T('시간 재생으로 돌아가기','Back to the timeline','時系列に戻る'))
+ set('outcomeName',T('예비 팬','Spare fan','予備機'))
+ set('success',success)
+ set('failure',failure)
  set('setup',T('장애 설정','Faults','障害設定'))
- set('faultTitle',T('장애를 일으킬 설비나 방을 선택하세요','Choose the fans or room terminals to disable','停止する設備や部屋を選択'))
- set('reset',T('장애 해제','Clear faults','解除'))
- set('returnScene',T('결과 보기','View results','結果を見る'))
+ set('faultTitle',T('멈출 설비나 방을 누르세요','Choose what to disable','停止する設備や部屋を選択'))
+ set('reset',T('모두 해제','Clear all','すべて解除'))
+ set('returnScene',T('설정 닫기','Done','設定を閉じる'))
  set('fanName',T('팬 기동 지연','Fan start delay','ファン起動の遅れ'))
  set('ductName',T('덕트 통과 시간','Duct transit','ダクト通過時間'))
- set('viewTitle',T('재실 · CO₂','Occupancy · CO₂','在室人数・CO₂'))
- set('primaryKey',T('주 팬','Primary','主機'))
- set('spareKey',T('예비 팬','Standby','予備機'))
- set('offKey',T('급기 중단','No supply','給気停止'))
+ set('primaryKey',T('주 팬 공기','Main fan air','主機の空気'))
+ set('spareKey',T('예비 팬 공기','Spare fan air','予備機の空気'))
+ set('offKey',T('정지·영향','Stopped, affected','停止・影響'))
+ set('exitKey',T('나가는 공기','Leaving air','出ていく空気'))
  $('speed').setAttribute('aria-label',T('재생 속도','Playback speed','再生速度'))
  seek.setAttribute('aria-label',T('경과 시간','Elapsed time','経過時間'))
  $('instantTime').querySelector('label').textContent=T('고정 조건 유지 시간','Run duration','固定条件の継続時間')
  $('instantTime').querySelector('p').textContent=T('장애와 예비 팬 상태를 시작부터 고정합니다. 시간 재생의 기동 지연과 복구 과정은 제외합니다.','Faults and standby state stay fixed from the start. Startup delays and repairs are excluded.','障害と予備機の状態を開始時から固定し、起動の遅れと復旧は含めません。')
  $('speed').title=T('1배속에서 1초마다 모의 시간 1분이 흐릅니다.','At 1×, each second advances one simulated minute.','1倍速では1秒でシミュレーションが1分進みます。')
- const hint=T('방을 눌러 예비 팬 기동 여부에 따른 CO₂를 비교하세요.','Select a room to compare CO₂ for both outcomes.','部屋を選ぶと起動結果ごとのCO₂を比較できます。')
  const actions=[T('처음','Start','開始'),T('장애','Fault','障害'),T('기동 요청','Request','起動指令'),T('수리','Repair','修理'),T('종료','End','終了')]
  const buttons=all('[data-at]')
  buttons.forEach((b,i)=>{
   b.innerHTML='<span>'+b.dataset.at+'′</span>'+actions[i]
   b.onclick=()=>jump(+b.dataset.at)
  })
- const labels=[T('영향 인원','Affected','影響人数'),T('급기 중단','Rooms off','停止室数'),T('최고 CO₂','Peak CO₂','最高CO₂')]
+ const labels=[T('영향 인원','Affected','影響人数'),T('급기 끊긴 방','Rooms off','給気停止の部屋'),T('최고 CO₂','Peak CO₂','最高CO₂')]
  all('#metrics small').forEach((el,i)=>el.textContent=labels[i])
  set('plotTitle',T('기동 결과 비교','Compare starts','起動結果の比較'))
  all('#readPair span')[0].textContent=T('성공 시 차이 · 실패 대비','Started minus failed','起動成功時の差（失敗比）')
@@ -78,30 +85,21 @@
  $('room').innerHTML='<option value="-1">'+T('전체 · 최고값','All · peak','全室・最高値')+'</option>'+rooms.map(([name],i)=>'<option value="'+i+'">'+names[name]+'</option>').join('')
  set('heading',T('정상 운전과 장애 결과 비교','Compare against normal operation','通常運転との比較'))
  set('interpret',T('급기가 끊기면 소비전력이 줄 수 있습니다. 중단으로 줄어든 전력은 절감 실적에 포함할 수 없습니다.','Fan use may fall during an interruption. Energy lost to a service outage should be excluded from savings.','給気が途絶えると消費電力が減る場合があります。停止による減少は節電実績から除外してください。'))
- $('supply').querySelector('summary').textContent=T('급기망에서 장애 설정하기','Change faults on the supply network','給気経路から障害を設定')
- $('supply').querySelector('p').textContent=T('노드를 누르면 장애를 켜거나 해제합니다. 외기 흡입구가 막히면 두 계통 모두 멈춥니다.','Toggle a node to change its fault state. A blocked intake interrupts both branches.','設備を選択して障害を切り替えます。外気取入口が塞がると両系統が停止します。')
- set('method',T('모의 데이터 · 재실 인원 고정, 완전 혼합, 정상 급기 시 시간당 3회 환기를 가정합니다. 예비 팬은 한 계통만 지원하며 북측을 우선합니다.','Simulation with fixed occupancy, ideal mixing and three air changes per hour during supply. One spare serves one branch, with North first.','在室人数は固定、完全混合、給気時は毎時3回の換気を仮定した模擬実験です。予備機は北側を優先し、1系統のみを支援します。'))
+ set('method',T('모의 데이터입니다. 재실 인원 고정, 완전 혼합, 정상 급기 시 시간당 3회 환기를 가정합니다. 예비 팬은 한 계통만 지원하며 북측을 우선합니다. 들어온 만큼 공기가 나간다고 보며, 배기 팬과 나가는 경로는 계산하지 않습니다.','Simulated data. The model assumes fixed occupancy, ideal mixing and three air changes per hour during supply. One spare serves one branch, with North first. Equal volumes enter and leave a supplied room; exhaust fans and the exit route are not modelled.','模擬データです。在室人数は固定、完全混合、給気時は毎時3回の換気を仮定します。予備機は北側を優先し、1系統のみを支援します。入った分と同量の空気が出ると仮定し、排気ファンと出口の経路は計算しません。'))
  const events={
-  'Normal supply':T('정상 운전','Normal','通常運転'),
-  'Fault window':T('장애 발생','Fault','障害発生'),
-  'Transfer window':T('기동 대기','Waiting','起動待ち'),
-  'Standby air in transit':T('예비 송풍','Air in transit','予備送風'),
-  'Standby supply':T('예비 급기','Standby','予備給気'),
-  'Primary restart':T('재기동','Restart','再起動'),
-  'Supply in transit':T('주 팬 송풍','Air in transit','主機送風'),
-  'Primary restored':T('복구 완료','Restored','復旧完了')
+  normal:T('정상 운전','Normal','通常運転'),
+  arrives:T('예비 급기','Spare air arrives','予備給気'),
+  restored:T('복구 완료','Restored','復旧完了')
  }
- const nodeHtml=key=>'<button data-id="'+key+'"><span>'+names[key]+'</span><small class="meta"></small></button>'
- $('network').innerHTML=keys.map(nodeHtml).join('')
- $('faults').innerHTML=keys.map(k=>'<button data-fault="'+k+'">'+names[k]+'</button>').join('')
- const graphNodes=all('[data-id]'),faultNodes=all('[data-fault]')
- for(const btn of [...graphNodes,...faultNodes])btn.onclick=()=>{
+ $('network').innerHTML=keys.map(key=>'<button data-id="'+key+'"><span>'+(key==='North'||key==='South'?fanName(key):names[key])+'</span><small class="meta"></small></button>').join('')
+ const graphNodes=all('[data-id]')
+ for(const btn of graphNodes)btn.onclick=()=>{
   stop()
-  const key=btn.dataset.fault||btn.dataset.id
+  const key=btn.dataset.id
   if(faults.has(key))faults.delete(key);else faults.add(key)
   render()
  }
- const rows=[labels[1],labels[0],peakLabel+' (ppm)',T('팬 전력량','Fan energy','電力量')+' (kWh)',T('빈방 전력량','Empty rooms','空室電力量')+' (kWh)',T('급기 중단 공간','Rooms offline','停止中の部屋')]
+ const rows=[labels[1],labels[0],peakLabel+' (ppm)',T('팬 전력량','Fan energy','電力量')+' (kWh)',T('빈방 전력량','Empty rooms','空室電力量')+' (kWh)',T('급기 끊긴 공간','Rooms offline','停止中の部屋')]
  $('comparison').innerHTML='<table><thead><tr>'+[T('지표','Metric','指標'),T('정상','Normal','通常'),success,failure].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(s=>'<tr><th>'+s+'</th><td></td><td></td><td></td></tr>').join('')+'</tbody></table>'
  function select(i){
   focus=focus===i?-1:i
@@ -111,28 +109,19 @@
  }
  $('building').setAttribute('aria-label',T('방을 선택해 CO₂ 추이 보기','Select a room to plot CO₂','部屋を選択してCO₂推移を表示'))
  const timelineLabels={
-  served:T('급기 인원','People served','給気あり'),
-  flow:T('실내 급기량','Room airflow','室内給気量'),
-  energy:T('팬 전력량','Fan energy','電力量'),
-  air:T('최고 CO₂','Peak CO₂','最高CO₂'),
   next:T('다음','Next','次'),
-  elapsed:T('모의 경과 시간','Simulated time','経過時間'),
-  start:T('예비 팬 기동','Standby starts','予備機起動'),
+  start:T('예비 팬 기동','Spare starts','予備機起動'),
   mains:T('주 팬 기동','Fans restart','主機再起動')
  }
  const unitSecond=T('초','s','秒')
  const unitMinute=T('분','m','分')
- set('elapsed',timelineLabels.elapsed)
- set('flowName',timelineLabels.flow)
- set('peopleName',timelineLabels.served)
- set('energyName',timelineLabels.energy)
- set('airName',timelineLabels.air)
+ set('elapsed',T('모의 경과 시간','Simulated time','経過時間'))
+ set('flowName',T('들어오는 공기','Air supplied','給気量'))
+ set('energyName',T('팬 전력량','Fan energy','電力量'))
+ set('airName',T('최고 CO₂ 추이','Peak CO₂','最高CO₂の推移'))
  set('minuteUnit',unitMinute);set('secondUnit',unitSecond)
- const total=rooms.reduce((a,r)=>a+r[1],0)
  const maxFlow=rooms.reduce((a,r)=>a+3*r[2],0)
  let runKey='',path,chartY,nextAt
- const segments=Array.from({length:18},()=>document.createElement('i'))
- $('peopleStrip').append(...segments)
  $('upcoming').onclick=()=>jump(nextAt)
  function instrument(r,t,ids){
   const sec=Math.floor(t*60+1e-6)
@@ -140,14 +129,6 @@
   set('mins',mins);set('secs',secs)
   $('clock').dateTime='PT'+sec+'S'
   seek.setAttribute('aria-valuetext',mins+unitMinute+' '+secs+unitSecond)
-  const flow=r.zones.reduce((sum,z,i)=>sum+(z.stopped?0:rooms[i][2]*3),0)
-  const served=total-r.people
-  set('flowNow',flow.toLocaleString('en-US'))
-  $('flowRing').style.setProperty('--share',100*flow/maxFlow+'%')
-  set('peopleNow',served+' / '+total)
-  segments.forEach((el,i)=>el.classList.toggle('on',i<Math.round(segments.length*served/total)))
-  set('energyNow',r.energy.toFixed(3))
-  set('peakNow',Math.round(r.peak))
   const key=JSON.stringify([ids,ok,fanDelay(),ductDelay()])
   if(runKey!==key){
    runKey=key
@@ -168,33 +149,54 @@
    if(ids.some(id=>['North','South'].includes(id))&&!ids.includes('Intake')){
     changes.push([20,actions[2]])
     if(r.spareArrival!=null){
-     changes.push([r.spareArrival-ductDelay(),timelineLabels.start],[r.spareArrival,events['Standby supply']])
+     changes.push([r.spareArrival-ductDelay(),timelineLabels.start],[r.spareArrival,events.arrives])
     }
    }
    changes.push([45,actions[3]])
    if(r.restored>45){
     if(r.restored-ductDelay()>45)changes.push([r.restored-ductDelay(),timelineLabels.mains])
-    changes.push([r.restored,events['Primary restored']])
+    changes.push([r.restored,events.restored])
    }
   }
   changes.push([90,actions[4]])
   const next=changes.find(([when])=>when>t)
   nextAt=next?next[0]:0
   const remaining=nextAt*60-sec
-  set('nextEvent',next?timelineLabels.next+' · '+next[1]:'↺ '+actions[0])
+  const coming=next?'<i>'+timelineLabels.next+' · </i>'+next[1]:'↺ '+actions[0]
+  if($('nextEvent').innerHTML!==coming)$('nextEvent').innerHTML=coming
   set('countdown',next?timeText(remaining/60).replace(':',unitMinute+' ')+unitSecond+T(' 후','','後'):'')
   const upcoming=$('upcoming')
   upcoming.title=next?next[1]+' · '+nextAt+minute:actions[0]
   upcoming.setAttribute('aria-label',upcoming.title)
  }
 
+ // One sentence: what changed, then who is without outdoor air.
+ function headline(r,plant){
+  const stopped=plant.fans.filter(s=>s==='failed'||s==='starved').length
+  const branch=names[r.backup]
+  const cause=plant.intake==='shut'?T('외기 흡입구 막힘','Outdoor intake blocked','外気取入口が閉塞'):
+   plant.spare==='on'?T('예비 팬이 '+branch+'에 급기','Spare fan serves '+branch,'予備機が'+branch+'へ給気'):
+   plant.fans.includes('starting')?T('수리한 팬을 다시 켜는 중','Repaired fans starting','修理したファンを再起動中'):
+   plant.fans.includes('moving')?T('수리한 팬의 공기가 이동 중','Repaired fans fill ducts','修理したファンの空気が移動中'):
+   plant.spare==='failed'?T('예비 팬도 켜지지 않음','Spare fan did not start','予備機も起動せず'):
+   plant.spare==='starting'?T('예비 팬을 켜는 중','Spare fan starting','予備機を起動中'):
+   plant.spare==='moving'?T('예비 팬의 공기가 이동 중','Spare fan filling duct','予備機の空気が移動中'):
+   stopped?T('팬 '+stopped+'대 정지',stopped+(stopped>1?' fans stopped':' fan stopped'),'ファン'+stopped+'台停止'):
+   r.count?T('방 급기구 막힘','Room supply blocked','部屋の給気口が閉塞'):''
+  const restored=r.event==='Primary restored'&&faults.size
+  const effect=r.people?T(r.people+'명은 바깥 공기 공급이 끊김',r.people+' people without supply air',r.people+'人に外気が届かない'):
+   r.count?T('빈방 '+r.count+'곳만 끊김',r.count+' empty room'+(r.count>1?'s':'')+', no supply','空室'+r.count+'室のみ停止'):
+   restored?T('모든 방에 바깥 공기 공급 재개','All rooms get air again','全室で外気の供給が再開'):
+   T('모든 방에 바깥 공기 공급 중','All rooms get outdoor air','全室に外気を供給中')
+  return cause?[cause,effect]:['',effect]
+ }
 
- const drawBuilding=cutaway($('building'),names,states,select)
- const model=supplyScene(names,states,T,select)
+ const drawBuilding=supplyDiagram($('building'),names,unitStates,T,select)
+ const model=supplyScene(names,unitStates,T,select)
  const plot=recoveryPlot($('response'),T,jump)
  $('room').onchange=e=>select(+e.target.value)
  $('measure').onchange=()=>{if(+$('measure').value!==0){focus=-1;$('room').value=-1}render()}
-
+ const flatHint=T('방을 누르면 예비 팬 결과에 따른 CO₂를 비교합니다.','Select a room to compare CO₂ for both outcomes.','部屋を押すと起動結果ごとのCO₂を比較できます。')
 
  function render(){
   const ids=[...faults],t=timed?at:duration
@@ -210,31 +212,31 @@
   if(timed){
    seek.value=at
    instrument(r,at,ids)
-   const eventText=r.status==='Start failed'?failure:r.event==='Transfer window'&&r.status!=='Starting'?events['Fault window']:events[r.event]
-   set('phase',ids.length?eventText:events['Normal supply'])
-   $('phase').dataset.motor=String(r.backup?1:r.count?2:0)
    const current=buttons.filter(b=>+b.dataset.at<=at).pop()
    buttons.forEach(b=>b.setAttribute('aria-current',b===current?'step':'false'))
    $('vent').style.setProperty('--position',at/90*100+'%')
    all('#arrivals button').forEach((el,i)=>{
     const when=i?r.restored:r.spareArrival
-    const s=i?T('전체 급기','All supplied','全室給気'):T('예비 급기','Spare air','予備給気')
+    const s=i?T('모든 방 급기','All supplied','全室給気'):T('예비 급기','Spare air','予備給気')
     el.disabled=when===null
     el.textContent=s+' '+(when===null?'—':when+minute)
     el.onclick=()=>{jump(when);openSetup(false)}
    })
   }
+  const flow=r.zones.reduce((sum,z,i)=>sum+(z.stopped?0:rooms[i][2]*3),0)
+  set('flowNow',flow.toLocaleString('en-US')+' / '+maxFlow.toLocaleString('en-US')+' m³/h')
+  set('energyNow',r.energy.toFixed(3)+' kWh')
   const prefix=r.status
   const spare=r.backup&&names[r.backup]
   const active=!timed||at>=10&&r.event!=='Primary restored'
   const wantsFan=ids.some(id=>id==='North'||id==='South')
   const blocked=r.offline.has('Intake')
-  let status=events['Normal supply']
+  let status=events.normal
   let insight=T('방을 누르면 해당 공간의 CO₂ 추이를 볼 수 있습니다.','Select a room to see its CO₂ over time.','部屋を選択するとCO₂の推移を確認できます。')
   if(timed&&at<10&&ids.length){
    insight=T('10분에 장애가 발생합니다. 급기가 끊기는 방을 살펴보세요.','At minute 10, watch which rooms lose air.','10分時点で給気が止まる部屋を確認します。')
   }else if(timed&&at>=10&&!active&&ids.length){
-   status=events['Primary restored']
+   status=events.restored
    insight=T('급기가 돌아와도 CO₂는 즉시 낮아지지 않습니다. 복구 전후를 비교하세요.','Air is back. Compare room CO₂ before and after supply returns.','給気再開後もCO₂はすぐには下がりません。復旧前後を比較してください。')
   }else if(active&&ids.length){
    if(timed&&r.event==='Supply in transit'){
@@ -248,13 +250,13 @@
     insight=T('두 계통이 외기 흡입구를 공유해 예비 팬도 공기를 공급할 수 없습니다.','Both branches share one inlet. The standby fan cannot bypass it.','両系統が外気取入口を共有するため、予備機も給気できません。')
    }else if(spare){
     status=T(spare+' 예비 급기','Standby serving '+spare,spare+'に予備給気')
-    insight=r.count?T('예비 팬은 한 계통만 맡습니다. 주황색으로 표시된 방은 여전히 급기가 끊겨 있습니다.','One spare covers one branch. Orange rooms still have no supply.','予備機は1系統のみを担当します。オレンジの部屋では給気が止まっています。'):T('예비 팬이 중단된 계통을 대신해 모든 방에 급기합니다.','The standby fan has restored air to all rooms.','予備機が停止した系統を補い、全室に給気しています。')
+    insight=r.count?T('예비 팬은 한 계통만 맡습니다. 주황색으로 표시된 사람은 여전히 급기를 받지 못합니다.','One spare covers one branch. People shown in orange still have no supply.','予備機は1系統のみを担当します。オレンジの人がいる部屋では給気が止まっています。'):T('예비 팬이 중단된 계통을 대신해 모든 방에 급기합니다.','The standby fan has restored air to all rooms.','予備機が停止した系統を補い、全室に給気しています。')
    }else if(!wantsFan){
     status=T('개별 급기구 장애','Room terminal fault','個別の給気口に障害')
     insight=T('방의 급기구가 막히면 팬을 바꿔도 그 방에는 공기가 들어가지 않습니다.','A blocked room terminal stays closed even if a fan starts.','給気口が塞がると、ファンが起動してもその部屋に空気は届きません。')
    }else if(prefix==='Start failed'){
     status=T('예비 팬 기동 실패','Standby start failed','予備機の起動失敗')
-    insight=T('예비 팬 기동을 눌러 같은 시각에 몇 명이 다시 급기를 받는지 비교하세요.','Select Fan starts to compare how many occupants regain supply.','予備機起動に切り替えて給気が戻る人数を比較します。')
+    insight=T('기동 성공을 눌러 같은 시각에 몇 명이 다시 급기를 받는지 비교하세요.','Select Starts to compare how many occupants regain supply.','起動成功に切り替えて給気が戻る人数を比較します。')
    }else if(prefix==='Waiting for start'){
     status=T('예비 팬 기동 전','Standby pending','予備機の起動前')
     insight=T('20분에 예비 팬을 요청합니다. 기동 결과를 바꿔 장애 이후의 차이를 비교하세요.','Standby is requested at minute 20. Compare the two start outcomes.','20分に予備機を起動します。起動成功と失敗を比較してください。')
@@ -270,15 +272,20 @@
    const unit=[people,' / 6',' ppm'][i]
    if(el.dataset.value!==String(val)){el.innerHTML=val+'<span>'+unit+'</span>';el.dataset.value=val}
   })
-  drawBuilding(r,0,focus)
-  model(r,focus)
+  const plant=equipment(r,ids,timed)
+  const [cause,effect]=headline(r,plant)
+  const line=(cause?'<span>'+cause+'</span> ':'')+'<b>'+effect+'</b>'
+  if($('viewTitle').dataset.line!==line){$('viewTitle').innerHTML=line;$('viewTitle').dataset.line=line}
+  drawBuilding(r,plant,focus)
+  model(r,plant,focus)
   const caption=focus<0?peakLabel:names[rooms[focus][0]]+' CO₂'
   if($('measure').options[0].text!==caption)$('measure').options[0].text=caption
   plot(timed,ids,fanDelay(),ductDelay(),focus,t,ok,runs)
-  if(focus<0)set('roomHint',hint)
+  $('vent').classList.toggle('chosen',focus>=0)
+  if(focus<0)set('roomHint',flatHint)
   else{
    const pair=runs.slice(1).map(run=>Math.round(run.zones[focus].ppm))
-   const line='<b>'+caption+'</b><span>'+T('성공','Start','成功')+' '+pair[0]+'</span><span>'+T('실패','Fail','失敗')+' '+pair[1]+' ppm</span>'
+   const line='<b>'+caption+'</b><span>'+success+' '+pair[0]+'</span><span>'+failure+' '+pair[1]+' ppm</span>'
    if($('roomHint').innerHTML!==line)$('roomHint').innerHTML=line
   }
   const z=r.zones[focus]||r.zones.reduce((a,b)=>a.ppm>=b.ppm?a:b)
@@ -290,26 +297,24 @@
    td.classList.toggle('active',k===(ok?1:2))
   }))
   graphNodes.forEach((node,i)=>{
-   const id=keys[i],zone=r.zones[i-3]
-   const offline=r.offline.has(id)
-   const state=offline?2:r.backup===id?1:0
+   const id=keys[i],state=r.offline.has(id)?2:r.backup===id?1:0
    node.dataset.state=state
-   const sub=zone?zone.people+people+' · '+Math.round(zone.ppm)+' ppm':states[state]
-   if(node.lastChild.textContent!==sub)node.lastChild.textContent=sub
-   for(const el of [node,faultNodes[i]])el.setAttribute('aria-pressed',faults.has(id))
+   if(node.lastChild.textContent!==states[state])node.lastChild.textContent=states[state]
+   node.setAttribute('aria-pressed',faults.has(id))
   })
  }
  function openSetup(open){
   stop()
   $('settings').hidden=!open
   $('setup').setAttribute('aria-expanded',open)
-  if(!open)$('setup').focus({preventScroll:true})
+  if(open)$('settings').scrollIntoView({block:'nearest',behavior:calm()?'instant':'smooth'})
+  else $('setup').focus({preventScroll:true})
  }
+ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
  function playLabel(on){
   const name=on?T('일시정지','Pause','一時停止'):T('재생','Play','再生')
-  set('play',on?'Ⅱ':'▶')
+  $('play').innerHTML='<i>'+(on?'Ⅱ':'▶')+'</i>'+name
   $('play').setAttribute('aria-label',name)
-  $('play').title=name
  }
  function stop(){
   cancelAnimationFrame(frame);frame=null
@@ -325,11 +330,12 @@
  $('play').onclick=()=>{
   if(frame!==null)return stop()
   if(at>=90)at=0
+  // Bring the drawing and its controls into one screen before the clock moves.
   const bottom=$('events').getBoundingClientRect().bottom
   if(bottom>innerHeight-8){
    const view=document.querySelector('#vent .view').getBoundingClientRect()
    const dy=Math.min(view.top-58,bottom-innerHeight+12)
-   if(dy>0)window.scrollBy({top:dy,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+   if(dy>0)window.scrollBy({top:dy,behavior:calm()?'instant':'smooth'})
   }
   playLabel(true)
   $('vent').classList.add('playing')
@@ -347,7 +353,7 @@
  $('returnScene').onclick=()=>openSetup(false)
  $('reset').onclick=()=>{stop();faults.clear();render()}
  $('instant').onclick=()=>{stop();timed=false;render()}
- $('timed').onclick=()=>{stop();timed=true;render()}
+ $('timed').onclick=$('leaveFixed').onclick=()=>{stop();timed=true;render()}
  $('success').onclick=()=>{ok=true;render()}
  $('failure').onclick=()=>{ok=false;render()}
  $('duration').oninput=e=>jump(+e.target.value)

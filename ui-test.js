@@ -13,22 +13,37 @@ async function test(){
         assert.deepEqual((await page.locator('td.active').allTextContents()).slice(0,5),values)
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       }
+      // The drawing and its clock share one phone screen and stay put as the state changes.
+      const place=()=>page.evaluate(()=>['.view','.stage','#play','#seek','#events','.inspector'].map(s=>{
+        const r=document.querySelector(s).getBoundingClientRect()
+        return [r.top+scrollY,r.height]
+      }))
+      const start=await place()
+      if(width<768)assert.ok(start[4][0]+start[4][1]-start[0][0]<664)
+      for(const result of ['#success','#failure'])for(const t of [0,10,20,23,25,45,48,50]){
+        await page.tap(result)
+        await page.locator('#seek').fill(String(t))
+        assert.deepEqual(await place(),start,'layout moved at '+t)
+      }
+      await page.tap('#success')
+      await page.tap('#setup')
       await page.tap('#instant')
       await check(['3','32','2220','0.6750','0.1500'])
       await page.tap('#failure')
       await check(['6','72','2820','0.0000','0.0000'])
       await page.tap('#success')
-      await page.tap('#supply summary')
       await page.tap('[data-id="South"]')
       await check(['0','0','1180','1.4875','0.5250'])
       await page.tap('[data-id="Forum"]')
       await check(['1','24','2820','1.2625','0.5250'])
-      await page.tap('#setup')
-      await page.tap('#faults button:first-child')
+      await page.tap('[data-id="Intake"]')
       await check(['6','72','2820','0.0000','0.0000'])
       await page.tap('#reset')
       await page.locator('#duration').press('Home')
       await check(['0','0','842','0.3719','0.1313'])
+      await page.tap('#returnScene')
+      await page.tap('#leaveFixed')
+      assert.ok(await page.isVisible('#play'))
       await page.reload()
       assert.equal(await page.getAttribute('#timed','aria-pressed'),'true')
       for(const success of [true,false]){
@@ -45,12 +60,23 @@ async function test(){
           const status=await page.innerText('#status')
           if(minute>=25&&minute<45)assert.equal(status,success?'Standby serving North':'Standby start failed')
           if(minute>=50)assert.equal(status,'Restored')
-          const labels=await page.locator('[data-room] .roomValue').allTextContents()
+          const headline=await page.textContent('#viewTitle b')
+          assert.equal(headline.includes(r.people+' people'),r.people>0)
+          const drawn=await page.locator('[data-room]').evaluateAll(nodes=>nodes.map(g=>({
+            ppm:g.querySelector('.roomValue').textContent,people:g.querySelectorAll('.crowd>g').length,
+            affected:g.classList.contains('affected'),air:g.querySelector('.drop').dataset.air
+          })))
           const nodes=await page.locator('[data-id] .meta').allTextContents()
           for(const [i,z] of r.zones.entries()){
-            assert.equal(labels[i],Math.round(z.ppm)+' ppm')
-            assert.equal(nodes[i+3],z.people+' people · '+Math.round(z.ppm)+' ppm')
+            assert.equal(drawn[i].ppm,Math.round(z.ppm)+' ppm')
+            assert.equal(drawn[i].people,z.people)
+            assert.equal(drawn[i].affected,z.stopped&&z.people>0)
+            assert.equal(drawn[i].air==='2',z.stopped)
+            assert.equal(nodes[i+3],z.stopped?'Off':'On')
           }
+          // Leaving air is drawn for a branch only while the model exchanges air there.
+          assert.deepEqual(await page.locator('.exhaust').evaluateAll(nodes=>nodes.map(n=>n.classList.contains('idle'))),
+            [0,3].map(k=>r.zones.slice(k,k+3).every(z=>z.stopped)))
         }
       }
       await page.tap('#play')
@@ -86,8 +112,9 @@ async function test(){
           await page.press('#modelFrame',key)
           await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>r())))
           assert.ok(await page.evaluate(()=>{
-            const boxes=Array.from(document.querySelectorAll('#labels>*'),e=>e.getBoundingClientRect())
-            return boxes.length===8 && boxes.every((r,i)=>boxes.slice(i+1).every(s=>
+            const shown=[...document.querySelectorAll('#labels>*')].filter(e=>getComputedStyle(e).visibility==='visible')
+            const boxes=shown.map(e=>e.getBoundingClientRect())
+            return shown.filter(e=>e.matches('.roomMark,.drive')).length===9 && boxes.every((r,i)=>boxes.slice(i+1).every(s=>
               s.left>=r.right||s.right<=r.left||s.top>=r.bottom||s.bottom<=r.top))
           }))
         }
@@ -116,6 +143,7 @@ async function test(){
       await page.tap('#skin')
       assert.equal(await page.getAttribute('html','data-theme'),'dark')
       await page.tap('#failure')
+      await page.tap('#setup')
       assert.ok(await page.isDisabled('#arrivals button:first-child'))
       await page.tap('#instant')
       await check(['6','72','2820','0.0000','0.0000'])
