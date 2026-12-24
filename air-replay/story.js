@@ -103,10 +103,11 @@
    ${[0,10,20,30,40,50,60].map(m=>`<text class="tick" x="${x(m)}" y="${h-5}" text-anchor="middle">${m}′</text>`).join('')}
    <text class="cookingText" x="${x(35)-5}" y="${plot.top-5}" text-anchor="end">${T('조리 10–35분','Cooking 10–35 min','調理 10–35分')}</text>
    <path class="base" d="${line(runs.base)}"/><path class="chosen" d="${line(runs.now)}"/>
+   <path class="timeLine" d="M${x(at)} ${plot.top}V${floor}"/>
    ${s.hood?`<g class="hoodStart"><path d="M${x(on)} ${floor}l-5 8h10z"/>${same&&s.lag===0?'':`<path class="rise" d="M${x(on)} ${floor}V${y(runs.now[on])}"/><text x="${x(on)+6}" y="${floor-7}">${T('후드 켬','Hood on','フード起動')}</text>`}</g>`:''}
    ${same?'':`<text class="baseText" x="${x(36)}" y="${y(runs.base[35])+(nowTop>baseTop*1.6?-8:18)}">${T('동시에 켤 때 ','On time ','同時起動 ')}${whole(baseTop)}</text>`}
    <text class="topText" x="${Math.min(x(nowAt)+7,w-plot.right-70)}" y="${Math.max(plot.top+11,y(nowTop)-6)}">${T('최고 ','Peak ','最高 ')}${whole(nowTop)}</text>
-   <path class="timeLine" d="M${x(at)} ${plot.top}V${floor}"/><circle class="baseDot" cx="${x(at)}" cy="${y(value(runs.base))}" r="4"/><circle class="dot" cx="${x(at)}" cy="${y(value(runs.now))}" r="5.5"/>`
+   <circle class="baseDot" cx="${x(at)}" cy="${y(value(runs.base))}" r="4"/><circle class="dot" cx="${x(at)}" cy="${y(value(runs.now))}" r="5.5"/>`
   trace.setAttribute('aria-label',T('60분 동안의 실내 PM₂.₅. ','Indoor PM₂.₅ over 60 minutes. ','60分間の室内PM₂.₅。')+T('최고 ','Peak ','最高 ')+nowTop.toFixed(1)+' µg/m³ · '+nowAt+minute)
  }
  const minuteAt=e=>{

@@ -108,6 +108,8 @@ async function check(){
       const chart=await page.locator('#stTrace').boundingBox()
       await page.mouse.click(chart.x+44+(chart.width-56)*.5,chart.y+60)
       assert.match(await text('#stClock'),/^30 \/ 60/)
+      // The time line passes behind the chart labels.
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#stTrace .topText,#stTrace .baseText,#stTrace .hoodStart text')].every(label=>document.querySelector('#stTrace .timeLine').compareDocumentPosition(label)&Node.DOCUMENT_POSITION_FOLLOWING)),'the time line covers a chart label')
       await press('#peakNow')
       assert.match(await text('#stClock'),/^15 \/ 60/)
       await page.focus('#stVent');await page.keyboard.press('Space')
