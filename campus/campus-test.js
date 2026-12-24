@@ -70,6 +70,9 @@ async function test(){
       assert.equal(await p.innerText('#work'),role==='field'?'Confirm simulated check':'Try the repair')
     }
     await p.goto(link('campus.html')+'?lang=en')
+    // The first view says that the data is synthetic.
+    const tag=await p.locator('#source').boundingBox()
+    assert.equal(await p.innerText('#source'),'Synthetic data');assert.ok(tag.y+tag.height<120)
     // The reasons in the list are the counts from the rules.
     assert.deepEqual(await read('#faults .why'),['14 zones · 81 people','11 zones · 65 people','10 zones · 61 people','10 zones · 54 people','8 zones · 37 people','No data · 113 people'])
     assert.equal(await p.locator('#floors .zone.over').count(),14)

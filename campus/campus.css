@@ -27,7 +27,9 @@
 #unitCard .names{flex:1}
 #lab #unitName{font-size:18px}
 #lab #unitCode{display:block;font-size:14px}
-#unitCard .line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+#triage .line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#unitCard .line{margin-top:8px}
+#lab #source{font-size:14px;white-space:nowrap}
 #lab #caption{font-weight:700;color:var(--off)}
 #lab #key{flex:none;display:flex;align-items:center;white-space:pre;color:var(--muted)}
 #key i{flex:none;width:15px;height:15px;margin-right:6px;border:1.5px solid var(--off);border-radius:4px;background:color-mix(in srgb,var(--off) 16%,var(--paper))}

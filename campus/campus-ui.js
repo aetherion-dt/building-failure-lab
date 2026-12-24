@@ -37,6 +37,7 @@
  document.title=titles[role]+' · Aetherion'
  put(get('pageTitle'),titles[role])
  put(get('ranksTitle'),T('먼저 볼 공조기','Check these first','先に見る空調機'))
+ put(get('source'),T('모의 데이터','Synthetic data','模擬データ'))
  get('rule').innerHTML=`<span class="long">${T('공조기 한 대가 네 층, 24구역에 바깥공기를 보냅니다. 15분 뒤 CO₂가 1,000 ppm을 넘는 구역에 사람이 많은 순서입니다.','One air handler brings outdoor air to 24 zones on four floors. Sorted by the people in zones over 1,000 ppm CO₂ in 15 minutes.','空調機1台が4フロアの24区画に外の空気を送ります。15分後にCO₂が1,000 ppmを超える区画にいる人が多い順です。')}</span>`+
   `<span class="short">${T('15분 뒤 CO₂가 1,000 ppm을 넘는 곳에 사람 많은 순','Most people over 1,000 ppm CO₂ in 15 min','CO₂が15分後に1,000 ppm超の区画の人数順')}</span>`
  get('faults').innerHTML=faults.map(u=>`<button data-unit="${u.id}"><i class="order"></i><b>${brief(u)}</b><span class="why"></span><span class="high"></span></button>`).join('')
