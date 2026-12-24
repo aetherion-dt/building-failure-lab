@@ -198,10 +198,10 @@ function supplyScene(names, states, T, pick){
   spare.setAttribute('aria-pressed',!plan);flat.setAttribute('aria-pressed',plan)
   surface.show(!plan)
  }
- const title=T('급기 설비 모형','Supply model','給気設備模型')
+ const title=T('환기 설비 모형','Supply model','給気設備模型')
  canvas.setAttribute('aria-label',title)
  host.setAttribute('aria-label',title)
- spare.textContent='3D';flat.textContent=T('급기 도면','Diagram','系統図')
+ spare.textContent='3D';flat.textContent=T('환기 도면','Diagram','系統図')
  const label=(id,title)=>{
   el(id).setAttribute('aria-label',title)
   el(id).title=title
@@ -241,7 +241,7 @@ function supplyScene(names, states, T, pick){
    btn.dataset.air=air
    btn.classList.toggle('affected',zone.stopped&&zone.people>0)
    btn.setAttribute('aria-pressed',focus===i)
-   btn.setAttribute('aria-label',names[zone.name]+' · '+zone.people+T('명',' people','人')+' · '+(zone.stopped?T('급기 끊김','no supply','給気停止'):T('급기 중','supplied','給気中'))+' · CO₂ '+value)
+   btn.setAttribute('aria-label',names[zone.name]+' · '+zone.people+T('명',' people','人')+' · '+(zone.stopped?T('공기 끊김','no supply','給気停止'):T('공기 들어옴','supplied','給気中'))+' · CO₂ '+value)
    if(btn.lastChild.textContent!==value)btn.lastChild.textContent=value
   })
   drive.forEach((node,i)=>{

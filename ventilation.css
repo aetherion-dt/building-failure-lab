@@ -11,6 +11,7 @@
  --stage:#0d1c2d;--edge:#41617b;--open:#0b2030;--person:#8db6d6;--still:#3b5268;
 }
 body{margin:0;background:var(--bg);color:var(--ink)}
+#vent:lang(ko){word-break:keep-all}
 #vent{
  max-width:1240px;margin:auto;padding:14px clamp(12px,3vw,36px) 30px;
  font:500 14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;

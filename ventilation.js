@@ -74,7 +74,7 @@
   b.innerHTML='<span>'+b.dataset.at+'′</span>'+actions[i]
   b.onclick=()=>jump(+b.dataset.at)
  })
- const labels=[T('영향 인원','Affected','影響人数'),T('급기 끊긴 방','Rooms off','給気停止の部屋'),T('최고 CO₂','Peak CO₂','最高CO₂')]
+ const labels=[T('영향 인원','Affected','影響人数'),T('공기 끊긴 방','Rooms off','給気停止の部屋'),T('최고 CO₂','Peak CO₂','最高CO₂')]
  all('#metrics small').forEach((el,i)=>el.textContent=labels[i])
  set('plotTitle',T('기동 결과 비교','Compare starts','起動結果の比較'))
  all('#readPair span')[0].textContent=T('성공 시 차이 · 실패 대비','Started minus failed','起動成功時の差（失敗比）')
@@ -82,11 +82,11 @@
  const peakLabel=T('최고 CO₂','Peak CO₂','最高CO₂')
  $('room').innerHTML='<option value="-1">'+T('전체 · 최고값','All · peak','全室・最高値')+'</option>'+rooms.map(([name],i)=>'<option value="'+i+'">'+names[name]+'</option>').join('')
  set('heading',T('정상 운전과 장애 결과 비교','Compare against normal operation','通常運転との比較'))
- set('interpret',T('급기가 끊기면 소비전력이 줄 수 있습니다. 중단으로 줄어든 전력은 절감 실적에 포함할 수 없습니다.','Fan use may fall during an interruption. Energy lost to a service outage should be excluded from savings.','給気が途絶えると消費電力が減る場合があります。停止による減少は節電実績から除外してください。'))
- set('method',T('모의 데이터입니다. 재실 인원 고정, 완전 혼합, 정상 급기 시 시간당 3회 환기를 가정합니다. 예비 팬은 한 계통만 지원하며 북측을 우선합니다. 들어온 만큼 공기가 나간다고 보며, 배기 팬과 나가는 경로는 계산하지 않습니다.','Simulated data. The model assumes fixed occupancy, ideal mixing and three air changes per hour during supply. One spare serves one branch, with North first. Equal volumes enter and leave a supplied room; exhaust fans and the exit route are not modelled.','模擬データです。在室人数は固定、完全混合、給気時は毎時3回の換気を仮定します。予備機は北側を優先し、1系統のみを支援します。入った分と同量の空気が出ると仮定し、排気ファンと出口の経路は計算しません。'))
+ set('interpret',T('팬이 멈추면 소비전력이 줄 수 있습니다. 고장으로 줄어든 전력은 절감 실적에 넣을 수 없습니다.','Fan use may fall during an interruption. Energy lost to a service outage should be excluded from savings.','給気が途絶えると消費電力が減る場合があります。停止による減少は節電実績から除外してください。'))
+ set('method',T('모의 데이터입니다. 재실 인원 고정, 완전 혼합, 공기가 들어올 때 시간당 3회 환기를 가정합니다. 예비 팬은 한 계통만 지원하며 북측을 우선합니다. 들어온 만큼 공기가 나간다고 보며, 배기 팬과 나가는 경로는 계산하지 않습니다.','Simulated data. The model assumes fixed occupancy, ideal mixing and three air changes per hour during supply. One spare serves one branch, with North first. Equal volumes enter and leave a supplied room; exhaust fans and the exit route are not modelled.','模擬データです。在室人数は固定、完全混合、給気時は毎時3回の換気を仮定します。予備機は北側を優先し、1系統のみを支援します。入った分と同量の空気が出ると仮定し、排気ファンと出口の経路は計算しません。'))
  const events={
   normal:T('정상 운전','Normal','通常運転'),
-  arrives:T('예비 급기','Spare air arrives','予備給気'),
+  arrives:T('예비 팬 공기 도착','Spare air arrives','予備給気'),
   restored:T('복구 완료','Restored','復旧完了')
  }
  $('network').innerHTML=keys.map(key=>'<button data-id="'+key+'"><span>'+(key==='North'||key==='South'?fanName(key):names[key])+'</span><small class="meta"></small></button>').join('')
@@ -97,7 +97,7 @@
   if(faults.has(key))faults.delete(key);else faults.add(key)
   render()
  }
- const rows=[labels[1],labels[0],peakLabel+' (ppm)',T('팬 전력량','Fan energy','電力量')+' (kWh)',T('빈방 전력량','Empty rooms','空室電力量')+' (kWh)',T('급기 끊긴 공간','Rooms offline','停止中の部屋')]
+ const rows=[labels[1],labels[0],peakLabel+' (ppm)',T('팬 전력량','Fan energy','電力量')+' (kWh)',T('빈방 전력량','Empty rooms','空室電力量')+' (kWh)',T('공기 끊긴 방','Rooms offline','停止中の部屋')]
  $('comparison').innerHTML='<table><thead><tr>'+[T('지표','Metric','指標'),T('정상','Normal','通常'),success,failure].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(s=>'<tr><th>'+s+'</th><td></td><td></td><td></td></tr>').join('')+'</tbody></table>'
  function select(i){
   focus=focus===i?-1:i
@@ -175,14 +175,14 @@
   const stopped=plant.fans.filter(s=>s==='failed'||s==='starved').length
   const branch=names[r.backup]
   const cause=plant.intake==='shut'?T('외기 흡입구 막힘','Outdoor intake blocked','外気取入口が閉塞'):
-   plant.spare==='on'?T('예비 팬이 '+branch+'에 급기','Spare fan serves '+branch,'予備機が'+branch+'へ給気'):
+   plant.spare==='on'?T('예비 팬이 '+branch+'에 공급','Spare fan serves '+branch,'予備機が'+branch+'へ給気'):
    plant.fans.includes('starting')?T('수리한 팬을 다시 켜는 중','Repaired fans starting','修理したファンを再起動中'):
    plant.fans.includes('moving')?T('수리한 팬의 공기가 이동 중','Repaired fans fill ducts','修理したファンの空気が移動中'):
    plant.spare==='failed'?T('예비 팬도 켜지지 않음','Spare fan did not start','予備機も起動せず'):
    plant.spare==='starting'?T('예비 팬을 켜는 중','Spare fan starting','予備機を起動中'):
    plant.spare==='moving'?T('예비 팬의 공기가 이동 중','Spare fan filling duct','予備機の空気が移動中'):
    stopped?T('팬 '+stopped+'대 정지',stopped+(stopped>1?' fans stopped':' fan stopped'),'ファン'+stopped+'台停止'):
-   r.count?T('방 급기구 막힘','Room supply blocked','部屋の給気口が閉塞'):''
+   r.count?T('방 공기 입구 막힘','Room supply blocked','部屋の給気口が閉塞'):''
   const restored=r.event==='Primary restored'&&faults.size
   const effect=r.people?T(r.people+'명은 바깥 공기 공급이 끊김',r.people+' people without supply air',r.people+'人に外気が届かない'):
    r.count?T('빈방 '+r.count+'곳만 끊김',r.count+' empty room'+(r.count>1?'s':'')+', no supply','空室'+r.count+'室のみ停止'):
@@ -217,7 +217,7 @@
    $('vent').style.setProperty('--position',at/90*100+'%')
    all('#arrivals button').forEach((el,i)=>{
     const when=i?r.restored:r.spareArrival
-    const s=i?T('모든 방 급기','All supplied','全室給気'):T('예비 급기','Spare air','予備給気')
+    const s=i?T('모든 방 공급','All supplied','全室給気'):T('예비 공급','Spare air','予備給気')
     el.disabled=when===null
     el.textContent=s+' '+(when===null?'—':when+minute)
     el.onclick=()=>{jump(when);openSetup(false)}
@@ -234,29 +234,29 @@
   let status=events.normal
   let insight=T('방을 누르면 해당 공간의 CO₂ 추이를 볼 수 있습니다.','Select a room to see its CO₂ over time.','部屋を選択するとCO₂の推移を確認できます。')
   if(timed&&at<10&&ids.length){
-   insight=T('10분에 장애가 발생합니다. 급기가 끊기는 방을 살펴보세요.','At minute 10, watch which rooms lose air.','10分時点で給気が止まる部屋を確認します。')
+   insight=T('10분에 장애가 발생합니다. 바깥공기가 끊기는 방을 살펴보세요.','At minute 10, watch which rooms lose air.','10分時点で給気が止まる部屋を確認します。')
   }else if(timed&&at>=10&&!active&&ids.length){
    status=events.restored
-   insight=T('급기가 돌아와도 CO₂는 즉시 낮아지지 않습니다. 복구 전후를 비교하세요.','Air is back. Compare room CO₂ before and after supply returns.','給気再開後もCO₂はすぐには下がりません。復旧前後を比較してください。')
+   insight=T('공기가 다시 들어와도 CO₂는 바로 낮아지지 않습니다. 복구 전후를 비교하세요.','Air is back. Compare room CO₂ before and after supply returns.','給気再開後もCO₂はすぐには下がりません。復旧前後を比較してください。')
   }else if(active&&ids.length){
    if(timed&&r.event==='Supply in transit'){
-    status=T('급기 재개 대기','Supply in transit','給気再開待ち')
+    status=T('공기 도착 대기','Supply in transit','給気再開待ち')
     insight=T('주 팬은 돌고 있습니다. '+r.restored+'분부터 모든 방에 공기가 도착합니다.','The primary fans are running. Air reaches all rooms at minute '+r.restored+'.',r.restored+'分に全室へ空気が届きます。')
    }else if(timed&&r.event==='Primary restart'){
     status=T('주 팬 재기동 중','Primary restarting','主機の再起動中')
-    insight=T('수리 뒤 팬이 기동하고 덕트를 지나 '+r.restored+'분에 급기가 복구됩니다.','Fan startup and duct transit delay full supply until minute '+r.restored+'.','起動とダクト通過を経て'+r.restored+'分に全室の給気が戻ります。')
+    insight=T('수리한 팬이 돌고 공기가 덕트를 지나 '+r.restored+'분에 모든 방에 들어옵니다.','Fan startup and duct transit delay full supply until minute '+r.restored+'.','起動とダクト通過を経て'+r.restored+'分に全室の給気が戻ります。')
    }else if(blocked){
     status=T('외기 흡입구 차단','Intake blocked','外気取入口の閉塞')
     insight=T('두 계통이 외기 흡입구를 공유해 예비 팬도 공기를 공급할 수 없습니다.','Both branches share one inlet. The standby fan cannot bypass it.','両系統が外気取入口を共有するため、予備機も給気できません。')
    }else if(spare){
-    status=T(spare+' 예비 급기','Standby serving '+spare,spare+'に予備給気')
-    insight=r.count?T('예비 팬은 한 계통만 맡습니다. 주황색으로 표시된 사람은 여전히 급기를 받지 못합니다.','One spare covers one branch. People shown in orange still have no supply.','予備機は1系統のみを担当します。オレンジの人がいる部屋では給気が止まっています。'):T('예비 팬이 중단된 계통을 대신해 모든 방에 급기합니다.','The standby fan has restored air to all rooms.','予備機が停止した系統を補い、全室に給気しています。')
+    status=T(spare+'에 예비 팬 공급','Standby serving '+spare,spare+'に予備給気')
+    insight=r.count?T('예비 팬은 한 계통만 맡습니다. 주황색 사람이 있는 방에는 아직 바깥공기가 들어오지 않습니다.','One spare covers one branch. People shown in orange still have no supply.','予備機は1系統のみを担当します。オレンジの人がいる部屋では給気が止まっています。'):T('예비 팬이 멈춘 계통을 대신해 모든 방에 공기를 보냅니다.','The standby fan has restored air to all rooms.','予備機が停止した系統を補い、全室に給気しています。')
    }else if(!wantsFan){
-    status=T('개별 급기구 장애','Room terminal fault','個別の給気口に障害')
-    insight=T('방의 급기구가 막히면 팬을 바꿔도 그 방에는 공기가 들어가지 않습니다.','A blocked room terminal stays closed even if a fan starts.','給気口が塞がると、ファンが起動してもその部屋に空気は届きません。')
+    status=T('방 하나의 공기 입구 막힘','Room terminal fault','個別の給気口に障害')
+    insight=T('방의 공기 입구가 막히면 팬을 바꿔도 그 방에는 공기가 들어가지 않습니다.','A blocked room terminal stays closed even if a fan starts.','給気口が塞がると、ファンが起動してもその部屋に空気は届きません。')
    }else if(prefix==='Start failed'){
     status=T('예비 팬 기동 실패','Standby start failed','予備機の起動失敗')
-    insight=T('기동 성공을 눌러 같은 시각에 몇 명이 다시 급기를 받는지 비교하세요.','Select Starts to compare how many occupants regain supply.','起動成功に切り替えて給気が戻る人数を比較します。')
+    insight=T('기동 성공을 눌러 같은 시각에 몇 명의 방에 공기가 다시 들어오는지 비교하세요.','Select Starts to compare how many occupants regain supply.','起動成功に切り替えて給気が戻る人数を比較します。')
    }else if(prefix==='Waiting for start'){
     status=T('예비 팬 기동 전','Standby pending','予備機の起動前')
     insight=T('20분에 예비 팬을 요청합니다. 기동 결과를 바꿔 장애 이후의 차이를 비교하세요.','Standby is requested at minute 20. Compare the two start outcomes.','20分に予備機を起動します。起動成功と失敗を比較してください。')

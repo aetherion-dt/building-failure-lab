@@ -3,7 +3,7 @@
 // Cache full trajectories and update only the cursor and readouts during playback.
 function recoveryPlot(root, tr, onSeek){
  const find=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)]
- const names=[tr('최고 CO₂','Peak CO₂','最高CO₂'),tr('급기 중단 인원','People affected','給気停止の影響人数'),tr('누적 전력량','Fan energy','ファン電力量')]
+ const names=[tr('최고 CO₂','Peak CO₂','最高CO₂'),tr('영향 인원','People affected','給気停止の影響人数'),tr('누적 전력량','Fan energy','ファン電力量')]
  const units=['ppm',tr('명','people','人'),'kWh']
  const metric=find('#measure'),bar=find('#plotSeek')
  metric.innerHTML=names.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')

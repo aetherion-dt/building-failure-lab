@@ -182,7 +182,7 @@ function supplyDiagram(svg,names,states,T,onPick){
    g.classList.toggle('affected',z.stopped&&z.people>0)
    g.classList.toggle('blocked',z.stopped&&plant.ducts[k].arrived)
    g.setAttribute('aria-pressed',i===selected)
-   const text=names[z.name]+' · '+z.people+T('명',' people','人')+' · '+(z.stopped?T('급기 끊김','no supply','給気停止'):T('급기 중','supplied','給気中'))+' · '+ppm
+   const text=names[z.name]+' · '+z.people+T('명',' people','人')+' · '+(z.stopped?T('공기 끊김','no supply','給気停止'):T('공기 들어옴','supplied','給気中'))+' · '+ppm
    if(g.getAttribute('aria-label')!==text)g.setAttribute('aria-label',text)
    const value=g.querySelector('.roomValue'),rate=g.querySelector('.roomFlow')
    if(value.textContent!==ppm)value.innerHTML=ppm.replace(' ppm',`<tspan font-size="${plan.unit}"> ppm</tspan>`)
