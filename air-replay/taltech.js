@@ -159,6 +159,7 @@ window.taltechView=function(canvas,toolbar,refresh,view,resetView){
   c.font='bold '+13*size+'px system-ui'
   const wide=c.measureText(name).width/2+9*size,mid=Math.max(wide+4,Math.min(516-wide,tx+side*(wide-20*size)))
   c.fillStyle='#16374c';c.beginPath();c.roundRect(mid-wide,ty-12*size,2*wide,24*size,7);c.fill()
+  if(document.documentElement.dataset.theme==='dark'){c.lineWidth=1;c.strokeStyle='#8fb3c4';c.stroke()}
   c.textAlign='center';c.fillStyle='#fff';c.fillText(name,mid,ty+4.6*size);c.restore()
   const on=v=>v?text('가동','on','稼働中'):text('정지','off','停止中')
   const area=selected.area.toFixed(1)+' m²'

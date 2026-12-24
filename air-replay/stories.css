@@ -16,6 +16,7 @@
 #story .stageBox{position:relative;container-type:inline-size}
 #story :is(#spaceFrame,#flatFrame,#stCanvas){display:block;width:100%;aspect-ratio:2.02;border-radius:12px;background:var(--stage)}
 #story #stCanvas{touch-action:pan-y!important;object-fit:contain;background:linear-gradient(#f5f9fa,#d9e6eb)}
+html[data-theme=dark] #story #stCanvas{background:linear-gradient(#16303d,#0f222d)}
 #story #spaceFrame{position:relative;overflow:hidden;isolation:isolate;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 #story #spaceFrame[data-drag]{cursor:grabbing}
 #story #spaceFrame :is(canvas,.sceneTags){position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
