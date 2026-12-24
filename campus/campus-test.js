@@ -60,7 +60,13 @@ async function test(){
       assert.equal(await p.innerText('#unitName'),'Building B, floors 1–4')
       assert.match(await p.getAttribute('#back','href'),new RegExp('role='+role))
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
-      if(role==='owner'){assert.equal(await p.locator('#work,#undo').count(),0);continue}
+      if(role==='owner'){
+        // The view without a button uses the full width for its counts.
+        assert.equal(await p.locator('#work,#undo').count(),0)
+        const [counts,card]=await p.evaluate(()=>[Math.max(...[...document.querySelectorAll('#repair dl')].map(e=>e.getBoundingClientRect().right)),document.querySelector('#floors').getBoundingClientRect().right])
+        assert.ok(Math.abs(counts-card)<2&&(!phone||await p.evaluate(()=>document.querySelector('#gains').offsetWidth===document.querySelector('#floors').offsetWidth)))
+        continue
+      }
       assert.equal(await p.innerText('#work'),role==='field'?'Confirm simulated check':'Try the repair')
     }
     await p.goto(link('campus.html')+'?lang=en')

@@ -148,6 +148,8 @@
  #lab #told{grid-column:1/-1;grid-row:2;align-items:flex-start;min-height:42px;line-height:20px;padding-right:88px}
  #lab #undo{grid-column:2;grid-row:2;align-self:center;min-height:42px;padding:0 10px}
  #lab #repair #here{grid-column:1/-1;grid-row:3;border-top:1px solid var(--line);padding-top:6px}
+ #lab .viewOnly #gains{grid-column:1/-1}
+ #lab .viewOnly #told{padding-right:0;min-height:0}
  #lab #readings :is(td,th){padding-inline:4px}
  #lab #rows td span{display:none}
  #lab #finder .body{grid-template-columns:minmax(0,1fr) auto}
