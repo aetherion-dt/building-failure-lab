@@ -167,6 +167,7 @@
 }
 /* Very narrow phones: two lines per air handler, and the counts move below the button. */
 @media(max-width:374px){
+ #lab #finder #unit{font-size:13px;letter-spacing:-.02em}
  #lab #faults button{grid-template:"order name" auto "order why" auto/24px minmax(0,1fr);min-height:50px}
  #lab #faults .why{text-align:left}
  #floors .zone .value{font-size:12px}
