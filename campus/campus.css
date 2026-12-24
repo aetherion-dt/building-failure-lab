@@ -35,7 +35,9 @@
 #unitCard[data-stage=fixed] #caption{color:var(--supply)}
 #unitCard[data-stage=blind] #caption{color:var(--muted)}
 #lab #share{white-space:nowrap;min-width:92px}
-#locator{display:none}
+#locator{flex:none;width:58px}
+#locator:empty{display:none}
+#locator svg{display:block;width:100%}
 #floors{margin:6px 0 12px}
 #floors svg{display:block;width:100%;overflow:visible}
 :is(#floors,#locator) svg text{font:650 12px system-ui,sans-serif;fill:var(--muted)}
@@ -110,7 +112,13 @@
 #lab #readings #rows tbody tr:last-child td{font-weight:500}
 #lab #readings .found td{background:color-mix(in srgb,var(--accent) 12%,var(--paper))}
 #lab #limits{margin:0 0 var(--gap)}
-@media(max-width:899px){
+@media(min-width:980px) and (max-width:1200px){
+ #repair,#lab #repair dl{column-gap:10px}
+ #lab #repair dt span{display:none}
+ #repair dd{font-size:14px}
+ #repair b{font-size:16px}
+}
+@media(max-width:979px){
  #triage{grid-template-columns:minmax(0,1fr)}
  #lab #faults button{grid-template:"order name why high" auto/30px minmax(0,1fr) auto 128px;min-height:46px}
 }
@@ -123,8 +131,6 @@
  #lab #rule{margin:2px 0 8px;line-height:1.4}
  #rule .long{display:none}
  #rule .short{display:inline}
- #locator{display:block;flex:none;width:58px}
- #locator svg{display:block;width:100%}
  #unitCard .head{gap:10px}
  #lab #unitName{font-size:16px}
  #lab :is(#caption,#unitCode){line-height:1.35}
@@ -150,6 +156,11 @@
  #lab #finder #clear{grid-column:2;grid-row:2}
  #lab :is(small,#related a,#limits,summary,th,.fold p){font-size:14px}
 }
+/* Narrow phones: keep room for the longest caption and message, so a press moves nothing. */
+@media(max-width:389px){
+ #unitCard .line{min-height:38px}
+ #lab #repair #told{min-height:62px}
+}
 /* Very narrow phones: two lines per air handler, and the counts move below the button. */
 @media(max-width:374px){
  #lab #faults button{grid-template:"order name" auto "order why" auto/24px minmax(0,1fr);min-height:50px}
@@ -159,7 +170,7 @@
  #lab #repair :is(#gains,#here){grid-column:1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
  #repair dl>div{display:block}
  #repair dt{white-space:normal}
- #lab #repair #told{grid-row:3;min-height:60px}
+ #lab #repair #told{grid-row:3}
  #lab #undo{grid-column:1;grid-row:3}
  #lab #repair #here{grid-row:4}
 }

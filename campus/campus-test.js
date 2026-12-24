@@ -41,13 +41,14 @@ async function test(){
  const browser=await chromium.launch({channel:'chrome'})
  const link=file=>require('node:url').pathToFileURL(require('node:path').join(__dirname,file)).href
  try{
-  for(const [width,height] of [[320,700],[390,844],[820,1180],[1440,900]]){
+  for(const [width,height] of [[320,700],[360,740],[375,667],[390,844],[820,1180],[1024,768],[1440,900]]){
     const phone=width<560
     const p=await browser.newPage({viewport:{width,height},isMobile:width<1000,hasTouch:width<1000,offline:true})
     const hit=s=>width<1000?p.tap(s):p.click(s)
     const read=s=>p.evaluate(s=>[...document.querySelectorAll(s)].map(e=>e.textContent.trim()),s)
     const boxes=()=>p.evaluate(()=>[scrollY,...['#ranks','#unitCard','#floors','#work','#gains','#told','#undo','#here','#finder'].flatMap(s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.x,b.y,b.width,b.height].map(Math.round)})])
     const shown=()=>p.evaluate(()=>['#ranks','#unitCard','#readings'].map(s=>document.querySelector(s).innerText).join())
+    const outside=()=>p.evaluate(()=>[...document.querySelectorAll('#floors .zone')].flatMap(g=>{const r=g.querySelector('rect').getBoundingClientRect();return [...g.querySelectorAll('text')].filter(t=>{const b=t.getBoundingClientRect();return b.left<r.left-.5||b.right>r.right+.5}).map(t=>t.textContent)}))
     const errors=[]
     p.on('pageerror',e=>errors.push(e.message))
     p.setDefaultTimeout(3000)
@@ -88,6 +89,7 @@ async function test(){
       await p.locator('#readings summary').evaluate(e=>e.click())
       await p.locator('#told').scrollIntoViewIfNeeded()
       const words=await shown(),still=await boxes()
+      assert.deepEqual(await outside(),[],width+' '+lang+' has text outside its cell')
       await hit('#work')
       const gains=(await read('#gains dd')).join(' | ')
       assert.match(gains,/^6 → 5\D* \| 144 → 120\D*$/)
@@ -95,6 +97,7 @@ async function test(){
       assert.equal(await p.locator('#floors .zone.over').count(),0)
       assert.equal(await p.locator('#floors .zone.eased').count(),14)
       assert.match(await p.innerText('#told'),/310 ppm/)
+      assert.deepEqual(await outside(),[],width+' '+lang+' has text outside its cell')
       assert.deepEqual(await boxes(),still,width+' '+lang+' moved')
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth))
       await hit('#undo')
@@ -170,7 +173,7 @@ async function test(){
     assert.deepEqual(errors,[])
     await p.close()
   }
-  console.log('PASS order, repair, undo, links, keyboard, search and layout at 320, 390, 820 and 1440 px')
+  console.log('PASS order, repair, undo, links, keyboard, search and layout from 320 to 1440 px')
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

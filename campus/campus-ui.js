@@ -72,10 +72,14 @@
  const age=z=>z.age===null?T('기록 없음','no reading','記録なし'):T(z.age+'분 전 기록',z.age+' min old',z.age+'分前の記録')
  const named=z=>T(`${z.floor}층 ${number(z)}구역`,`Floor ${z.floor}, zone ${number(z)}`,`${z.floor}階 ${number(z)}区画`)+' · '+(z.meeting?T('회의실','meeting room','会議室'):T('업무 공간','work area','執務エリア'))
  function draw(){
-  const box=get('floors'),svg=box.firstElementChild,u=state.unit,w=Math.max(240,box.clientWidth),wide=w>=560,tight=w<300
-  const full=air(u)===normalAir,h=wide?296:180
-  const L=wide?{left:222,label:44,duct:62,pipe:14,cells:94,out:46,top:34,row:50,gap:4,fan:14,band:30}:{left:0,label:25,duct:34,pipe:9,cells:50,out:20,top:17,row:32,gap:3,fan:10,band:22}
-  const x=L.left+L.cells,cell=(w-L.out-x)/6,y=i=>L.top+i*(L.row+L.gap),bottom=y(3)+L.row,fan=bottom+L.band/2+(wide?8:4),duct=L.left+L.duct
+  const box=get('floors'),svg=box.firstElementChild,u=state.unit,w=Math.max(240,box.clientWidth),wide=w>=630,tight=w<320
+  const full=air(u)===normalAir
+  // Three sizes: with the buildings beside the floors, the floors alone, and a phone.
+  const L=wide?{left:222,label:44,duct:62,pipe:14,cells:94,out:46,top:34,row:50,gap:4,fan:14,band:46,first:21,second:40}:
+   w>=420?{left:0,label:34,duct:50,pipe:12,cells:76,out:34,top:22,row:46,gap:4,fan:13,band:34,first:19,second:37}:
+   {left:0,label:tight?21:25,duct:tight?28:34,pipe:tight?7:9,cells:tight?41:50,out:tight?16:20,top:17,row:32,gap:3,fan:10,band:26,first:13.5,second:27}
+  const h=L.top+4*L.row+3*L.gap+L.band
+  const x=L.left+L.cells,cell=(w-L.out-x)/6,y=i=>L.top+i*(L.row+L.gap),bottom=y(3)+L.row,fan=bottom+L.band/2+(wide?0:2),duct=L.left+L.duct
   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.style.height=h+'px'
   let out=''
   if(wide){
@@ -102,15 +106,15 @@
   out+=words(duct+L.fan+6,fan+4.5,share,full?'good':'bad','start')+words(w-(wide?14:2),fan+4.5,T(tight?'나가는 공기':'나가는 실내공기',tight?'Air out':'Room air out','出る室内空気'),'quiet','end')
   u.zones.forEach((z,k)=>{
    const i=3-Math.floor(k/6),j=k%6,cx=x+j*cell,mid=cx+cell/2,kind=level(z),lines=!known(z)?(z.age===null?T(['기록','없음'],['no','data'],['記録','なし']):T(['오래된','기록'],['old','data'],['古い','記録'])):null
-   const first=y(i)+(wide?21:13.5),second=y(i)+(wide?40:27)
+   const first=y(i)+L.first,second=y(i)+L.second
    if(j===0)out+=words(L.left+L.label,y(i)+L.row/2+4.5,T(z.floor+'층',z.floor,z.floor+'階'),'floor','end')
    out+=`<g class="zone ${kind}${state.zone===z?' found':''}" data-zone="${z.id}"><title>${named(z)} · ${people(z.people)} · ${age(z)} · ${T('15분 뒤 ','in 15 min ','15分後 ')}${reading(z)}</title><rect x="${cx+1}" y="${y(i)}" width="${cell-2}" height="${L.row}" rx="${wide?6:4}"/>`+
-    (lines?words(mid,first,lines[0],'none')+words(mid,second,lines[1],'none'):words(mid,first,tight?Math.round(later(z,air(u)).co2):whole(later(z,air(u)).co2),'value')+(z.people&&lang==='en'?`<path class="who" d="M${mid-7} ${second-9.5}a2.4 2.4 0 1 1-.01 0M${mid-11} ${second}v-1.4a4 3.2 0 0 1 8 0v1.4z"/>`+words(mid+1,second,z.people,'crowd','start'):words(mid,second,z.people?people(z.people):T('빈 곳','empty','空き'),'crowd')))+'</g>'
+    (lines?words(mid,first,lines[0],'none')+words(mid,second,lines[1],'none'):words(mid,first,tight?Math.round(later(z,air(u)).co2):whole(later(z,air(u)).co2),'value')+((z.people||tight)&&lang==='en'?`<path class="who" d="M${mid-7} ${second-9.5}a2.4 2.4 0 1 1-.01 0M${mid-11} ${second}v-1.4a4 3.2 0 0 1 8 0v1.4z"/>`+words(mid+1,second,z.people,'crowd','start'):words(mid,second,z.people?people(z.people):T('빈 곳','empty','空き'),'crowd')))+'</g>'
   })
   svg.innerHTML=out
   const over=exposure(u,air(u))
   svg.setAttribute('aria-label',place(u)+'. '+(blind(u)?T('쓸 수 있는 기록이 없습니다.','No usable readings.','使える記録がありません。'):T(`15분 뒤 1,000 ppm을 넘는 곳 ${over.zones}곳, 사람 ${over.people}명.`,`${zones(over.zones)} with ${people(over.people)} pass 1,000 ppm in 15 minutes.`,`15分後に1,000 ppmを超えるのは${over.zones}区画、${over.people}人。`))+' '+share+'.')
-  // Phones show the position in the buildings as a small picture beside the name.
+  // Without room for the buildings, their small picture stands beside the name.
   const mini=towers({x:2,base:40,col:5.2,row:3.1,gap:5,labels:false})
   get('locator').innerHTML=wide?'':`<svg viewBox="0 0 61 42">${mini.art}</svg>`
  }
@@ -141,8 +145,8 @@
    [T('고장','Faults','故障')+all,step(faults.length,open.length,T('대','','台'))],
    [T('영향 구역','Affected zones','影響区画')+all,step(total,rest,T('곳','',''))]])
   get('here').innerHTML=list([
-   [T('이곳 1,000 ppm 초과','Over 1,000 ppm here','ここの1,000 ppm超'),blind(u)?unknown:step(u.fault?now.zones:exposure(u,normalAir).zones,exposure(u,air(u)).zones,T('곳','','区画'))],
-   [T('이곳 평균 CO₂','Average CO₂ here','ここの平均CO₂'),blind(u)?unknown:step(whole(mean.co2),whole((air(u)===reducedAir?s.reduced:s.restored).co2),' ppm')]])
+   [T('<span>이곳 </span>1,000 ppm 초과','Over 1,000 ppm<span> here</span>','<span>ここの</span>1,000 ppm超'),blind(u)?unknown:step(u.fault?now.zones:exposure(u,normalAir).zones,exposure(u,air(u)).zones,T('곳','','区画'))],
+   [T('<span>이곳 </span>평균 CO₂','Average CO₂<span> here</span>','<span>ここの</span>平均CO₂'),blind(u)?unknown:step(whole(mean.co2),whole((air(u)===reducedAir?s.reduced:s.restored).co2),' ppm')]])
   get('unitCard').dataset.stage=blind(u)?'blind':u.fault&&!done?'broken':'fixed'
   put(get('told'),told(u,s,now,done))
   if(!owner){
