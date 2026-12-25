@@ -343,13 +343,9 @@
  $('play').onclick=()=>{
   if(frame!==null)return stop()
   if(at>=90)at=0
-  // Bring the drawing and its controls into one screen before the clock moves.
-  const bottom=$('events').getBoundingClientRect().bottom
-  if(bottom>innerHeight-8){
-   const view=document.querySelector('#vent .view').getBoundingClientRect()
-   const dy=Math.min(view.top-58-(narrow.matches?$('metrics').offsetHeight+8:0),bottom-innerHeight+12)
-   if(dy>0)window.scrollBy({top:dy,behavior:calm()?'instant':'smooth'})
-  }
+  // The drawing sits above this button. Bring it back only when most of it has been scrolled away.
+  const drawing=$('modelFrame').getBoundingClientRect(),top=58+(narrow.matches?$('metrics').offsetHeight+8:0)
+  if(drawing.top+drawing.height/2<top)window.scrollBy({top:drawing.top-top,behavior:calm()?'instant':'smooth'})
   playLabel(true)
   $('vent').classList.add('playing')
   let last=performance.now(),stamp=last
