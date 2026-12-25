@@ -178,7 +178,7 @@
   if(mode==='space')space.draw(s)
   if(mode==='bim')paintBim()
   put(get('stClock'),s.t+' / 60'+minute)
-  put(get('stPhase'),s.t<10?T(`조리 시작 ${10-s.t}분 전`,`${10-s.t} min before cooking`,`調理開始の${10-s.t}分前`):s.t<35?T(`조리 ${s.t-10}분째`,`${s.t-10} min into cooking`,`調理開始から${s.t-10}分`):T(`조리가 끝나고 ${s.t-35}분`,`${s.t-35} min after cooking`,`調理終了から${s.t-35}分`))
+  put(get('stPhase'),s.t<10?T(`조리 시작 ${10-s.t}분 전`,`${10-s.t} min before cooking`,`調理${10-s.t}分前`):s.t<35?T(`조리 ${s.t-10}분째`,`${s.t-10} min into cooking`,`調理${s.t-10}分目`):T(`조리 후 ${s.t-35}분`,`${s.t-35} min after cooking`,`調理後${s.t-35}分`))
   get('stMin').value=s.t
   get('stMin').setAttribute('aria-valuetext',s.t+minute+' · '+s.effect)
   get('stLag').value=s.lag;get('stLag').disabled=!s.hood

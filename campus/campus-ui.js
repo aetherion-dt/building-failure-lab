@@ -19,6 +19,7 @@
  const range=(a,b)=>T(`${a}~${b}`,`${a}–${b}`,`${a}〜${b}`)
  const building=b=>T(b+'동','Building '+b,b+'棟')
  const floors=u=>T(range(u.first,u.first+3)+'층','floors '+range(u.first,u.first+3),range(u.first,u.first+3)+'階')
+ const unitCode=u=>T('공조기 ','Air handler ','空調機 ')+u.id
  const place=u=>building(u.building)+T(' ',', ',' ')+floors(u)
  const brief=u=>lang==='en'?u.building+' · '+floors(u):place(u)
  const number=z=>+z.id.split('-Z')[1]
@@ -133,7 +134,7 @@
    put(high,lost?T('현장 확인','Check on site','現地で確認'):T('최고 ','up to ','最高 ')+whole(e.highest)+' ppm')
   }
   put(get('unitName'),place(u))
-  put(get('unitCode'),T('공조기 ','Air handler ','空調機 ')+u.id)
+  put(get('unitCode'),unitCode(u))
   put(get('caption'),(!u.fault?T('정상 가동 중 ','No fault: ','正常運転 '):done?T('복구하면 ','Repaired: ','復旧すると '):T('그대로 두면 ','As is: ','このままだと '))+T('15분 뒤 CO₂ (ppm)','CO₂ in 15 min (ppm)','15分後のCO₂ (ppm)'))
   const over=!blind(u)&&u.fault
   get('key').innerHTML=over?`<i></i>${done?T('1,000 아래로','Under 1,000','1,000未満に'):T('1,000 초과','Over 1,000','1,000超')}<span>${T(' · 사람 있음',' · occupied','・人あり')}</span>`:''
@@ -206,9 +207,15 @@
  let copied
  get('share').onclick=async()=>{
   const url=address().href,button=get('share')
-  try{await navigator.clipboard.writeText(url);put(button,T('복사함','Copied','コピー済み'))}
-  catch{history.replaceState(null,'',url);put(button,T('주소창의 링크를 쓰세요','Use the address bar','アドレスバーを使用'))}
-  clearTimeout(copied);copied=setTimeout(()=>put(button,T('링크 복사','Copy link','リンクをコピー')),1800)
+  let text=T('복사함','Copied','コピー済み')
+  button.style.minWidth=button.offsetWidth+'px'
+  try{await navigator.clipboard.writeText(url)}
+  catch{
+   history.replaceState(null,'',url);text=T('복사 안 됨','Not copied','コピー不可')
+   put(get('unitCode'),T('주소창에서 복사','Use address bar','アドレス欄から'))
+  }
+  put(button,text)
+  clearTimeout(copied);copied=setTimeout(()=>{put(button,T('링크 복사','Copy link','リンクをコピー'));put(get('unitCode'),unitCode(state.unit))},2400)
  }
 
  // Search covers every unit and zone, by code or by plain words such as "C 48 18".

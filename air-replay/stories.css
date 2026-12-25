@@ -248,3 +248,8 @@ html[data-theme=dark] #story #stCanvas{background:linear-gradient(#16303d,#0f222
 #records #comparison :is(th,td):nth-child(2){text-align:left}
 #records .sheet table{min-width:420px}
 @media(max-width:700px){#records .replayBar{flex-wrap:wrap}#records #clock{margin-left:auto}#records #seek{flex-basis:100%}#records #trial label{flex-basis:100%}#records #lower{grid-template-columns:minmax(0,1fr)}#records article .rust{margin:0;width:100%}#records #place{width:100%}#records .sheet table{min-width:0;font-size:13px}#records :is(th,td){padding:7px 3px}}
+/* Rows kept for lines that grow while the record plays. */
+#records #events{min-height:3.1em}
+#story #stPhase{white-space:nowrap}
+@media(max-width:480px){#records :is(#window,#gaps){min-height:3.1em}#records #events{min-height:6.2em}#records #trend{min-height:4.65em}}
+@media(max-width:350px){#records :is(#quality,#inputs){min-height:3.1em}}

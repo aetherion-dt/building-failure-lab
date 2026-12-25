@@ -134,7 +134,9 @@
  #rule .long{display:none}
  #rule .short{display:inline}
  #unitCard .head{gap:10px}
- #lab #unitName{font-size:16px}
+ #lab #unitName{font-size:16px;letter-spacing:-.03em}
+ #locator{width:46px}
+ #lab #unitCode{white-space:nowrap}
  #lab :is(#caption,#unitCode){line-height:1.35}
  #unitCard .line{margin-top:6px}
  #lab #key{line-height:1.35}
@@ -179,3 +181,4 @@
  #lab #undo{grid-column:1;grid-row:3}
  #lab #repair #here{grid-row:4}
 }
+@media(max-width:350px){#lab #unitName:lang(ja){min-height:45px}}

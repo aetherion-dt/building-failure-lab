@@ -26,7 +26,7 @@ function kitchenScene(host,T,controls){
   const {box,disc,plate,face}=stage
   const on=state.active,run=state.vent,hot=cooking()
   // Outdoor ground, slab and tiles
-  box(-2.7,-.5,-.34,W+5.5,D+1,.12,0xd8e9f2)
+  box(-2.3,-.14,-.34,W+4.6,D+.28,.12,0xd8e9f2)
   box(-.14,-.14,-.22,W+.28,D+.28,.2,0x9fb4c4)
   box(0,0,-.03,W,D,.03,0xf2f6f9)
   for(let i=1;i<W;i++)box(i,.02,.001,.02,D-.04,.004,0xd3dfe7)
@@ -103,7 +103,7 @@ function kitchenScene(host,T,controls){
  const stage=createStage({
   canvas,host,tags,build,moving,
   home:narrow?{distance:30,target:[4.95,3.9,1.3],pitch:27,minPitch:8,yaw:-24,span:[14.4,11],panLimit:6,perspective:true}
-   :{distance:30,target:[5.2,3.9,1.25],pitch:24,minPitch:8,yaw:-24,span:[16.4,9.1],panLimit:6,perspective:true},
+   :{distance:30,target:[5.2,3.9,.95],pitch:24,minPitch:8,yaw:-24,span:[16.4,9.1],panLimit:6,perspective:true},
   labels:()=>[
    {node:hood,at:[1.5,hoodY,2.75],beside:-1},{node:vent,at:[W+1.5,fan[1],3.5]},{node:reading,at:[8.1,-.5,-.55]},
    {node:intake,at:[-1.3,inlet[1]-1,.2]},{node:beyond,at:[mx0-.6,hoodY,4.05],beside:-1}

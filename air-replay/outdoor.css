@@ -101,3 +101,7 @@
  #verdict th{white-space:normal;overflow-wrap:normal;word-break:keep-all}
  #verdict :is(th,td):nth-child(5){display:none}
 }
+/* Rows kept for lines whose length changes with the hour. */
+#lab #incidentRows td{height:58px}
+@media(max-width:480px){#lab :is(#verifyResult,#coverage,#auditWhy){min-height:3.1em}#lab #roomRows td{height:60px}#lab #origin:lang(en){min-height:116px}}
+@media(max-width:350px){#lab :is(#roomCount,#priority){min-height:3.1em}#lab #coverage:lang(en){min-height:4.65em}}
