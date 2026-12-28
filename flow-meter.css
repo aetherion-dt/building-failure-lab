@@ -1,0 +1,44 @@
+#vent .deliveryMeter,#story .captureMeter{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:center;gap:14px;
+ margin:8px 0;padding:8px 0;border-block:1px solid color-mix(in srgb,currentColor 14%,transparent);
+ font:600 12px/1.4 system-ui;letter-spacing:0;font-variant-numeric:tabular-nums
+}
+#story .captureMeter[hidden]{display:none}
+:is(.deliveryMeter,.captureMeter) .routeTools{display:flex;align-items:center}
+:is(#vent .branchFlow,#story .massSplit,#story .massOut)>div{display:flex;justify-content:space-between;gap:4px;align-items:center}
+#vent .branchFlow strong{font:650 13px/1.4 system-ui;font-variant-numeric:tabular-nums}
+:is(#vent .branchFlow,#story .massSplit,#story .massOut)>i{
+ display:flex;position:relative;overflow:hidden;height:6px;border-radius:4px;background:color-mix(in srgb,currentColor 10%,transparent);margin:5px 0
+}
+:is(#vent .branchFlow,#story .massSplit,#story .massOut) em{
+ display:block;position:relative;overflow:hidden;height:100%;width:var(--delivered);background:#098476
+}
+#vent .branchFlow[data-state=off]>i{background:repeating-linear-gradient(120deg,#c05d345c 0 3px,transparent 3px 6px)}
+#vent .branchFlow[data-state=off] span{color:var(--warn,inherit)}
+#vent .branchFlow[data-state=spare] em,#story .massOut em{background:#356bd8}
+#vent .branchFlow[data-state=moving] em{background:#5389bd}
+#story .massSplit em:first-child{width:var(--capture)}
+#story .massSplit em:last-child{width:var(--escape);background:#cd551e}
+#story .massOut em{width:var(--out)}
+#story .massOut[data-fan=off] em{background:#8997a4}
+@media(prefers-reduced-motion:no-preference){
+ :is(#vent .branchFlow,#story .massSplit,#story .massOut) em:after{
+  content:"";position:absolute;inset:0 -20px;background:linear-gradient(110deg,transparent 42%,#ffffff82 44% 56%,transparent 58%) 0 0/20px 100%;animation:air-marks 1.15s linear infinite
+ }
+ #story .massSplit em:first-child:after{animation-direction:reverse}
+ #story .captureMeter em{transition:width .26s ease-out}
+ @keyframes air-marks{to{background-position:20px 0}}
+}
+@media(max-width:620px),(min-width:901px) and (max-width:1100px){
+ #vent .deliveryMeter,#story .captureMeter{gap:9px;margin:5px 0;padding:5px 0}
+ :is(#vent .deliveryMeter,#story .captureMeter) button.cueControl{min-width:40px;width:40px;height:40px;padding:0;border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+ :is(#vent .deliveryMeter,#story .captureMeter) button.cueControl span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #story .captureMeter .massOut>div{display:grid;gap:0}
+ #story .captureMeter .massSplit>div{display:grid;gap:0}
+}
+@media(max-width:370px){#vent .deliveryMeter{gap:6px;font-size:12px}#vent .branchFlow strong{font-size:12px}}
+#vent #building .duct.main.filling>svg{clip-path:inset(0 var(--pending,0%) 0 0)}
+@media(max-width:415px){
+ #vent .branchFlow>div{display:grid;align-items:center;grid-template-rows:auto auto;gap:0}
+ #vent .branchFlow span{font-weight:550}
+}

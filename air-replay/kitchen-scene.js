@@ -89,7 +89,22 @@ function kitchenScene(host,T,controls){
    const w=i*2.4+f*.35
    speck(.35+seed(i,.8191725)*9.3+.12*Math.sin(w),.3+seed(i,.6710436)*7.3+.12*Math.cos(w),.2+seed(i,.5497005)*2.6+.08*Math.sin(w*1.3),.08,orange)
   }
+  // Blue points indicate the direction of air exchange, separate from the concentration dots.
+  if(run&&b.carried>0){
+   for(let i=0;i<12;i++){
+    const u=(f*.48+seed(i,.618))%1
+    const x=7+5.65*u
+    const spread=.24+.62*Math.abs(2*u-1)
+    speck(x,fan[1]+(seed(i,.57)-.5)*spread,fan[2]+(seed(i,.8)-.5)*spread,.081,blue)
+   }
+  }
   if(!b.emitted)return
+  // A ribbon of green markers converges on the hood and ends at the model boundary.
+  if(active)for(let i=0;i<9;i++){
+   const u=(f*.59+i/9)%1
+   const y=hoodY-.13+u*.58
+   speck(hoodX+hoodW/2+(i%3-1)*(.96-.71*u),y,low+.82*u,.092,green)
+  }
   // 48 marks share the release: 36 rise into the hood while it runs.
   for(let i=0;i<48;i++){
    const [x,y]=pots[i%3],u=(seed(i,.6180339)+f*.34)%1,side=seed(i,.7548777)*2-1,depth=seed(i,.5698403)*2-1

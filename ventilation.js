@@ -195,6 +195,7 @@
   return cause?[cause,effect]:['',effect]
  }
 
+ const delivery=deliveryMeter(T,names,unitStates)
  const drawBuilding=supplyDiagram($('building'),names,unitStates,T,select)
  const model=supplyScene(names,unitStates,T,select)
  const plot=recoveryPlot($('response'),T,jump)
@@ -277,11 +278,12 @@
    if(el.dataset.value!==String(val)){el.innerHTML=val+'<span>'+unit+'</span>';el.dataset.value=val}
   })
   const plant=equipment(r,ids,timed)
+  const advance=delivery(r,plant,t,ductDelay(),frame!==null)
   const [cause,effect]=headline(r,plant)
   const line=(cause?'<span>'+cause+'</span> ':'')+'<b>'+effect+'</b>'
   if($('viewTitle').dataset.line!==line){$('viewTitle').innerHTML=line;$('viewTitle').dataset.line=line}
-  drawBuilding(r,plant,focus)
-  model(r,plant,focus)
+  drawBuilding(r,plant,focus,advance)
+  model(r,plant,focus,advance)
   const caption=focus<0?peakLabel:names[rooms[focus][0]]+' CO₂'
   if($('measure').options[0].text!==caption)$('measure').options[0].text=caption
   plot(timed,ids,fanDelay(),ductDelay(),focus,t,ok,runs)
@@ -327,6 +329,7 @@
   const name=on?T('일시정지','Pause','一時停止'):T('재생','Play','再生')
   $('play').innerHTML='<i>'+(on?'Ⅱ':'▶')+'</i>'+name
   $('play').setAttribute('aria-label',name)
+  $('play').setAttribute('aria-pressed',String(on))
  }
  function stop(){
   cancelAnimationFrame(frame);frame=null
@@ -346,6 +349,10 @@
   // The drawing sits above this button. Bring it back only when most of it has been scrolled away.
   const drawing=$('modelFrame').getBoundingClientRect(),top=58+(narrow.matches?$('metrics').offsetHeight+8:0)
   if(drawing.top+drawing.height/2<top)window.scrollBy({top:drawing.top-top,behavior:calm()?'instant':'smooth'})
+  const r=$('vent').querySelector('.view').getBoundingClientRect()
+  if(r.top>top&&r.bottom>innerHeight&&drawing.top+drawing.height/2>=top){
+   window.scrollBy({top:Math.min(r.top-top,r.bottom-innerHeight+12),behavior:calm()?'instant':'smooth'})
+  }
   playLabel(true)
   $('vent').classList.add('playing')
   let last=performance.now(),stamp=last

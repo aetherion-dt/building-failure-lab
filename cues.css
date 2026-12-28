@@ -1,0 +1,16 @@
+body button.cueControl,body button.cueControl:enabled{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;
+ margin:0;padding:4px 8px;min-height:40px;min-width:94px;width:auto;line-height:1.2;
+ font:600 12px/1.2 system-ui;letter-spacing:normal;white-space:nowrap;
+ border:1px solid transparent;border-radius:9px;background:transparent;color:inherit;cursor:pointer
+}
+body button.cueControl[aria-pressed=true]{background:#006d65;color:white}
+body button.cueControl[aria-pressed=false] .loud,body button.cueControl[aria-pressed=true] .quiet{display:none}
+body button.cueControl:hover{border-color:currentColor}
+body .cueControl svg{display:block;flex:none;height:17px;width:17px}
+@media(prefers-reduced-motion:no-preference){
+ body :is(#replay,#story,#vent) button:not([data-scene],[data-room]){transition:background-color .18s,border-color .16s,box-shadow .2s}
+ body :is(#replay,#story,#vent) button:enabled:active:not([data-scene],[data-room]){box-shadow:inset 0 0 0 2px currentColor}
+ body button.cueControl[aria-pressed=true] svg{animation:click-in .22s ease-out}
+ @keyframes click-in{from{opacity:.45;scale:.72}}
+}

@@ -6,6 +6,8 @@
 
 [Trace the two air paths](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en#flow). Move between minutes 14 and 15 in the kitchen scenario. The source emits 18 mg/min from minute 10 up to minute 35. With a five-minute delay the hood starts at minute 15 and captures 13.5 mg/min. The remaining 4.5 mg/min enters the room.
 
+The green and orange strips split newly released particles between hood capture and room air. The blue strip tracks removal by air exchange relative to the cooking emission rate. With the fan off, passive exchange continues. The animation illustrates the mass balance. It does not estimate individual trajectories or filter performance. Sound cues are off by default.
+
 ![Labelled kitchen at minute 17 with the hood, cooking counter, room fan, outdoor air and particles left in the room](../docs/hood-flow.png)
 
 Green marks particles caught by the hood. Orange marks particles that stay in the room, one dot for each 5 µg/m³. Blue marks outdoor air and the separate room fan. Dashed outlines mark the filter and discharge duct, which the model leaves out. Turning off that fan leaves passive exchange at 0.3 changes per hour. The model tracks a well-mixed room. Dot positions are schematic. The hood model ends at capture and makes no assumption about downstream filtration or discharge. Run `node air-flow.test.cjs` to reconcile the displayed rates with each one-minute model step.

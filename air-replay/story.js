@@ -168,10 +168,13 @@
   if(!beat&&mode==='bim'&&!reduce.matches&&!document.hidden)beat=requestAnimationFrame(t=>{beat=0;if(t-now>=65||!now){frame+=.065;paintBim();animate(t)}else animate(now)})
  }
 
+ const capture=captureMeter(T)
  const amounts=v=>(v/1000).toFixed(1)
  function render(){
   simulate()
   const s=shown=describe()
+  capture(s,!!playing)
+  get('stRun').setAttribute('aria-pressed',String(!!playing))
   const [cause,effect]=get('stateLine').children
   put(cause,s.cause);put(effect,s.effect);root.dataset.trend=s.slope>.5?'up':s.slope<-.5?'down':'flat'
   if(mode==='flat')flat(s)
@@ -219,6 +222,12 @@
   if(playing){halt();return render()}
   halt()
   if(state.t>=60)seek(0)
+  // Bring a clipped picture back only when it fits together with the controls.
+  const stage=root.querySelector('.stageBox').getBoundingClientRect()
+  const foot=root.querySelector('.captureMeter').getBoundingClientRect().bottom
+  const top=62
+  if(stage.top<0&&foot-stage.top<innerHeight-top)
+   window.scrollBy({top:stage.top-top,behavior:reduce.matches?'instant':'smooth'})
   let before=performance.now()
   const tick=now=>{
    // One model minute takes 0.4 seconds. Readings change on whole minutes.

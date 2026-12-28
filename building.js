@@ -142,13 +142,16 @@ function supplyDiagram(svg,names,states,T,onPick){
   })
  }
  let last
- function draw(run,plant,selected){
-  last=[run,plant,selected]
+ function draw(run,plant,selected,advance=[1,1]){
+  last=[run,plant,selected,advance]
   const width=svg.clientWidth||svg.parentElement.clientWidth||760,narrow=width<520
   const f=Math.max(1,Math.round((narrow?342:730)/width*50)/50)
   const fresh=built!==(built=(narrow?'slim ':'wide ')+f)
   if(fresh)build((narrow?slim:wide)(f))
   const flow=(key,source,arrived=true)=>{const g=$(key);g.dataset.air=source;g.classList.toggle('filling',!arrived)}
+  plant.ducts.forEach((d,k)=>{
+   if(d.source!==2&&!d.arrived)$('main'+k).style.setProperty('--pending',(100*(1-advance[k]))+'%')
+  })
   const next=JSON.stringify([plant,run.zones.map(z=>z.stopped),run.backup])
   if(fresh||next!==signature){
    signature=next

@@ -12,7 +12,7 @@ function supplyScene(names, states, T, pick){
   el('viewModes').hidden=true
  }
  fallback()
- let last,plant,chosen=-1,plan=false
+ let last,plant,chosen=-1,plan=false,fill=[1,1]
  const steel=0x45627c,night=0x19334a,glass=0xb7dcef,white=0xf6fbff,wood=0xebc48f,shadow=0xacc0d2
  // Moving air keeps its fan color. Still ducts are gray. Orange marks a stopped unit or people without supply.
  const hue=[0x079b89,0x337ae8,0xbccad5],alert=0xdd5a1c,person=0x3d6c92,leaving=0x5f7f96
@@ -134,7 +134,11 @@ function supplyScene(names, states, T, pick){
    const fy=fanY(k),on=source(k)!==2
    if(plant.fans[k]!=='failed')rotor(fanX,fy,3.27,running(plant.fans[k]),white)
    if(spare&&plant.target===k)train(spareY+(k?-.6:.6),fy+(k?.5:-.5),1,y=>head(-.25,y,3.22,0,k?-1:1,.46,.28,white))
-   if(on)train(.1,15,1.3,x=>head(x,fy,3.24,1,0,.56,.36,white))
+   const advance=fill[k]
+   if(on&&advance>0){
+    train(.1,15*advance,1.3,x=>head(x,fy,3.24,1,0,.56,.36,white))
+    if(advance<1)disc(15*advance,fy,3.25,.25,.08,white,10)
+   }
    for(let j=0;j<3;j++){
     if(last.zones[k*3+j].stopped)continue
     const x=3+j*6,y=front(k)
@@ -233,7 +237,8 @@ function supplyScene(names, states, T, pick){
  selectMode(false)
 
  const fanNames=[names.North+T(' 팬',' fan','ファン'),names.South+T(' 팬',' fan','ファン'),T('예비 팬','Spare fan','予備機')]
- return (r,equipment,focus)=>{
+ return (r,equipment,focus,advance=[1,1])=>{
+  fill=advance
   last=r;plant=equipment;chosen=focus
   roomsUI.forEach((btn,i)=>{
    const zone=r.zones[i],air=zone.stopped?2:source(i<3?0:1)
