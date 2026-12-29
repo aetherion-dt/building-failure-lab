@@ -274,3 +274,11 @@ html[data-theme=dark] #story #stCanvas{background:linear-gradient(#16303d,#0f222
 @media(min-width:401px) and (max-width:620px){
  #story :is(#spaceFrame,#flatFrame,#stCanvas){max-height:clamp(310px,38svh,370px)}
 }
+
+#flowCut{display:none}
+#story[data-view=space] #flowCut{display:flex;align-items:center;gap:6px;position:absolute;z-index:3;left:4px;bottom:4px;right:4px;pointer-events:none;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums}
+#story #flowCut button{pointer-events:auto;flex:none;min-height:44px;padding:0 10px;border:1px solid currentColor;border-radius:10px;background:var(--night-surface,#fff);color:var(--night-ink,#193649);font:inherit;font-weight:700}
+#story #flowCut button[aria-pressed=true]{background:#075d65;color:white}
+#flowCut button:focus-visible{outline:3px solid #dc8524;outline-offset:2px}
+#flowCut button[aria-pressed=false]+div{display:none}
+#cutReadout{background:var(--night-surface,#fff);color:var(--night-ink,#193649);padding:3px 6px;border-radius:7px;word-break:keep-all}

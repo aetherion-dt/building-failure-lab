@@ -10,7 +10,7 @@ function kitchenScene(host,T,controls){
  const pots=[[2.55,4.05],[3.55,4.05],[4.55,4.05]]
  const crew=[[2.3,2.35],[3.6,2.2],[4.9,2.4],[7,1.75],[8.4,1.75],[7,3.55],[8.5,3.55],[6.1,5.9]]
  const narrow=host.parentElement.clientWidth<520
- let state
+ let state,cut=false
  const tag=(name,text='')=>{
   const node=document.createElement('span')
   node.className=name;node.innerHTML=text;tags.append(node)
@@ -35,7 +35,7 @@ function kitchenScene(host,T,controls){
   box(-.12,D,0,W+.24,.14,H,wall)
   for(let i=0;i<4;i++)box(.55+i*2.35,D-.03,1.35,1.9,.05,1.1,glass)
   box(-.12,-.1,0,.12,D+.1,1.05,wall)
-  box(W,2.9,0,.12,D-2.9,H,wall);box(W,-.1,0,.12,3,1.05,wall)
+  if(!cut)box(W,2.9,0,.12,D-2.9,H,wall);box(W,-.1,0,.12,3,1.05,wall)
   // Counter along the back wall
   box(.35,D-.75,0,W-1.6,.68,.88,0xcbd8e1);box(.3,D-.8,.88,W-1.5,.75,.06,white)
   box(W-1.1,D-.95,0,.95,.88,1.95,0xdde6ec);box(W-1.02,D-.98,.95,.79,.03,.03,steel)
@@ -52,11 +52,21 @@ function kitchenScene(host,T,controls){
   }
   // Hood: lip, sloped canopy and the stub where the model ends
   const c=on?green:still,rim=on?0x067466:0x7f919e
-  box(hoodX,hoodY,low,hoodW,hoodD,.12,rim)
+  if(cut){
+   // Remove the near face and leave the two side rails and rear lip.
+   for(const x of [hoodX,hoodX+hoodW-.09])box(x,hoodY,low,.09,hoodD,.12,rim)
+   box(hoodX,hoodY+hoodD-.09,low,hoodW,.09,.12,rim)
+   for(const [x,y] of pots){
+    disc(x,y,1.202,.26,.005,hot?0xffb552:steel,24)
+    if(hot)disc(x,y,1.208,.18,.005,0xffefbd,24)
+   }
+   for(const [x,y] of crew)disc(x,y,.009,.34,.002,0xd5dfe8,20)
+   for(const y of [4.32,5.84])box(W-.1,y,0,.12,.06,1.26,steel)
+  }else box(hoodX,hoodY,low,hoodW,hoodD,.12,rim)
   const u=low+.12,a=[[hoodX,hoodY,u],[hoodX+hoodW,hoodY,u],[hoodX+hoodW,hoodY+hoodD,u],[hoodX,hoodY+hoodD,u]]
   const mx=hoodX+hoodW/2,my=hoodY+hoodD/2,n=.42
   const v=u+.48,b=[[mx-n,my-n,v],[mx+n,my-n,v],[mx+n,my+n,v],[mx-n,my+n,v]]
-  for(let i=0;i<4;i++)face(a[i],a[(i+1)%4],b[(i+1)%4],b[i],c,[.9,.74,.72,.97][i])
+  for(let i=cut?1:0;i<4;i++)face(a[i],a[(i+1)%4],b[(i+1)%4],b[i],c,[.9,.74,.72,.97][i])
   box(mx-n,my-n,v,2*n,2*n,3.2-v,c)
   // Beyond the stub only an outline is drawn.
   for(let k=0;k<2;k++)for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]])box(mx+i*n-.03,my+j*n-.03,3.36+k*.46,.06,.06,.28,still)
@@ -89,27 +99,42 @@ function kitchenScene(host,T,controls){
    const w=i*2.4+f*.35
    speck(.35+seed(i,.8191725)*9.3+.12*Math.sin(w),.3+seed(i,.6710436)*7.3+.12*Math.cos(w),.2+seed(i,.5497005)*2.6+.08*Math.sin(w*1.3),.08,orange)
   }
-  // Blue points indicate the direction of air exchange, separate from the concentration dots.
-  if(run&&b.carried>0){
-   for(let i=0;i<12;i++){
-    const u=(f*.48+seed(i,.618))%1
-    const x=7+5.65*u
-    const spread=.24+.62*Math.abs(2*u-1)
-    speck(x,fan[1]+(seed(i,.57)-.5)*spread,fan[2]+(seed(i,.8)-.5)*spread,.081,blue)
+  // Parallel blue streamlines show exchange, never a particle count.
+  if(cut&&run){
+   const point=(u,lane)=>[.12+9.55*u,5.1+lane*(.22+1.1*Math.sin(Math.PI*u)),.62+1.43*u+.42*Math.sin(Math.PI*u)]
+   for(const lane of [-1,0,1]){
+    for(let i=0;i<48;i++){
+     const a=point(i/48,lane),b=point((i+1)/48,lane)
+     stage.face(a,b,[b[0],b[1],b[2]+.035],[a[0],a[1],a[2]+.035],0x72b6f5)
+    }
+    for(let i=0;i<4;i++)dart(...point(((i+f*.65)%4)/4,lane),.44,.32,blue)
+   }
+   // Mixed-room removal is independent of the current cooking source.
+   if(b.carried>0&&state.focus!=='captured')for(let i=0;i<8;i++){
+    const u=(f*.35+i/8)%1
+    speck(7.25+5.25*u,5.1+.42*Math.cos(i*2),2.05+.26*Math.sin(i*2),.083,orange)
    }
   }
   if(!b.emitted)return
   // A ribbon of green markers converges on the hood and ends at the model boundary.
   if(active&&state.focus!=='room')for(let i=0;i<9;i++){
    const u=(f*.59+i/9)%1
-   const y=hoodY-.13+u*.58
-   speck(hoodX+hoodW/2+(i%3-1)*(.96-.71*u),y,low+.82*u,.092,green)
+   const y=cut?4.05:hoodY-.13+u*.58
+   speck(hoodX+hoodW/2+(i%3-1)*(.96-.71*u),y,low+(cut?.94:.82)*u,.092,green)
   }
   // 48 marks share the release: 36 rise into the hood while it runs.
   for(let i=0;i<48;i++){
    const [x,y]=pots[i%3],u=(seed(i,.6180339)+f*.34)%1,side=seed(i,.7548777)*2-1,depth=seed(i,.5698403)*2-1
    const caught=active&&i%4!==0
    if(state.focus && state.focus!==(caught?'captured':'room'))continue
+   // Tapered trails belong to release markers, not the room concentration dots.
+   if(cut&&i%3===0)for(let k=1;k<=3;k++){
+    const q=u-k*.045
+    if(q<0)break
+    const a=seed(i,.3819660)*2*Math.PI,r=q*q*2.3+.1
+    if(caught)speck(x+side*.24,y+depth*.2,1.22+q*(low-1.2),.08-k*.017,green)
+    else speck(x+side*.1+r*Math.cos(a),y+depth*.1+r*Math.sin(a)*.9,1.22+Math.sin(Math.min(1,q*1.5)*Math.PI/2)*(active?.75:1.05),.08-k*.017,orange)
+   }
    if(caught)speck(x+side*.24,y+depth*.2,1.22+u*(low-1.2),.085,green)
    else{
     const a=seed(i,.3819660)*2*Math.PI,r=u*u*2.3+.1
@@ -130,6 +155,26 @@ function kitchenScene(host,T,controls){
  })
  const mx0=hoodX+hoodW/2
  if(!stage)return null
+ const strip=document.createElement('div')
+ strip.id='flowCut'
+ strip.translate=false
+ strip.innerHTML='<button type="button" aria-pressed="false" aria-controls="spaceFrame" aria-describedby="cutReadout">'+T('흐름 단면','Flow cutaway','流れの断面')+'</button><div id="cutReadout"></div>'
+ host.parentElement.append(strip)
+ const toggle=strip.firstChild,readout=strip.lastChild
+ function updateCut(){
+  const {captured,room,carried}=state.balance
+  const rate=v=>Number((v/1000).toFixed(2))
+  readout.textContent=cut?
+   T('포집','Captured','捕集')+' '+rate(captured)+' · '+T('실내 유입','Into room','室内流入')+' '+rate(room)+' · '+
+   (state.vent?T('환기 순제거','Net vent loss','換気純除去'):T('자연 교환 순제거','Passive loss','自然換気純除去'))+' '+rate(carried)+' mg/min':
+   T('파란 화살표는 공기, 점은 입자입니다. 경로는 모식도입니다.','Blue arrows show air, dots show particles. Paths are schematic.','青い矢印は空気、点は粒子です。経路は模式図です。')
+  stage.update([state.active,state.vent,cooking(),state.focus,cut].join())
+ }
+ toggle.onclick=()=>{
+  cut=!cut
+  toggle.setAttribute('aria-pressed',String(cut))
+  updateCut()
+ }
  return {
   orbit:stage.orbit,show:stage.show,
   labels(){tags.hidden=!tags.hidden;stage.refresh();return !tags.hidden},
@@ -139,7 +184,7 @@ function kitchenScene(host,T,controls){
    set(hood,state.hoodText);set(vent,state.fanText);set(reading,'PM₂.₅ '+whole(state.pm)+' µg/m³')
    hood.dataset.state=state.active?'on':'off';vent.dataset.state=state.vent?'on':'off'
    intake.hidden=!state.vent
-   stage.update([state.active,state.vent,cooking(),state.focus].join())
+   updateCut()
   }
  }
 }
