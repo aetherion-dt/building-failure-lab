@@ -16,6 +16,8 @@ Open [TalTech sensor replay](https://labs.atrn.ai/demo/building-failure-lab/air-
 
 [Kitchen hood delay simulator](https://labs.atrn.ai/demo/building-failure-lab/air-replay/) · [Air replay model and tests](air-replay/)
 
+At minute 35 in the [kitchen replay](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en&t=35&delay=5), isolate the hood or room path beneath the scene. With a five-minute start delay, the model partitions 450 mg into 270 mg captured and 180 mg entering the room. The latter is cumulative before removal by ventilation and settling. Switch between 2D and 3D to follow the same path.
+
 ![Particle concentration under two hood start times](air-replay/docs/guided.png)
 
 Trace a 60-minute release and recovery scenario. In the school kitchen, compare immediate extraction with a delayed start while holding ventilation and the source constant. The model is intended for exploring assumptions, not exposure or safety assessment.

@@ -189,3 +189,9 @@ With the saved record, combined faults and two confirmations, Office starts at 1
 Below **Restart effect**, set **Simulated PM₂.₅ target** to 8, 10 or 15 µg/m³. The target table follows the latest simulated restart in each room through the cursor, even if a new hold has begun. A baseline at or below the target counts as zero hours. Otherwise the first hourly endpoint at or below it counts, starting at one hour for the restart slot. **Not reached** gives the checked duration so far. Missing evidence, interrupted ventilation and no restart are distinct outcomes. No future values or interpolation are used.
 
 With saved observations, combined faults, two confirmations and an 8 µg/m³ target, Office reaches the target in two hours. At 10:00 SGT Meeting has checked one hour without reaching it. Advance to 12:00 to see attainment after three hours. These example targets do not define safety or demonstrate sustained recovery.
+
+### Follow one cooking particle route
+
+In the 2D or 3D kitchen, select **Total captured** or **Total to room** to isolate that path. Select it again to restore both. The same choice follows the clock across views. With a five-minute delay, the 15-minute mark has 90 mg released into the room and none captured. Advance to minute 16 to see 94.5 mg enter the room in total and 13.5 mg captured.
+
+The totals integrate completed cooking minutes. The rate display describes the next minute. Room entry is cumulative before air exchange and settling, whereas the concentration dots show the current mixed concentration. Highlighting changes only the illustration. The paths do not predict individual trajectories or personal exposure.

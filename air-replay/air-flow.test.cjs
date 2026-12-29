@@ -22,3 +22,16 @@ for(const [place,[volume,,release,ach]] of Object.entries(presets)){
 }
 assert.ok(simulateAir('School kitchen',false,false).every(r=>r.pm/5<=320),'the drawing holds every dot')
 console.log('Particle balance matches the simulation')
+const {routeMass}=require('./air-flow')
+for(const hood of [false,true])for(let lag=0;lag<=25;lag++){
+ let captured=0,room=0
+ for(let t=0;t<=60;t++){
+  assert.deepEqual(routeMass(18000,t,lag,hood),{captured,room})
+  if(t>=10&&t<35){
+   const amount=hood&&t>=10+lag?13500:0
+   captured+=amount
+   room+=18000-amount
+  }
+ }
+}
+console.log('3172 cumulative path checks passed')

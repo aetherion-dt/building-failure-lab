@@ -39,6 +39,22 @@ async function check(){
       }
       await press('#flatView')
       assert.ok(await page.isHidden('#story [data-orbit=in]'))
+      await set(15,5,true,true)
+      const route=k=>'[data-route="'+k+'"]'
+      assert.equal(await text(route('room')+' b'),'90.0 mg')
+      await press(route('captured'))
+      assert.equal(await page.getAttribute(route('captured'),'aria-pressed'),'true')
+      assert.ok(await page.isHidden('#escaped'))
+      await set(16,5,true,true)
+      assert.equal(await text(route('captured')+' b'),'13.5 mg')
+      await press('#spaceView')
+      assert.equal(await page.getAttribute('#story','data-focus'),'captured')
+      await press(route('room'))
+      await press('#flatView')
+      assert.ok(await page.isHidden('#captured'))
+      await press(route('room'))
+      assert.equal(await page.getAttribute('#story','data-focus'),'')
+      await fits()
       const states=[[0,5,true,true],[10,5,true,true],[14,5,true,true],[15,5,true,true],[30,0,true,true],[34,25,true,true],[35,5,false,false],[60,5,true,false]]
       for(const [t,lag,hood,vent] of states){
         await set(t,lag,hood,vent)
@@ -120,6 +136,7 @@ async function check(){
       assert.equal(await page.getAttribute('[data-scene="1"]','aria-pressed'),'true')
       await page.focus('#stMin');await page.keyboard.press('ArrowRight')
       assert.match(await text('#stClock'),/^16 \/ 60/)
+      await page.locator("#stTrace").scrollIntoViewIfNeeded()
       const chart=await page.locator('#stTrace').boundingBox()
       await page.mouse.click(chart.x+44+(chart.width-56)*.5,chart.y+60)
       assert.match(await text('#stClock'),/^30 \/ 60/)

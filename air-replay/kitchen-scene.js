@@ -84,7 +84,7 @@ function kitchenScene(host,T,controls){
    train(W+.4,W+2.7,.98,x=>dart(x,fan[1],fan[2],.66,.62,blue))
   }
   // The room is well mixed, so dots fill it evenly. One dot is 5 µg/m³.
-  const n=Math.min(320,Math.round(pm/DOT))
+  const n=state.focus==='captured'?0:Math.min(320,Math.round(pm/DOT))
   for(let i=0;i<n;i++){
    const w=i*2.4+f*.35
    speck(.35+seed(i,.8191725)*9.3+.12*Math.sin(w),.3+seed(i,.6710436)*7.3+.12*Math.cos(w),.2+seed(i,.5497005)*2.6+.08*Math.sin(w*1.3),.08,orange)
@@ -100,7 +100,7 @@ function kitchenScene(host,T,controls){
   }
   if(!b.emitted)return
   // A ribbon of green markers converges on the hood and ends at the model boundary.
-  if(active)for(let i=0;i<9;i++){
+  if(active&&state.focus!=='room')for(let i=0;i<9;i++){
    const u=(f*.59+i/9)%1
    const y=hoodY-.13+u*.58
    speck(hoodX+hoodW/2+(i%3-1)*(.96-.71*u),y,low+.82*u,.092,green)
@@ -108,7 +108,9 @@ function kitchenScene(host,T,controls){
   // 48 marks share the release: 36 rise into the hood while it runs.
   for(let i=0;i<48;i++){
    const [x,y]=pots[i%3],u=(seed(i,.6180339)+f*.34)%1,side=seed(i,.7548777)*2-1,depth=seed(i,.5698403)*2-1
-   if(active&&i%4)speck(x+side*.24,y+depth*.2,1.22+u*(low-1.2),.085,green)
+   const caught=active&&i%4!==0
+   if(state.focus && state.focus!==(caught?'captured':'room'))continue
+   if(caught)speck(x+side*.24,y+depth*.2,1.22+u*(low-1.2),.085,green)
    else{
     const a=seed(i,.3819660)*2*Math.PI,r=u*u*2.3+.1
     speck(x+side*.1+r*Math.cos(a),y+depth*.1+r*Math.sin(a)*.9,1.22+Math.sin(Math.min(1,u*1.5)*Math.PI/2)*(active?.75:1.05),.085,orange)
@@ -137,7 +139,7 @@ function kitchenScene(host,T,controls){
    set(hood,state.hoodText);set(vent,state.fanText);set(reading,'PM₂.₅ '+whole(state.pm)+' µg/m³')
    hood.dataset.state=state.active?'on':'off';vent.dataset.state=state.vent?'on':'off'
    intake.hidden=!state.vent
-   stage.update([state.active,state.vent,cooking()].join())
+   stage.update([state.active,state.vent,cooking(),state.focus].join())
   }
  }
 }

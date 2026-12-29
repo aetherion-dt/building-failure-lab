@@ -8,7 +8,12 @@ function sourceBalance(release,ach,source,active,vent,excess=0,volume=0){
  const carried=excess*volume*exchange/60,settled=excess*volume*.01
  return {emitted,captured,room,exchange,carried,settled,net:room-carried-settled}
 }
-if(typeof module!=='undefined')module.exports={sourceBalance}
+function routeMass(release,t,lag,hood){
+ const elapsed=Math.max(0,Math.min(t,35)-10)
+ const captured=sourceBalance(release,0,true,hood,false).captured*Math.max(0,elapsed-lag)
+ return {captured,room:release*elapsed-captured}
+}
+if(typeof module!=='undefined')module.exports={sourceBalance,routeMass}
 
 // A kitchen cut from floor to roof. Green is captured by the hood, orange spreads through the room,
 // blue is ventilation air. Dashed gray marks equipment that the model leaves out.

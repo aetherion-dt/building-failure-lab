@@ -22,10 +22,15 @@
    <svg id="flatFrame" role="img"></svg>
    <canvas id="stCanvas" width="1040" height="612" role="img" aria-label="${T('BIM 건물 도면에 모의 농도를 표시','Simulated level on a BIM floor','BIM平面に模擬濃度を表示')}"></canvas>
   </div>
-  <div class="keyRow"><span class="kRoom">${T('실내에 남음 · 점 1개 5 µg/m³','In the room · 1 dot = 5 µg/m³','室内に残る・点1個 5 µg/m³')}</span><span class="kHood">${T('후드가 잡음','Captured by hood','フードが捕集')}</span><span class="kAir">${T('환기 공기','Ventilation air','換気の空気')}</span><span class="kNone">${T('모형에 없음','Not modelled','モデル外')}</span></div>
+  <div class="keyRow"><span class="kRoom">${T('실내 잔류 · 점당 5 µg/m³','In room · 5 µg/m³ per dot','室内残留・1点5 µg/m³')}</span><span class="kHood">${T('후드 포집','Hood capture','フード捕集')}</span><span class="kAir">${T('환기 공기','Ventilation air','換気の空気')}</span><span class="kNone">${T('모형에 없음','Not modelled','モデル外')}</span></div>
   <div class="cameraRow"><p id="stageNote">${T('사람과 설비의 위치는 도식입니다.','Positions are schematic.','人と設備の位置は模式図です。')}</p><div id="orbitControls"></div></div>
  </div>
  <div class="time">
+  <div class="routeHint" translate="no">${T('경로 선택 · 다시 누르면 모두 표시','Select a path · press again to show both','経路を選択・もう一度押すと両方表示')}</div>
+  <div class="routeFocus" role="group" translate="no" aria-label="${T('누적 경로 강조, 다시 누르면 전체 보기','Highlight a cumulative path, press again to show both','累計経路を強調、再度押すと両方を表示')}">
+   <button type="button" data-route="captured" aria-pressed="false">${T('후드 포집 누적','Total captured','フード捕集累計')} <b></b></button>
+   <button type="button" data-route="room" aria-pressed="false">${T('실내 유입 누적','Total to room','室内流入累計')} <b></b></button>
+  </div>
   <div class="clockLine"><button id="stRun" class="primary"></button><div class="now"><small>${T('모의 시각','Simulated time','模擬時刻')}</small><b id="stClock"></b></div><p id="stPhase"></p></div>
   <div id="stTrace"><svg role="img"></svg></div>
   <input id="stMin" type="range" min="0" max="60" step="1" aria-label="${T('실험 시각(분)','Experiment minute','実験時刻（分）')}">
@@ -53,7 +58,7 @@
  </div>`
 
  // The experiment keeps its own clock and conditions. The record lab below is independent.
- const state={t:addressNumber(request,'t',0,60,15),lag:addressNumber(request,'delay',0,25,5),hood:request.get('hood')!=='off',vent:request.get('fan')!=='off'}
+ const state={focus:'',t:addressNumber(request,'t',0,60,15),lag:addressNumber(request,'delay',0,25,5),hood:request.get('hood')!=='off',vent:request.get('fan')!=='off'}
  let start=null,playing=null,demo=null,clock=state.t,mode='space'
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
@@ -174,6 +179,12 @@
   simulate()
   const s=shown=describe()
   capture(s,!!playing)
+  const mass=routeMass(release,s.t,s.lag,s.hood)
+  root.dataset.focus=s.focus
+  for(const button of root.querySelectorAll('[data-route]')){
+   button.setAttribute('aria-pressed',String(button.dataset.route===s.focus))
+   put(button.querySelector('b'),amounts(mass[button.dataset.route])+' mg')
+  }
   get('stRun').setAttribute('aria-pressed',String(!!playing))
   const [cause,effect]=get('stateLine').children
   put(cause,s.cause);put(effect,s.effect);root.dataset.trend=s.slope>.5?'up':s.slope<-.5?'down':'flat'
@@ -240,6 +251,12 @@
   render()
  }
  const take=i=>{const {t,lag,hood,vent}=scenes[i];Object.assign(state,{lag,hood,vent});seek(t)}
+ for(const button of root.querySelectorAll('[data-route]')){
+  button.onclick=()=>{
+   state.focus=state.focus===button.dataset.route?'':button.dataset.route
+   render()
+  }
+ }
  get('stRun').onclick=play
  get('stMin').oninput=e=>change(()=>seek(+e.target.value))
  get('stLag').oninput=e=>change(()=>{state.lag=+e.target.value})
