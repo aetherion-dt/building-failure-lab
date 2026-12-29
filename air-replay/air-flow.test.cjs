@@ -35,3 +35,20 @@ for(const hood of [false,true])for(let lag=0;lag<=25;lag++){
  }
 }
 console.log('3172 cumulative path checks passed')
+
+// Integrate excess-air removal over each minute independently of the UI.
+for(const vent of [true,false])for(const lag of [0,5,25])for(const hood of [true,false]){
+ const [volume,,release,ach]=presets['School kitchen']
+ const data=simulateAir('School kitchen',hood,vent,null,0,lag)
+ const loss=(vent?ach:.3)/60+.01
+ let removed=0
+ for(let t=0;t<=60;t++){
+  const excess=(data[t].pm-6)*volume
+  const emitted=release*Math.max(0,Math.min(35,t)-10)
+  const caught=routeMass(release,t,lag,hood).captured
+  assert(Math.abs(excess+removed+caught-emitted)<1e-6)
+  const input=t>=10&&t<35?release*(hood&&t>=10+lag?.25:1):0
+  removed+=input+(excess-input/loss)*(1-Math.exp(-loss))
+ }
+}
+console.log('732 kitchen mass checks passed')

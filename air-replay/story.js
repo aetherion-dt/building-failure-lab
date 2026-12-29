@@ -68,7 +68,8 @@
   if(key===runKey)return
   runKey=key
   const series=(hood,lag)=>simulateAir('School kitchen',hood,state.vent,null,0,lag,start).map(r=>r.pm)
-  runs={base:series(true,0),now:series(state.hood,state.lag)}
+  const base=series(true,0),on=state.lag?series(true,state.lag):base,off=series(false,0)
+  runs={base,on,off,now:state.hood?on:off}
   runs.peak=values=>{const top=Math.max(...values);return [top,values.indexOf(top)]}
  }
  function describe(){
@@ -83,7 +84,7 @@
    vent?T('조리 끝 · 환기팬이 남은 입자를 내보냄','Cooking over · the fan clears the rest','調理終了・換気扇が残りを排出'):T('조리 끝 · 환기팬이 꺼져 천천히 줄어듦','Cooking over · fan off, clears slowly','調理終了・換気扇停止でゆっくり減少')
   const trend=slope>.5?T('늘어나는 중','rising','増加中'):slope<-.5?T('줄어드는 중','falling','減少中'):T('거의 그대로','steady','ほぼ一定')
   const effect=T('실내 PM₂.₅ ','Indoor PM₂.₅ ','室内PM₂.₅ ')+whole(pm)+' µg/m³ · '+trend
-  return {...state,pm,source,active,balance,slope,trend,cause,effect,volume,release,
+  return {...state,initialPM:runs.now[0],hoodPM:[runs.on[t],runs.off[t]],pm,source,active,balance,slope,trend,cause,effect,volume,release,
    label:t+minute+' · '+cause+' · '+effect,
    hoodText:active?T(source?'입자 75% 포집':'가동',source?'captures 75%':'on',source?'75%を捕集':'運転'):hood&&wait>0&&source?T(`${wait}분 뒤 켬`,`on in ${wait} min`,`${wait}分後に起動`):T('꺼짐','off','停止'),
    fanText:vent?T('실내 공기를 밖으로','room air out','室内の空気を外へ'):T('꺼짐','off','停止')}

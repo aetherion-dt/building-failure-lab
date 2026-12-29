@@ -282,3 +282,16 @@ html[data-theme=dark] #story #stCanvas{background:linear-gradient(#16303d,#0f222
 #flowCut button:focus-visible{outline:3px solid #dc8524;outline-offset:2px}
 #flowCut button[aria-pressed=false]+div{display:none}
 #cutReadout{background:var(--night-surface,#fff);color:var(--night-ink,#193649);padding:3px 6px;border-radius:7px;word-break:keep-all}
+
+#story:not([data-view=space]) #hoodPair,#hoodPair[hidden]{display:none}
+#hoodPair{margin:6px 0;font-size:13px;font-variant-numeric:tabular-nums}
+#hoodPair>div,#story #hoodPair button{display:grid;grid-template-columns:1fr 1.1fr 1.1fr;gap:6px;align-items:center;width:100%;padding:3px 7px;text-align:center;font:inherit}
+#story #hoodPair button{min-height:44px;color:inherit;border:1px solid transparent;background:transparent;border-radius:8px}
+#story #hoodPair button[aria-pressed=true]{border-color:var(--supply);background:color-mix(in srgb,var(--supply) 8%,transparent)}
+#hoodPair button[aria-pressed=true] b:before{content:'✓ '}
+#hoodPair button span{position:relative;padding-bottom:7px}
+#hoodPair button span:after,#hoodPair button span:before{content:'';position:absolute;bottom:0;left:0;height:5px;border-radius:4px;width:100%;background:currentColor;opacity:.12}
+#hoodPair button span:after{width:var(--share);background:var(--supply);opacity:1}
+#hoodPair button span:last-child:after{background:var(--off)}
+#hoodPair small{display:block;text-align:center;color:var(--muted);font-size:12px}
+@media(prefers-reduced-motion:no-preference){#hoodPair button span:after{transition:width .18s ease-out}}

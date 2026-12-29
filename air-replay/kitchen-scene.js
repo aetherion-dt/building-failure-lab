@@ -161,7 +161,42 @@ function kitchenScene(host,T,controls){
  strip.innerHTML='<button type="button" aria-pressed="false" aria-controls="spaceFrame" aria-describedby="cutReadout">'+T('흐름 단면','Flow cutaway','流れの断面')+'</button><div id="cutReadout"></div>'
  host.parentElement.append(strip)
  const toggle=strip.firstChild,readout=strip.lastChild
+ const compare=document.createElement('div')
+ compare.id='hoodPair'
+ compare.translate=false
+ const labels=[T('누적 포집','Captured to date','累積捕集'),T('실내 총량','Airborne now','室内総量')]
+ compare.innerHTML=`<div><b></b><span>${labels[0]}</span><span>${labels[1]}</span></div>`+
+  [true,false].map(on=>`<button type="button" data-hood="${on}"><b></b><span></span><span></span></button>`).join('')+
+  '<small>'+T('같은 시각 · 실내 총량은 배경 포함 · 행을 눌러 전환','Same minute · Includes background air particles · Tap a row to switch','同じ時刻・室内総量は背景濃度分を含む・行を押して切替')+'</small>'
+ host.parentElement.nextElementSibling.after(compare)
+ const rows=[...compare.querySelectorAll('button')]
+ rows.forEach((row,i)=>row.onclick=()=>{
+  if(state.hood!==(i===0))document.getElementById('stHood').click()
+ })
+ function compareHoods(){
+  compare.hidden=!cut
+  if(!cut)return
+  const {t,lag,release,hood,volume,hoodPM}=state
+  const caught=routeMass(release,t,lag,true).captured/1000
+  const indoor=hoodPM.map(pm=>pm*volume/1000)
+  compare.querySelector('b').textContent=t+T('분',' min','分')+' · mg'
+  rows.forEach((row,i)=>{
+   const title=i?T('정지','Off','停止'):T('가동 +','On +','運転 +')+lag+T('분',' min','分')
+   row.firstChild.textContent=title
+   row.setAttribute('aria-pressed',String(hood===(i===0)))
+   const values=[i?0:caught,indoor[i]]
+   row.setAttribute('aria-label',title+' · '+values.map((v,j)=>labels[j]+' '+v.toFixed(1)+' mg').join(' · '))
+   values.forEach((v,j)=>{
+    const cell=row.children[j+1]
+    cell.textContent=v.toFixed(1)
+    // Each column uses its own fixed scale for the whole hour.
+    const ceiling=release*25/1000+(j?Math.max(6,state.initialPM)*volume/1000:0)
+    cell.style.setProperty('--share',100*v/ceiling+'%')
+   })
+  })
+ }
  function updateCut(){
+  compareHoods()
   const {captured,room,carried}=state.balance
   const rate=v=>Number((v/1000).toFixed(2))
   readout.textContent=cut?

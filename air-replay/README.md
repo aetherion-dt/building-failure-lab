@@ -10,6 +10,10 @@ In **3D kitchen**, tap **Flow cutaway** or focus it and press Enter. Rotate the 
 
 <img src="docs/hood-cutaway.png" width="1000" alt="Capture at the hood, escape into the room and the exhaust path at minute 18">
 
+**Compare hood settings at the same minute.** In the cutaway, tap either row to pause and switch the 3D scene without moving the clock. The first row starts the hood after the selected delay from cooking onset. The second leaves it off throughout. Both use the same initial concentration and room fan setting. The bars show cumulative capture and current airborne mass in mg, on fixed scales of 450 mg and 450 mg plus the larger of initial or background mass. The overlay instead shows instantaneous rates in mg/min.
+
+With the default five-minute delay, both rooms contain 73.4 mg at minute 15. Capture starts then. At minute 16 the hood has caught 13.5 mg and the room contains 71.2 mg versus 84.1 mg with the hood off. Airborne mass includes background (6 µg/m³ × 240 m³ = 1.44 mg). For the default start, emitted mass equals capture plus airborne excess plus integrated net exchange and settling losses. Capture and airborne mass alone do not sum to emissions.
+
 Blue arrows indicate ventilation. Short trails mark new releases, green for capture and orange for escape. Orange markers crossing the fan illustrate removal. Only the dispersed room dots encode concentration. Paths and speed are illustrative, with no CFD or travel-time prediction. Reduced motion freezes the paths while the clock still updates the balance. Run `node air-flow.test.cjs` for the balance and `node kitchen-cut.test.cjs` with Playwright and Chrome for touch and keyboard checks.
 
 The green and orange strips split newly released particles between hood capture and room air. The blue strip tracks removal by air exchange relative to the cooking emission rate. With the fan off, passive exchange continues. The animation illustrates the mass balance. It does not estimate individual trajectories or filter performance. Sound cues are off by default.
