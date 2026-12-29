@@ -28,6 +28,10 @@ A recovery requires an immediately following reading below the comparison level.
 
 Open the one-hour comparison to inspect four 15-minute readings on either side of a selected time. A missing interval or day boundary suppresses the difference. These recorded values have no associated repair event.
 
+**Mark a time on the floor plan** links the graph to your own inspection notes. Select CO₂ on 22 March at 08:15. The quarter-hour mean rose from 699 to 997 ppm (+298 ppm). Choose a floor and room using the lists or tap a room on the plan, then select **Mark**. A diamond identifies the room and a triangle marks the time on the matching daily graph while the panel is open. Select a saved entry and **Replay mark** to restore its room, day, variable and time.
+
+The floor plan reuses the [TalTech geometry](BIM-NOTICE.md). Sensor locations are unverified. A mark records where you want to inspect and does not assign a measurement to a room or change the simulation. Each room holds one mark until removed, replaced or the page reloads. Changes use adjacent readings within one day. For PM₂.₅ on 22 March, 08:00 is missing and 08:15 is zero, so no change is calculated. Run `node record-plan.test.cjs` from this directory with Playwright and Chrome installed to check both cases offline.
+
 **Same time on other days** locates the selected reading within the distribution of the other six dates at that quarter hour. At least three valid comparison dates are required. A week of observations cannot establish a fault.
 
 **Largest 1 h change** jumps to the end of the largest absolute net change within the selected date and highlights the hour. All five consecutive quarter-hour means must exist. The earliest tie wins. No jump is offered for flat or incomplete series. This does not diagnose a fault.
