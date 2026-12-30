@@ -22,16 +22,16 @@
    <svg id="flatFrame" role="img"></svg>
    <canvas id="stCanvas" width="1040" height="612" role="img" aria-label="${T('BIM 건물 도면에 모의 농도를 표시','Simulated level on a BIM floor','BIM平面に模擬濃度を表示')}"></canvas>
   </div>
-  <div class="keyRow"><span class="kRoom">${T('실내 잔류 · 점당 5 µg/m³','In room · 5 µg/m³ per dot','室内残留・1点5 µg/m³')}</span><span class="kHood">${T('후드 포집','Hood capture','フード捕集')}</span><span class="kAir">${T('환기 공기','Ventilation air','換気の空気')}</span><span class="kNone">${T('모형에 없음','Not modelled','モデル外')}</span></div>
-  <div class="cameraRow"><p id="stageNote">${T('사람과 설비의 위치는 도식입니다.','Positions are schematic.','人と設備の位置は模式図です。')}</p><div id="orbitControls"></div></div>
+  <div class="keyRow"><span class="kRoom">${T('실내 잔류 · 점당 5 µg/m³','In room · 5 µg/m³ per dot','室内残留・1点5 µg/m³')}</span><span class="kHood">${T('후드 포집','Hood capture','フード捕集')}</span><span class="kAir">${T('환기 방향','Ventilation air','換気の空気')}</span><span class="kNone">${T('계산 제외','Not modelled','モデル外')}</span></div>
+  <div class="cameraRow"><p id="stageNote">${T('사람과 설비의 위치는 예시입니다.','Positions are schematic.','人と設備の位置は模式図です。')}</p><div id="orbitControls"></div></div>
  </div>
  <div class="time">
   <div class="routeHint" translate="no">${T('경로 선택 · 다시 누르면 모두 표시','Select a path · press again to show both','経路を選択・もう一度押すと両方表示')}</div>
   <div class="routeFocus" role="group" translate="no" aria-label="${T('누적 경로 강조, 다시 누르면 전체 보기','Highlight a cumulative path, press again to show both','累計経路を強調、再度押すと両方を表示')}">
-   <button type="button" data-route="captured" aria-pressed="false">${T('후드 포집 누적','Total captured','フード捕集累計')} <b></b></button>
-   <button type="button" data-route="room" aria-pressed="false">${T('실내 유입 누적','Total to room','室内流入累計')} <b></b></button>
+   <button type="button" data-route="captured" aria-pressed="false">${T('후드가 잡은 양','Total captured','フード捕集累計')} <b></b></button>
+   <button type="button" data-route="room" aria-pressed="false">${T('실내로 들어온 양','Total to room','室内流入累計')} <b></b></button>
   </div>
-  <div class="clockLine"><button id="stRun" class="primary"></button><div class="now"><small>${T('모의 시각','Simulated time','模擬時刻')}</small><b id="stClock"></b></div><p id="stPhase"></p></div>
+  <div class="clockLine"><button id="stRun" class="primary"></button><div class="now"><small>${T('모의 시간','Simulated time','模擬時刻')}</small><b id="stClock"></b></div><p id="stPhase"></p></div>
   <div id="stTrace"><svg role="img"></svg></div>
   <input id="stMin" type="range" min="0" max="60" step="1" aria-label="${T('실험 시각(분)','Experiment minute','実験時刻（分）')}">
   <div id="scenes" role="group" aria-label="${T('비교할 장면','Scenes to compare','比較する場面')}">${scenes.map((s,i)=>`<button data-scene="${i}"><span>${s.t}′</span>${s.name}</button>`).join('')}<button id="autoDemo"></button></div>
@@ -105,7 +105,7 @@
   const line=values=>values.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')
   const same=Math.abs(baseTop-nowTop)<.05,floor=h-plot.bottom
   const at=clock,i=Math.min(59,Math.floor(at)),value=values=>values[i]+(values[i+1]-values[i])*(at-i)
-  const on=10+s.lag
+  const on=10+s.lag,entry=gapAt()
   trace.setAttribute('viewBox',`0 0 ${w} ${h}`)
   trace.innerHTML=`<rect class="cooking" x="${x(10)}" y="${plot.top}" width="${x(35)-x(10)}" height="${floor-plot.top}"/>
    ${[0,.5,1].map(k=>`<path class="grid" d="M${plot.left} ${y(max*k)}H${w-plot.right}"/><text class="tick" x="${plot.left-7}" y="${y(max*k)+4}" text-anchor="end">${max*k}</text>`).join('')}
@@ -114,6 +114,7 @@
    <text class="cookingText" x="${x(35)-5}" y="${plot.top-5}" text-anchor="end">${T('조리 10–35분','Cooking 10–35 min','調理 10–35分')}</text>
    ${previous?`<path class="priorDelay" stroke="currentColor" stroke-width="2" stroke-dasharray="3 4" d="${line(previous)}"/>`:''}
    <path class="base" d="${line(runs.base)}"/><path class="chosen" d="${line(runs.now)}"/>
+   ${entry&&s.t===entry.minute?`<path class="gapLink" d="M${x(entry.minute)} ${y(runs.base[entry.minute])}V${y((previous||runs.now)[entry.minute])}"/>`:''}
    <path class="timeLine" d="M${x(at)} ${plot.top}V${floor}"/>
    ${s.hood?`<g class="hoodStart"><path d="M${x(on)} ${floor}l-5 8h10z"/>${same&&s.lag===0?'':`<path class="rise" d="M${x(on)} ${floor}V${y(runs.now[on])}"/><text x="${x(on)+6}" y="${floor-7}">${T('후드 켬','Hood on','フード起動')}</text>`}</g>`:''}
    ${same?'':`<text class="baseText">${T('동시에 켤 때 ','On time ','同時起動 ')}${whole(baseTop)}</text>`}
@@ -186,7 +187,16 @@
  trial.innerHTML='<button type="button" id="earlyHood"></button><b></b><div class="massBand" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="massParts">'+parts.map(name=>'<span>'+name+' <b></b></span>').join('')+'</div><small></small>'
  root.querySelector('.keyRow').after(trial)
  trial.lastChild.id='trialNote'
+ const jump=document.createElement('button')
+ jump.type='button'
+ jump.id='entryGap'
+ trial.append(jump)
  const early=trial.firstChild
+ const gapAt=()=>state.hood?entryGap(release,savedDelay??state.lag):null
+ jump.onclick=()=>change(()=>{
+  const point=gapAt()
+  if(point)seek(point.minute)
+ })
  early.setAttribute('aria-describedby','trialNote stageNote')
  get('flatFrame').setAttribute('aria-describedby','stageNote')
  function restoreDelay(){
@@ -204,18 +214,31 @@
   early.setAttribute('aria-pressed',String(preview))
   early.disabled=!s.hood||(!preview&&!s.lag)
   put(early,preview?T(`${savedDelay}분 지연으로 복귀`,`Restore ${savedDelay} min delay`,`${savedDelay}分遅れに戻す`):
-   !s.hood?T('후드를 켜면 비교 가능','Enable hood to compare','フード使用時に比較可能'):
-   !s.lag?T('이미 동시 가동','Already on time','同時起動中'):T('처음부터 켰다면?','Start with cooking?','調理開始と同時に起動したら？'))
+   !s.hood?T('후드를 켜서 비교','Enable hood to compare','フード使用時に比較可能'):
+   !s.lag?T('처음부터 켜짐','Already on time','同時起動中'):T('처음부터 켰다면?','Start with cooking?','調理と同時に起動？'))
   const m=cookingLedger(release,ach,s.t,s.lag,s.hood,s.vent)
-  put(trial.children[1],T('조리 발생량','Cooking emissions','調理発生量')+' '+amounts(m.emitted)+' mg · '+T('단위 mg','All in mg','単位 mg'))
+  put(trial.children[1],T('조리 중 나온 양','Cooking emissions','調理発生量')+' '+amounts(m.emitted)+' mg · '+T('단위 mg','All in mg','単位 mg'))
   const values=[m.captured,m.airborne,m.exhaust,m.settled]
   values.forEach((v,i)=>{
    trial.children[2].children[i].style.width=(m.emitted?100*v/m.emitted:0)+'%'
    put(trial.children[3].children[i].firstElementChild,amounts(v)+(mode==='flat'?' mg':''))
   })
-  const note=T('배경 제외 · 반올림','Background excluded · Rounded','背景分を除く・四捨五入')
+  const note=T('기존 입자를 빼고 반올림한 값입니다.','Background excluded · Rounded','背景分を除く・四捨五入')
   const diff=preview?amounts((runs.previous[s.t]-s.pm)*volume):''
-  put(trial.lastChild,preview?T(`점선은 원래 조건 · 실내 잔류 ${diff} mg 감소`,`Dotted curve: original delay · ${diff} mg less airborne`,`点線は元の条件・室内浮遊量は${diff} mg減`)+'\n'+note:note)
+  const point=gapAt()
+  jump.disabled=!point
+  if(point){
+   const mg=amounts(point.gap),end=point.minute
+   const description=T(`10~${end}분에 실내로 들어온 입자가 ${mg} mg 더 많습니다. 누적 차이가 처음 최대가 되는 ${end}분으로 이동`,`From minute 10 to ${end}, the delay adds ${mg} mg to room entry. Go to minute ${end}, the first maximum.`,`10～${end}分の室内流入量は遅れにより${mg} mg増えます。累積差が初めて最大になる${end}分へ移動`)
+   jump.title=description
+   jump.setAttribute('aria-label',description)
+   put(jump,T('최대 유입 차이','Max entry gap','最大流入差')+'\n+'+mg+' mg\n10–'+end+minute+' →')
+  }else{
+   jump.removeAttribute('aria-label')
+   jump.title=''
+   put(jump,s.hood?T('차이 없음','No gap','差なし'):T('후드 꺼짐','Hood off','フード停止'))
+  }
+  put(get('trialNote'),preview?T(`점선은 원래 조건 · 실내에 ${diff} mg 적게 남음`,`Dotted curve: original delay · ${diff} mg less airborne`,`点線は元の条件・室内浮遊量は${diff} mg減`)+'\n'+note:note)
  }
  const capture=captureMeter(T)
  const amounts=v=>(v/1000).toFixed(1)

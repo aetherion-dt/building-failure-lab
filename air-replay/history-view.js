@@ -25,10 +25,10 @@
  const heading=text('TalTech sensor replay','탈린공대 실측 기록 재생','TalTechの実測記録')
  const names=text('Choose a date','기록 날짜 선택','記録日を選択')
  const days=Object.keys(week)
- const peak=text('Jump to peak','최고값으로 이동','最大値へ')
+ const peak=text('Jump to peak','최댓값으로 이동','最大値へ')
  const play=text('Play','재생','再生')
  const hint=text('Select a metric or drag the graph. Gray bands indicate missing samples.','지표를 고르거나 그래프를 드래그하세요. 회색은 기록이 없는 구간입니다.','指標を選択するかグラフをドラッグします。灰色は欠測です。')
- const note=text('15-minute means in source time. Temperature, humidity and CO₂ share a device. PM₂.₅ is from another sensor. No verified room mapping.','원본 시각 기준 15분 평균입니다. 온도·습도·CO₂는 한 기기에서, PM₂.₅는 다른 기기에서 측정했습니다. 방 번호와의 대응은 확인되지 않았습니다.','原記録時刻の15分平均。温湿度とCO₂は同一機器、PM₂.₅は別のセンサーの記録です。部屋との対応は未確認です。')
+ const note=text('15-minute means in source time. Temperature, humidity and CO₂ share a device. PM₂.₅ is from another sensor. No verified room mapping.','원본 시각 기준 15분 평균입니다. 온도·습도·CO₂는 한 기기에서, PM₂.₅는 다른 기기에서 측정했습니다. 센서가 설치된 방은 알 수 없습니다.','原記録時刻の15分平均。温湿度とCO₂は同一機器、PM₂.₅は別のセンサーの記録です。部屋との対応は未確認です。')
  root.innerHTML='<link rel="stylesheet" href="history-view.css"><details><summary><b>'+heading+'</b><span>2025.03.17 – 23</span></summary><section><div class="line"><select aria-label="'+names+'">'+days.map(d=>'<option>'+d+'</option>').join('')+'</select><strong></strong><button id="playWeek">'+play+'</button></div><div class="cards">'+series.map(n=>'<button><small>'+n+'</small><b></b></button>').join('')+'</div><div class="stat"><small></small><button id="peak">'+peak+' ↗</button></div><div class="plot"><svg viewBox="0 0 480 98" preserveAspectRatio="none" aria-hidden="true"></svg><div class="scale" aria-hidden="true"></div></div><input type="range" min="0" max="95" aria-label="'+heading+'"><div class="axis"><span>00:00</span><span>08:00</span><span>16:00</span><span>23:45</span></div><p>'+hint+'</p><div id="apply"></div><p>'+note+' <a href="https://doi.org/10.5281/zenodo.15782433">SmartlivingEPC</a> · <a href="SOURCES.md">CC BY 4.0</a></p></section></details>'
  const date=$('select'),slider=$('input')
  // The chart stretches to its box. Round marks are drawn narrower by the same factor.
@@ -103,7 +103,7 @@
  const peers=document.createElement('div')
  peers.className='peers'
  peers.setAttribute('role','group')
- peers.setAttribute('aria-label',text('Same time on other days','다른 날 같은 시각','他の日の同時刻'))
+ peers.setAttribute('aria-label',text('Same time on other days','다른 날의 같은 시각','他の日の同時刻'))
  peers.innerHTML='<div class="peerHead"><b></b><span></span></div><div class="peerStats"><span></span><b></b></div><div class="peerPlot" aria-hidden="true"><i></i><em></em><u></u></div><div class="peerRead"></div><small></small>'
  pulse.after(peers)
  $('.peers small').textContent=text('Dots: other days · Line: median · ◆ selected. One week cannot establish a sensor fault.','점은 다른 날, 선은 중앙값, ◆는 선택값입니다. 일주일 자료만으로 센서 이상을 판정할 수 없습니다.','点は他の日、線は中央値、◆は選択値です。1週間の記録だけでセンサー異常は判断できません。')
@@ -117,8 +117,8 @@
   const low=values[0],high=values[n-1]
   const title=stamp(slot)+' · '+text('Other days','다른 날','他の日')
   const count=text(n+'/6 valid · '+(6-n)+' missing','유효 '+n+'/6일 · 누락 '+(6-n)+'일','有効 '+n+'/6日 · 欠測 '+(6-n)+'日')
-  const range=ready?Number(low.toFixed(3))+'–'+fmt(high):text('Need 3 valid days','유효 3일 필요','有効な3日分が必要')
-  const median=ready?text('Median ','중앙값 ','中央値 ')+fmt(mid):text('Withheld','비교 유보','比較保留')
+  const range=ready?Number(low.toFixed(3))+'–'+fmt(high):text('Need 3 valid days','최소 3일 필요','有効な3日分が必要')
+  const median=ready?text('Median ','중앙값 ','中央値 ')+fmt(mid):text('Withheld','자료 부족','比較保留')
   const where=value==null?missing:!ready?'':value<low?text('Below range','범위 미만','範囲未満'):
    value>high?text('Above range','범위 초과','範囲超過'):value===mid?text('At median','중앙값과 같음','中央値と同じ'):
    value<mid?text('In range, below median','범위 내 · 중앙값 미만','範囲内・中央値未満'):text('In range, above median','범위 내 · 중앙값 초과','範囲内・中央値超過')
@@ -259,8 +259,8 @@
   const boundary=slot<4||slot>92
   const samples=boundary?[]:values.slice(slot-4,slot+4)
   const complete=!boundary&&samples.every(Number.isFinite)
-  const state=boundary?text('Day boundary','날짜 경계로 유보','日付境界のため保留'):
-   !complete?text('Missing data','결측으로 유보','欠測のため保留'):text('Reference','기준 시각','基準時刻')
+  const state=boundary?text('Day boundary','하루를 넘어 비교할 수 없습니다','日付境界のため保留'):
+   !complete?text('Missing data','기록이 빠져 비교할 수 없습니다','欠測のため保留'):text('Reference','기준 시각','基準時刻')
   $('#windowState').textContent=stamp(slot)+' · '+state
   const means=[0,4].map(offset=>complete?samples.slice(offset,offset+4).reduce((a,b)=>a+b,0)/4:null)
   const change=complete?Number((means[1]-means[0]).toFixed(4)):null

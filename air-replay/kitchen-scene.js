@@ -167,7 +167,7 @@ function kitchenScene(host,T,controls){
  const labels=[T('누적 포집','Captured to date','累積捕集'),T('실내 총량','Airborne now','室内総量')]
  compare.innerHTML=`<div><b></b><span>${labels[0]}</span><span>${labels[1]}</span></div>`+
   [true,false].map(on=>`<button type="button" data-hood="${on}"><b></b><span></span><span></span></button>`).join('')+
-  '<small>'+T('같은 시각 · 실내 총량은 배경 포함 · 행을 눌러 전환','Same minute · Includes background air particles · Tap a row to switch','同じ時刻・室内総量は背景濃度分を含む・行を押して切替')+'</small>'
+  '<small>'+T('같은 시각의 값입니다. 실내 총량에는 기존 입자도 포함됩니다. 행을 눌러 바꿔 보세요.','Same minute · Includes background air particles · Tap a row to switch','同じ時刻・室内総量は背景濃度分を含む・行を押して切替')+'</small>'
  host.parentElement.nextElementSibling.after(compare)
  const rows=[...compare.querySelectorAll('button')]
  rows.forEach((row,i)=>row.onclick=()=>{
@@ -201,8 +201,8 @@ function kitchenScene(host,T,controls){
   const rate=v=>Number((v/1000).toFixed(2))
   readout.textContent=cut?
    T('포집','Captured','捕集')+' '+rate(captured)+' · '+T('실내 유입','Into room','室内流入')+' '+rate(room)+' · '+
-   (state.vent?T('환기 순제거','Net vent loss','換気純除去'):T('자연 교환 순제거','Passive loss','自然換気純除去'))+' '+rate(carried)+' mg/min':
-   T('파란 화살표는 공기, 점은 입자입니다. 경로는 모식도입니다.','Blue arrows show air, dots show particles. Paths are schematic.','青い矢印は空気、点は粒子です。経路は模式図です。')
+   (state.vent?T('환기 순배출','Net vent loss','換気純除去'):T('자연 환기 순배출','Passive loss','自然換気純除去'))+' '+rate(carried)+' mg/min':
+   T('파란 화살표는 공기, 점은 입자입니다. 경로는 예시입니다.','Blue arrows show air, dots show particles. Paths are schematic.','青い矢印は空気、点は粒子です。経路は模式図です。')
   stage.update([state.active,state.vent,cooking(),state.focus,cut].join())
  }
  toggle.onclick=()=>{

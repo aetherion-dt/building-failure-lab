@@ -31,7 +31,7 @@ const url=require('node:url').pathToFileURL(require.resolve('./index.html')).hre
    assert.match(await now(),/결측|Missing|欠測/)
    await panel.locator('.rpSave').click()
    await slider.fill('33')
-   assert.match(await now(),/ 0 µg.*(결측|missing|欠測)/)
+   assert.match(await now(),/ 0 µg.*(직전 기록 없음|missing|欠測)/)
    await date.selectOption('2025-03-18')
    await panel.locator('.rpList').selectOption({index:0})
    await panel.locator('.rpGo').click()

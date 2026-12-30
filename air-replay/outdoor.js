@@ -263,7 +263,7 @@ function initOutdoor(){
   const query=new URLSearchParams(location.search)
   const lang=(window.labLocale?.lang||query.get('lang')||document.documentElement.lang||'en').slice(0,2)
   const T=(ko,en,ja)=>lang==='ko'?ko:lang==='ja'?ja:en
-  const modeName={Run:T('가동','Run','稼働'),Hold:T('보류','Hold','保留'),Wait:T('대기','Wait','待機')}
+  const modeName={Run:T('가동','Run','稼働'),Hold:T('자료 부족으로 정지','Hold','保留'),Wait:T('재개 대기','Wait','待機')}
   const flagName={Missing:T('결측','Missing','欠測'),Delayed:T('지연','Late','遅延'),Unknown:T('시각 미상','No time','時刻不明'),Conflict:T('값 충돌','Conflict','不一致')}
   const flagSign={Missing:'×',Delayed:'D',Unknown:'?',Conflict:'!'}
   document.documentElement.lang=lang
@@ -272,7 +272,7 @@ function initOutdoor(){
     pageTitle:T('외기 관측이 끊기면 환기를 언제 다시 켤까요?','When should ventilation restart after a data gap?','外気の観測が途切れたら、換気をいつ再開する？'),
     outName:T('━ 외기 관측값','━ Outdoor','━ 外気'),
     inName:T('┄ 실내 모형','┄ Indoor model','┄ 室内モデル'),
-    decisionTitle:T('선택한 시각의 판단','Decision at the selected hour','選択した時刻の判断'),
+    decisionTitle:T('이 시각에 환기를 켜거나 멈춘 이유','Decision at the selected hour','選択した時刻の判断'),
     tradeTitle:T('두 규칙의 차이','Difference between the rules','2つの条件の差'),
     rulesMoreTitle:T('재개 규칙 자세히 비교','Restart rules in detail','再開条件の詳しい比較'),
     rateTitle:T('환기 횟수별 실내 농도','Indoor level by air exchange','換気回数ごとの室内濃度'),
@@ -391,19 +391,19 @@ function initOutdoor(){
     const lastHold=run.states.lastIndexOf('Hold')
     const now=time(i),flag=j=>flagName[quality(slice[j])]
     if(state==='Hold'){
-      decision=T(now+' '+flag(i)+' · 두 규칙 모두 멈춥니다. 정상 확인은 0/'+required+'부터 다시 셉니다.',
+      decision=T(now+' '+flag(i)+' · 두 규칙 모두 환기를 멈춥니다. 연속 관측은 0/'+required+'부터 다시 셉니다.',
         now+' · '+quality(slice[i])+' update. Both rules hold. Confirmation reset to 0/'+required+'.',
         now+' '+flag(i)+'・どちらの条件も停止します。正常の確認は0/'+required+'から数え直します。')
     }else if(state==='Wait'){
       const count=i-lastHold,left=required-count,since=time(lastHold)
-      decision=T(now+' 정상 · 즉시 재개는 켜고, 확인 조건은 '+count+'/'+required+'를 세며 '+left+'시간 더 기다립니다. '+since+' '+flag(lastHold)+' 뒤부터 셉니다.',
+      decision=T(now+' 관측이 재개됐습니다. 즉시 재개 규칙은 환기를 켭니다. 연속 관측은 '+count+'/'+required+'시간으로, '+left+'시간 더 기다립니다. '+since+' '+flag(lastHold)+' 뒤부터 셉니다.',
         now+' · Outdoor '+slice[i].pm+' µg/m³. '+quality(slice[lastHold])+' at '+since+
         ' reset the count. Immediate: run. Selected: wait ('+count+'/'+required+' normal). Need '+left+' more.',
         now+' 正常・即時再開は稼働し、確認条件は'+count+'/'+required+'まで数えてあと'+left+'時間待ちます。'+since+'の'+flag(lastHold)+'の後から数えます。')
     }else{
       const met=time(lastHold<0?0:lastHold+required)
-      decision=now+' · '+T('두 규칙 모두 켭니다. ','Both rules run. ','どちらの条件も稼働します。')+(lastHold<0?T('지금까지 끊긴 시각이 없습니다.','No interruption so far.','ここまで途切れはありません。'):
-        T(met+'에 정상 '+required+'시간 연속을 확인했습니다.','Confirmed '+required+' consecutive normal hours at '+met+'.',met+'に正常'+required+'時間連続を確認しました。'))
+      decision=now+' · '+T('두 규칙 모두 환기를 켭니다. ','Both rules run. ','どちらの条件も稼働します。')+(lastHold<0?T('지금까지 관측이 끊기지 않았습니다.','No interruption so far.','ここまで途切れはありません。'):
+        T(met+'에 관측이 '+required+'시간 연속 이어졌습니다.','Confirmed '+required+' consecutive normal hours at '+met+'.',met+'に正常'+required+'時間連続を確認しました。'))
     }
     if($('reason').textContent!==decision)$('reason').textContent=decision
   }
@@ -538,7 +538,7 @@ function initOutdoor(){
       $(id+'Now').dataset.mode=now
     }
     const until=local(slice.at(-1).at).slice(11),fewer=runs[0].switches-runs[1].switches,extra=runs[1].waiting
-    $('trade').textContent=T(until+'까지 켜고 끄기 '+fewer+'회 감소 · 정상인데 더 기다린 시간 '+extra+'시간',
+    $('trade').textContent=T(until+'까지 켜고 끄기 '+fewer+'회 감소 · 관측 재개 후 대기 '+extra+'시간',
       fewer+' fewer transitions · '+extra+' extra normal hours held through '+until+' SGT',
       until+'までに切り替え'+fewer+'回減 · 正常でも待った時間 '+extra+'時間')
   }
@@ -569,7 +569,7 @@ function initOutdoor(){
     $('time').innerHTML='<b>'+clock+'</b> <small>'+day+' SGT</small>'
     const lag=Number.isFinite(sample.updated)&&sample.updated>=sample.at?((sample.updated-sample.at)/60000).toFixed(1):''
     const start=model[i-1]==null
-    $('delta').textContent=[known?T('정상','Normal','正常'):T(flagName[state],state,flagName[state]),
+    $('delta').textContent=[known?T('관측 유효','Normal','正常'):T(flagName[state],state,flagName[state]),
       lag&&T('갱신 '+lag+'분 뒤','update +'+lag+' min','更新 '+lag+'分後'),
       known?T('실내 ','indoor ','室内 ')+(start?'6.0'+T('(시작값)',' (start)','（初期値）'):fmt(model[i-1]))+' → '+fmt(model[i]):
         T('계산에 쓰지 않음','not used in any result','計算に使いません')].filter(Boolean).join(' · ')
@@ -612,8 +612,8 @@ function initOutdoor(){
       line(rows.map(r=>r.pm),'out',T('외기','Outdoor','外気'))+line(model,'in',T('실내','Indoor','室内'))+
       rows.map((r,j)=>(rows.length-1-j)%every===0?'<text x="'+x(j)+'" y="'+(height-8)+'" text-anchor="middle">'+local(r.at).slice(11)+'</text>':'').join('')
     const kinds=[...new Set(flagged.map(f=>f.q))]
-    const note={Missing:T('관측값 없음','no reading','観測値なし'),Delayed:T('60분 넘게 늦은 갱신','updated over 60 min late','60分を超える遅れ'),Unknown:T('갱신 시각을 알 수 없음','update time unknown','更新時刻が不明'),Conflict:T('같은 시각에 다른 값','two values for one hour','同時刻に異なる値')}
-    $('keys').innerHTML='<li><i class="Run"></i>'+modeName.Run+'</li><li><i class="Hold"></i>'+modeName.Hold+T(' · 자료를 쓸 수 없어 멈춤',' · paused, data unusable','・データが使えず停止')+'</li><li><i class="Wait"></i>'+modeName.Wait+T(' · 정상 확인까지 멈춤',' · paused until confirmed','・確認できるまで停止')+'</li>'+
+    const note={Missing:T('관측값 없음','no reading','観測値なし'),Delayed:T('갱신이 60분 넘게 늦음','updated over 60 min late','60分を超える遅れ'),Unknown:T('갱신 시각을 알 수 없음','update time unknown','更新時刻が不明'),Conflict:T('같은 시각의 값이 서로 다름','two values for one hour','同時刻に異なる値')}
+    $('keys').innerHTML='<li><i class="Run"></i>'+modeName.Run+'</li><li><i class="Hold"></i>'+modeName.Hold+T(' · 자료를 쓸 수 없어 멈춤',' · paused, data unusable','・データが使えず停止')+'</li><li><i class="Wait"></i>'+modeName.Wait+T(' · 연속 관측을 기다리는 중',' · paused until confirmed','・確認できるまで停止')+'</li>'+
       kinds.map(q=>'<li>'+(words?flagName:flagSign)[q]+' · '+note[q]+'</li>').join('')
   }
   function display(next,label,when,choice='latest',candidates=next){

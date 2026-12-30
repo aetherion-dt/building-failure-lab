@@ -320,3 +320,12 @@ html[data-theme=dark] #story #stCanvas{background:linear-gradient(#16303d,#0f222
 #story[data-view=flat] .massParts b{white-space:nowrap}
 
 @media(max-width:620px){#story[data-view=flat] #delayTrial{min-height:46px;margin:0}}
+#story #entryGap{display:block;width:100%;min-height:44px;white-space:pre-line;border:1px solid var(--supply);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-weight:650;padding:2px}
+#story #entryGap:focus-visible{outline:3px solid #dc8524;outline-offset:2px}
+#story #entryGap:disabled{border-color:var(--line);color:var(--muted)}
+#story[data-view=flat] #delayTrial{grid-template-columns:27fr 41fr 32fr;gap:4px}
+#story[data-view=flat] #delayTrial button{font-size:12px;line-height:1.05;overflow-wrap:anywhere}
+#story[data-view=flat] .massParts span{display:flex;align-items:center;justify-content:space-between;gap:2px}
+#story[data-view=flat] .massParts span:before{display:none}
+#stTrace .gapLink{stroke:var(--supply);stroke-width:7;opacity:.55}
+#story[data-view=flat] #earlyHood{word-break:keep-all}

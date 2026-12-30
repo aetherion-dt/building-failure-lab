@@ -28,7 +28,17 @@ function cookingLedger(release,ach,t,lag,hood,vent){
  const removed=room-airborne
  return {emitted:room+captured,captured,airborne,exhaust:removed*exchange/loss,settled:removed*.01/loss}
 }
-if(typeof module!=='undefined')module.exports={sourceBalance,routeMass,cookingLedger}
+// First maximum of cumulative room entry, not the peak concentration.
+function entryGap(release,lag){
+ if(!Number.isFinite(release)||release<=0||!Number.isInteger(lag)||lag<1||lag>25)return null
+ let best=null
+ for(let minute=10;minute<=35;minute++){
+  const gap=routeMass(release,minute,lag,true).room-routeMass(release,minute,0,true).room
+  if(gap>0&&(!best||gap>best.gap))best={minute,gap}
+ }
+ return best
+}
+if(typeof module!=='undefined')module.exports={sourceBalance,routeMass,cookingLedger,entryGap}
 
 // A kitchen cut from floor to roof. Green is captured by the hood, orange spreads through the room,
 // blue is ventilation air. Dashed gray marks equipment that the model leaves out.

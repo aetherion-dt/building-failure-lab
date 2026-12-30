@@ -22,7 +22,7 @@
  <div class="rpNow"></div>
  <button class="rpSave"></button>
  <select class="rpList" aria-label="${t('Bookmarks','점검 목록','点検記録')}"></select>
- <div><button class="rpGo">${t('Replay mark','표시 시점 보기','記録時刻へ')}</button>
+ <div><button class="rpGo">${t('Replay mark','표시한 시각으로','記録時刻へ')}</button>
  <button class="rpDelete">${t('Remove','삭제','削除')}</button></div>
  <small role="status"></small></div>`
  root.querySelector('.replay').append(panel)
@@ -48,7 +48,7 @@
     const [a,b]=rooms().find(r=>r.id===+p.room).mid
     return `<path transform="translate(${a} ${-b})" d="M0 -1L1 0 0 1 -1 0Z" fill="#ed9029" stroke="#432900" stroke-width=".18" pointer-events="none"/>`
    }).join('')
-  $('.rpSave').textContent=(pins.has(key())?t('Replace','시점 교체','時刻を更新'):t('Mark','시점 표시','時刻を記録'))+' · '+key()
+  $('.rpSave').textContent=(pins.has(key())?t('Replace','시점 바꾸기','時刻を更新'):t('Mark','시점 표시','時刻を記録'))+' · '+key()
  }
  function current(){
   const m=tabs.findIndex(b=>b.getAttribute('aria-pressed')==='true'),i=+slider.value
@@ -56,7 +56,7 @@
   const time=[Math.floor(i/4),i%4*15].map(n=>String(n).padStart(2,'0')).join(':')
   const unit=[' ppm',' °C',' %',' µg/m³'][m]
   const label=date.value.slice(5)+' '+time+' · '+['CO₂',t('Temp','온도','気温'),t('RH','습도','湿度'),'PM₂.₅'][m]+' '+(v==null?t('Missing','결측','欠測'):v+unit)
-  const delta=v==null?'':!i?t('Day start','하루 시작','日付の境界'):prev==null?t('Previous reading missing','직전 결측','直前は欠測'):
+  const delta=v==null?'':!i?t('Day start','하루 시작','日付の境界'):prev==null?t('Previous reading missing','직전 기록 없음','直前は欠測'):
    t('15 min change ','15분 변화 ','15分の変化 ')+(v>prev?'+':'')+Number((v-prev).toFixed(2))+(m===2?' %p':unit)
   return {floor:floor.value,room:room.value,d:date.value,m,i,label,delta}
  }
@@ -87,7 +87,7 @@
  }
  $('.rpSave').onclick=()=>{
   pins.set(key(),current())
-  refresh(t('Marked','표시 완료','記録しました')+' · '+key())
+  refresh(t('Marked','표시했습니다','記録しました')+' · '+key())
  }
  $('.rpGo').onclick=()=>{
   const p=pins.get(list.value)
@@ -106,7 +106,7 @@
  $('.rpDelete').onclick=()=>{
   const k=list.value
   pins.delete(k)
-  refresh(t('Removed','삭제 완료','削除しました')+' · '+k)
+  refresh(t('Removed','삭제했습니다','削除しました')+' · '+k)
   if(!pins.size)$('.rpSave').focus()
  }
  panel.ontoggle=update

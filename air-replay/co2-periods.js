@@ -52,7 +52,7 @@
     '<small>'+t('Solid: at or above · Line: below · Stripes: missing','채움: 기준 이상 · 선: 미만 · 빗금: 결측','塗り：以上 · 線：未満 · 斜線：欠測')+'</small>'+
     '<select aria-label="'+pick+'"></select><div class="cpActions"><button type="button">'+t('Start','시작 시각','開始時刻')+'</button><button type="button"></button></div>'+
     '<small>'+t('Each valid slot counts 15 min. Recovery is the first adjacent reading below the level. Gaps and day end leave recovery unknown. Selecting a period opens CO₂ replay. Recorded data only, separate from BIM. No health, legal or causal interpretation.',
-    '유효 기록당 15분을 셉니다. 회복은 바로 이어진 첫 기준 미만 기록입니다. 결측이나 하루 종료 시 회복은 미확인입니다. 구간을 선택하면 CO₂ 기록으로 이동합니다. BIM 모의값과 별개이며 건강·법적 기준이나 원인을 판단하지 않습니다.',
+    '기록 하나를 15분으로 계산합니다. 바로 다음 기록이 기준 아래로 내려가면 회복으로 표시합니다. 기록이 끊기거나 하루가 끝나면 회복 여부를 알 수 없습니다. 구간을 선택하면 CO₂ 기록으로 이동합니다. BIM 모의값과 별개이며 건강·법적 기준이나 원인을 판단하지 않습니다.',
     '有効な記録1件を15分とします。回復は直後の最初の基準未満の記録です。欠測や日末では回復は未確認です。区間選択でCO₂記録に移動します。BIMの模擬値とは別で、健康・法的基準や原因を判定しません。')+'</small></div>'
   // The replay and the week map sit side by side on wide screens. Extra comparisons fold below.
   const section=root.querySelector('section'),group=(name,parts)=>{
@@ -114,7 +114,7 @@
     const e=entries[list.selectedIndex]
     start.disabled=!e
     finish.disabled=!e||e.end!=='below'
-    finish.textContent=!e?'—':e.end==='gap'?t('Gap · unknown','결측 · 미확인','欠測 · 不明'):
+    finish.textContent=!e?'—':e.end==='gap'?t('Gap · unknown','기록 누락','欠測 · 不明'):
       e.end==='end'?t('Day ended','관측 종료','観測終了'):t('Below ','회복 ','回復 ')+clock(e.stop)
     for(const cell of track.children)cell.classList.toggle('chosen',!!e&&+cell.dataset.i>=e.start&&+cell.dataset.i<e.stop)
   }
@@ -136,7 +136,7 @@
     entries=result.entries
     drawDays(valid,n)
     limit.setAttribute('aria-invalid',String(!valid))
-    find('.cpCount').textContent=!valid?t('Enter an integer 0–9999','0~9999 정수 입력','0～9999の整数を入力'):
+    find('.cpCount').textContent=!valid?t('Enter an integer 0–9999','0~9999 사이의 정수를 입력하세요.','0～9999の整数を入力'):
       '≥ '+n+' ppm · '+(result.missing===96?'—':result.total*15+min)+' · '+t('Missing ','결측 ','欠測 ')+result.missing*15+min
     track.replaceChildren(...a.map((v,i)=>{
       const cell=document.createElement('i')
@@ -147,7 +147,7 @@
     list.replaceChildren(...entries.map((e,i)=>new Option((i+1)+' · '+clock(e.start)+'–'+clock(e.stop)+' · '+(e.stop-e.start)*15+min+
       (e.repeat?t(' · Rise again',' · 재상승',' · 再上昇'):''),e.start)))
     list.disabled=!entries.length
-    if(!entries.length)list.add(new Option(!valid?'—':result.missing===96?t('No readings','전체 결측','全件欠測'):t('No qualifying interval','기준 이상 구간 없음','該当区間なし')))
+    if(!entries.length)list.add(new Option(!valid?'—':result.missing===96?t('No readings','기록 없음','全件欠測'):t('No qualifying interval','기준 이상 구간 없음','該当区間なし')))
     const current=entries.findIndex(e=>slot>=e.start&&slot<e.stop)
     if(current>=0)list.selectedIndex=current
     actions()

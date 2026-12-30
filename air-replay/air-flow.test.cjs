@@ -69,3 +69,16 @@ for(const [index,bad] of [[0,null],[1,NaN],[2,61],[3,1.5],[4,0],[5,undefined]]){
  assert.throws(()=>cookingLedger(...args),RangeError)
 }
 console.log('732 emission partitions and 6 invalid inputs passed')
+
+const {entryGap}=require('./air-flow')
+for(let lag=1;lag<=25;lag++){
+ const {minute,gap}=entryGap(18000,lag)
+ assert.equal(minute,10+lag)
+ assert.equal(gap,13500*lag)
+ for(let t=0;t<=60;t++){
+  const delta=routeMass(18000,t,lag,true).room-routeMass(18000,t,0,true).room
+  assert(t<minute?delta<gap:delta===gap)
+ }
+}
+for(const lag of [0,null,undefined,1.5,-1,26])assert.equal(entryGap(18000,lag),null)
+console.log('25 first maxima and 6 unavailable comparisons passed')
