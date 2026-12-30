@@ -59,6 +59,7 @@
 
  // The experiment keeps its own clock and conditions. The record lab below is independent.
  const state={focus:'',t:addressNumber(request,'t',0,60,15),lag:addressNumber(request,'delay',0,25,5),hood:request.get('hood')!=='off',vent:request.get('fan')!=='off'}
+ let savedDelay=null
  let start=null,playing=null,demo=null,clock=state.t,mode='space'
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
@@ -70,6 +71,7 @@
   const series=(hood,lag)=>simulateAir('School kitchen',hood,state.vent,null,0,lag,start).map(r=>r.pm)
   const base=series(true,0),on=state.lag?series(true,state.lag):base,off=series(false,0)
   runs={base,on,off,now:state.hood?on:off}
+  if(savedDelay!==null)runs.previous=series(true,savedDelay)
   runs.peak=values=>{const top=Math.max(...values);return [top,values.indexOf(top)]}
  }
  function describe(){
@@ -96,7 +98,9 @@
   const w=Math.max(240,get('stTrace').clientWidth),h=get('stTrace').clientHeight||132
   const x=m=>plot.left+(w-plot.left-plot.right)*m/60
   const [baseTop,baseAt]=runs.peak(runs.base),[nowTop,nowAt]=runs.peak(runs.now)
-  const max=[400,800,1600,3200].find(v=>v>=Math.max(baseTop,nowTop)*1.04)
+  const previous=savedDelay===null?null:runs.previous
+  const bound=Math.max(baseTop,nowTop,...(previous||[]))*1.04
+  const max=[400,800,1600,3200].find(v=>v>=bound)||Math.ceil(bound)
   const y=v=>h-plot.bottom-(h-plot.top-plot.bottom)*v/max
   const line=values=>values.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')
   const same=Math.abs(baseTop-nowTop)<.05,floor=h-plot.bottom
@@ -108,6 +112,7 @@
    <text class="tick" x="${plot.left-7}" y="11" text-anchor="end">µg/m³</text>
    ${[0,10,20,30,40,50,60].map(m=>`<text class="tick" x="${x(m)}" y="${h-5}" text-anchor="middle">${m}′</text>`).join('')}
    <text class="cookingText" x="${x(35)-5}" y="${plot.top-5}" text-anchor="end">${T('조리 10–35분','Cooking 10–35 min','調理 10–35分')}</text>
+   ${previous?`<path class="priorDelay" stroke="currentColor" stroke-width="2" stroke-dasharray="3 4" d="${line(previous)}"/>`:''}
    <path class="base" d="${line(runs.base)}"/><path class="chosen" d="${line(runs.now)}"/>
    <path class="timeLine" d="M${x(at)} ${plot.top}V${floor}"/>
    ${s.hood?`<g class="hoodStart"><path d="M${x(on)} ${floor}l-5 8h10z"/>${same&&s.lag===0?'':`<path class="rise" d="M${x(on)} ${floor}V${y(runs.now[on])}"/><text x="${x(on)+6}" y="${floor-7}">${T('후드 켬','Hood on','フード起動')}</text>`}</g>`:''}
@@ -121,7 +126,7 @@
    const node=trace.querySelector(name)
    if(!node)return
    const long=node.getComputedTextLength(),spots=places(long).map(([left,base])=>[Math.min(left,w-long-3),base])
-   const free=([left,base])=>base>=11&&base<floor&&placed.every(([a,b,other])=>b<=left||a>=left+long||Math.abs(other-base)>=12)&&[runs.base,runs.now].every(run=>{
+   const free=([left,base])=>base>=11&&base<floor&&placed.every(([a,b,other])=>b<=left||a>=left+long||Math.abs(other-base)>=12)&&[runs.base,runs.now,previous].filter(Boolean).every(run=>{
     const line=Array.from({length:Math.ceil(long/3)+2},(_,k)=>height(run,left-2+k*3))
     return Math.max(...line)<base-12||Math.min(...line)>base+3
    })
@@ -174,11 +179,50 @@
   if(!beat&&mode==='bim'&&!reduce.matches&&!document.hidden)beat=requestAnimationFrame(t=>{beat=0;if(t-now>=65||!now){frame+=.065;paintBim();animate(t)}else animate(now)})
  }
 
+ const trial=document.createElement('div')
+ trial.id='delayTrial'
+ trial.translate=false
+ const parts=[T('후드 포집','Captured','フード捕集'),T('실내 잔류','Airborne','室内浮遊'),T('환기 배출','Air exchange','換気排出'),T('침착','Deposited','沈着')]
+ trial.innerHTML='<button type="button" id="earlyHood"></button><b></b><div class="massBand" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="massParts">'+parts.map(name=>'<span>'+name+' <b></b></span>').join('')+'</div><small></small>'
+ root.querySelector('.keyRow').after(trial)
+ trial.lastChild.id='trialNote'
+ const early=trial.firstChild
+ early.setAttribute('aria-describedby','trialNote stageNote')
+ get('flatFrame').setAttribute('aria-describedby','stageNote')
+ function restoreDelay(){
+  if(savedDelay!==null)state.lag=savedDelay
+  savedDelay=null
+ }
+ early.onclick=()=>change(()=>{
+  seek(state.t)
+  if(savedDelay!==null)restoreDelay()
+  else{savedDelay=state.lag;state.lag=0}
+ })
+ function drawTrial(s){
+  const preview=savedDelay!==null
+  trial.dataset.preview=preview
+  early.setAttribute('aria-pressed',String(preview))
+  early.disabled=!s.hood||(!preview&&!s.lag)
+  put(early,preview?T(`${savedDelay}분 지연으로 복귀`,`Restore ${savedDelay} min delay`,`${savedDelay}分遅れに戻す`):
+   !s.hood?T('후드를 켜면 비교 가능','Enable hood to compare','フード使用時に比較可能'):
+   !s.lag?T('이미 동시 가동','Already on time','同時起動中'):T('처음부터 켰다면?','Start with cooking?','調理開始と同時に起動したら？'))
+  const m=cookingLedger(release,ach,s.t,s.lag,s.hood,s.vent)
+  put(trial.children[1],T('조리 발생량','Cooking emissions','調理発生量')+' '+amounts(m.emitted)+' mg · '+T('단위 mg','All in mg','単位 mg'))
+  const values=[m.captured,m.airborne,m.exhaust,m.settled]
+  values.forEach((v,i)=>{
+   trial.children[2].children[i].style.width=(m.emitted?100*v/m.emitted:0)+'%'
+   put(trial.children[3].children[i].firstElementChild,amounts(v)+(mode==='flat'?' mg':''))
+  })
+  const note=T('배경 제외 · 반올림','Background excluded · Rounded','背景分を除く・四捨五入')
+  const diff=preview?amounts((runs.previous[s.t]-s.pm)*volume):''
+  put(trial.lastChild,preview?T(`점선은 원래 조건 · 실내 잔류 ${diff} mg 감소`,`Dotted curve: original delay · ${diff} mg less airborne`,`点線は元の条件・室内浮遊量は${diff} mg減`)+'\n'+note:note)
+ }
  const capture=captureMeter(T)
  const amounts=v=>(v/1000).toFixed(1)
  function render(){
   simulate()
   const s=shown=describe()
+  drawTrial(s)
   capture(s,!!playing)
   const mass=routeMass(release,s.t,s.lag,s.hood)
   root.dataset.focus=s.focus
@@ -251,7 +295,7 @@
   playing=requestAnimationFrame(tick)
   render()
  }
- const take=i=>{const {t,lag,hood,vent}=scenes[i];Object.assign(state,{lag,hood,vent});seek(t)}
+ const take=i=>{restoreDelay();const {t,lag,hood,vent}=scenes[i];Object.assign(state,{lag,hood,vent});seek(t)}
  for(const button of root.querySelectorAll('[data-route]')){
   button.onclick=()=>{
    state.focus=state.focus===button.dataset.route?'':button.dataset.route
@@ -260,8 +304,8 @@
  }
  get('stRun').onclick=play
  get('stMin').oninput=e=>change(()=>seek(+e.target.value))
- get('stLag').oninput=e=>change(()=>{state.lag=+e.target.value})
- get('stHood').onclick=()=>change(()=>{state.hood=!state.hood})
+ get('stLag').oninput=e=>change(()=>{restoreDelay();state.lag=+e.target.value})
+ get('stHood').onclick=()=>change(()=>{restoreDelay();state.hood=!state.hood})
  get('stVent').onclick=()=>change(()=>{state.vent=!state.vent})
  for(const id of ['peakBase','peakNow'])get(id).onclick=()=>change(()=>seek(+get(id).dataset.at))
  root.querySelectorAll('[data-scene]').forEach(b=>{b.onclick=()=>change(()=>take(+b.dataset.scene))})
@@ -333,7 +377,7 @@
    check.disabled=true;put(box,T('조회 중','Looking up','照会中'))
    try{
     const row=await (await fetch('/reference')).json()
-    if(!row.ok)throw Error()
+    if(!row.ok||![row.pm,row.co2].every(v=>Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER))throw Error()
     box.textContent=T('수신 ','Received ','受信 ')+stampText(row.received)+' · AirGradient · '+T(row.count+'곳 중앙값','median of '+row.count+' sites',row.count+'か所の中央値')+' · CO₂ '+row.co2+' ppm / PM₂.₅ '+row.pm+' µg/m³ · '+T('관측 ','observed ','観測 ')+stampText(row.first)+' – '+stampText(row.stamp)
     const apply=document.createElement('button'),name=()=>{apply.textContent=start?T('기본값으로 복원','Restore defaults','既定値に戻す'):T('모의 시작값으로 사용','Use as start values','模擬の初期値に使う')}
     apply.onclick=()=>change(()=>{start=start?null:{co2:row.co2,pm:row.pm};name();seek(0)})

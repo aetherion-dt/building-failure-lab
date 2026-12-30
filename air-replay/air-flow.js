@@ -13,7 +13,22 @@ function routeMass(release,t,lag,hood){
  const captured=sourceBalance(release,0,true,hood,false).captured*Math.max(0,elapsed-lag)
  return {captured,room:release*elapsed-captured}
 }
-if(typeof module!=='undefined')module.exports={sourceBalance,routeMass}
+// Follow only newly emitted mass (µg). The linear background response cancels.
+function cookingLedger(release,ach,t,lag,hood,vent){
+ if(!Number.isFinite(release)||release<0||!Number.isFinite(ach)||ach<0||
+    !Number.isInteger(t)||t<0||t>60||!Number.isInteger(lag)||lag<0||lag>25||
+    typeof hood!=='boolean'||typeof vent!=='boolean')throw RangeError('Invalid cooking scenario')
+ const {captured,room}=routeMass(release,t,lag,hood)
+ const exchange=(vent?ach:.3)/60,loss=exchange+.01
+ let airborne=0
+ for(let i=10;i<t;i++){
+  const input=sourceBalance(release,ach,i<35,hood&&i>=10+lag,vent).room
+  airborne+=(input-loss*airborne)*(-Math.expm1(-loss))/loss
+ }
+ const removed=room-airborne
+ return {emitted:room+captured,captured,airborne,exhaust:removed*exchange/loss,settled:removed*.01/loss}
+}
+if(typeof module!=='undefined')module.exports={sourceBalance,routeMass,cookingLedger}
 
 // A kitchen cut from floor to roof. Green is captured by the hood, orange spreads through the room,
 // blue is ventilation air. Dashed gray marks equipment that the model leaves out.

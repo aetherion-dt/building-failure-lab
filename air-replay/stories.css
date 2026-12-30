@@ -295,3 +295,28 @@ html[data-theme=dark] #story #stCanvas{background:linear-gradient(#16303d,#0f222
 #hoodPair button span:last-child:after{background:var(--off)}
 #hoodPair small{display:block;text-align:center;color:var(--muted);font-size:12px}
 @media(prefers-reduced-motion:no-preference){#hoodPair button span:after{transition:width .18s ease-out}}
+
+#delayTrial{display:none;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;margin:6px 0;border-bottom:1px solid var(--line);padding-bottom:6px}
+#story[data-view=space] #delayTrial:has(+ #hoodPair:not([hidden])),#delayTrial[data-preview=true]{display:block}
+#story #earlyHood{display:block;width:100%;min-height:44px;background:#08655f;color:white;border:0;border-radius:9px;font:inherit;font-weight:700;margin-bottom:5px}
+#earlyHood:disabled{opacity:.65}
+#earlyHood:focus-visible{outline:3px solid #d78c23;outline-offset:2px}
+.massBand{display:flex;height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0}
+.massParts{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.massParts span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.massParts b{float:right}
+.massBand i:first-child,.massParts span:first-child:before{background:var(--supply)}
+.massBand i:nth-child(2),.massParts span:nth-child(2):before{background:var(--off)}
+.massBand i:nth-child(3),.massParts span:nth-child(3):before{background:var(--backup)}
+.massBand i:last-child,.massParts span:last-child:before{background:#8691a0}
+#delayTrial small{white-space:pre-line}
+
+/* The section uses the camera control slot so the timeline stays in place. */
+#story[data-view=flat] .cameraRow{display:none}
+#story[data-view=flat] #delayTrial{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:6px;min-height:44px;margin:2px 0 6px;padding:0;border:0;font-size:12px;line-height:1.2}
+#story[data-view=flat] #earlyHood{margin:0;padding:2px 4px}
+#story[data-view=flat] #delayTrial>:is(b,.massBand,small),#story[data-view=flat] .massParts span:nth-child(n+3){display:none}
+#story[data-view=flat] .massParts{grid-template-columns:1fr;gap:4px}
+#story[data-view=flat] .massParts b{white-space:nowrap}
+
+@media(max-width:620px){#story[data-view=flat] #delayTrial{min-height:46px;margin:0}}

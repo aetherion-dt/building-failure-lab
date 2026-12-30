@@ -52,3 +52,20 @@ for(const vent of [true,false])for(const lag of [0,5,25])for(const hood of [true
  }
 }
 console.log('732 kitchen mass checks passed')
+
+const {cookingLedger}=require('./air-flow')
+for(const lag of [0,5,25])for(const hood of [true,false])for(const vent of [true,false]){
+ const series=simulateAir('School kitchen',hood,vent,null,0,lag)
+ for(let t=0;t<=60;t++){
+  const m=cookingLedger(18000,5,t,lag,hood,vent)
+  assert(Math.abs(m.emitted-m.captured-m.airborne-m.exhaust-m.settled)<1e-6)
+  assert(Math.abs(m.airborne-(series[t].pm-6)*240)<1e-6)
+  assert(Math.abs(m.exhaust*.01-m.settled*(vent?5:.3)/60)<1e-6)
+ }
+}
+for(const [index,bad] of [[0,null],[1,NaN],[2,61],[3,1.5],[4,0],[5,undefined]]){
+ const args=[18000,5,15,5,true,true]
+ args[index]=bad
+ assert.throws(()=>cookingLedger(...args),RangeError)
+}
+console.log('732 emission partitions and 6 invalid inputs passed')
