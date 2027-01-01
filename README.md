@@ -6,6 +6,8 @@
 
 ![Standby fan responses and room concentrations](docs/response.png)
 
+**Watch in 30 seconds:** [One standby fan, six rooms: what if it fails to start?](https://www.youtube.com/shorts/XKHHHAfptUQ) · [한국어](https://www.youtube.com/shorts/_fBqj8Xe1fo) · [日本語](https://www.youtube.com/shorts/U_6obY1cX6E)
+
 ### Outdoor PM₂.₅ and ventilation restart
 
 [Open the experiment guide](air-replay/README.md#outdoor-observations-and-restart-rules) to compare one, two or three normal hourly updates before a simulated restart. The example uses Singapore outdoor observations with clearly marked synthetic interruptions. The indoor response is modeled.
