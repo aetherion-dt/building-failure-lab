@@ -232,7 +232,7 @@
    const description=T(`10~${end}분에 실내로 들어온 입자가 ${mg} mg 더 많습니다. 누적 차이가 처음 최대가 되는 ${end}분으로 이동`,`From minute 10 to ${end}, the delay adds ${mg} mg to room entry. Go to minute ${end}, the first maximum.`,`10～${end}分の室内流入量は遅れにより${mg} mg増えます。累積差が初めて最大になる${end}分へ移動`)
    jump.title=description
    jump.setAttribute('aria-label',description)
-   put(jump,T('최대 유입 차이','Max entry gap','最大流入差')+'\n+'+mg+' mg\n10–'+end+minute+' →')
+   put(jump,T('최대 유입 차이','Max gap','最大流入差')+'\n+'+mg+' mg\n10–'+end+minute+' →')
   }else{
    jump.removeAttribute('aria-label')
    jump.title=''

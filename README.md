@@ -8,6 +8,18 @@
 
 **Watch in 30 seconds:** [One standby fan, six rooms: what if it fails to start?](https://www.youtube.com/shorts/XKHHHAfptUQ) · [한국어](https://www.youtube.com/shorts/_fBqj8Xe1fo) · [日本語](https://www.youtube.com/shorts/U_6obY1cX6E)
 
+### How much difference can a sensor position make?
+
+[Replay three classroom windows](https://labs.atrn.ai/demo/building-failure-lab/air-replay/classroom/?lang=en) · [Compare three devices over a week](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?record=2025-03-22&slot=36&metric=0&lang=en#week) · [Data and limits](air-replay/SOURCES.md)
+
+![Three classroom readings in a schematic room](docs/record-classroom.jpg)
+
+In classroom C on 10 March 2022, the sensor at zone 2 fell from **1,630 to 1,033 ppm** between 10:43 and 10:53. At zone 5 the reading fell from **1,462 to 1,433 ppm**. Select each marker and replay the same ten minutes. The 3D room locates the reported zones approximately. The sensor readings alone do not establish why the changes differed.
+
+[한국어 · 교실 환기 기록](https://labs.atrn.ai/demo/building-failure-lab/air-replay/classroom/?lang=ko) · [日本語 · 教室の換気記録](https://labs.atrn.ai/demo/building-failure-lab/air-replay/classroom/?lang=ja)
+
+[![Three sensors on 22 March](docs/record-sensors.jpg)](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en&record=2025-03-22&slot=36&metric=0#week)
+
 ### Outdoor PM₂.₅ and ventilation restart
 
 [Open the experiment guide](air-replay/README.md#outdoor-observations-and-restart-rules) to compare one, two or three normal hourly updates before a simulated restart. The example uses Singapore outdoor observations with clearly marked synthetic interruptions. The indoor response is modeled.
@@ -52,7 +64,7 @@ The list ranks the faults by the people in zones that would pass 1,000 ppm CO₂
 
 ## Quick start
 
-Open [index.html](index.html) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [stage.js](stage.js), [response.js](response.js), [orbit.js](orbit.js), [scene.js](scene.js), [pages.js](pages.js), [ventilation.js](ventilation.js), [ventilation.css](ventilation.css) and [lists.css](lists.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
+Open [index.html](https://labs.atrn.ai/demo/building-failure-lab/?lang=en) with scripting enabled. Keep [model.js](model.js), [building.js](building.js), [stage.js](stage.js), [response.js](response.js), [orbit.js](orbit.js), [scene.js](scene.js), [pages.js](pages.js), [ventilation.js](ventilation.js), [ventilation.css](ventilation.css) and [lists.css](lists.css) alongside it. The demo runs offline. It follows your browser language for English, Korean and Japanese. Append `?lang=en`, `?lang=ko` or `?lang=ja` to choose one.
 
 - **Fixed run** compares a fixed duration with and without standby coverage. Append `?mode=instant` to open this view directly.
 - **Timeline** opens at minute 5, before the outage. Keep both branches selected, advance to minute 49 and choose **People affected** to reproduce the recovery view. The moon icon switches to the dark palette without changing simulation time.

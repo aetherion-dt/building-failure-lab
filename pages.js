@@ -5,6 +5,7 @@ function experimentLinks(nav,root,current,lang){
  const pages=[
   ['','환기팬 고장과 복구','Fan failure and recovery','換気ファンの故障と復旧'],
   ['air-replay/','조리실 후드와 입자 농도','Kitchen hood and particles','調理室フードと粒子濃度'],
+  ['air-replay/classroom/','세 교실의 위치별 CO₂ 변화','CO₂ by sensor in three classrooms','3教室の位置別CO₂変化'],
   ['air-replay/outdoor.html','외기 관측 끊김과 환기 재개','Outdoor data gaps and restart','外気データの途切れと換気再開'],
   ['campus/','환기 요청과 점검','Ventilation requests and checks','換気の依頼と点検'],
   ['campus/campus.html','100층 건물의 환기 장애','Ventilation faults on 100 floors','100階建ての換気障害']

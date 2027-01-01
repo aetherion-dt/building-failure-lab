@@ -329,3 +329,18 @@ html[data-theme=dark] #story #stCanvas{background:linear-gradient(#16303d,#0f222
 #story[data-view=flat] .massParts span:before{display:none}
 #stTrace .gapLink{stroke:var(--supply);stroke-width:7;opacity:.55}
 #story[data-view=flat] #earlyHood{word-break:keep-all}
+
+#story[data-view=flat] #entryGap{padding:0 2px;line-height:1.05;font-variant-numeric:tabular-nums}
+@media(max-width:365px){
+ #story[data-view=flat] #delayTrial{grid-template-columns:28fr 38fr 34fr}
+ #story[data-view=flat] #entryGap{letter-spacing:-.025em}
+}
+
+/* Two labels and values share the camera controls' row on small screens. */
+@media(max-width:410px){
+ #story[data-view=flat] #delayTrial{grid-template-columns:25fr 43fr 32fr}
+ #story[data-view=flat] .massParts{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px}
+ #story[data-view=flat] .massParts span{flex-direction:column;justify-content:center;gap:2px;line-height:1.18;letter-spacing:-.02em}
+ #story[data-view=flat] .massParts b{float:none}
+ #story[data-view=flat] #earlyHood{padding-inline:1px;letter-spacing:-.02em}
+}

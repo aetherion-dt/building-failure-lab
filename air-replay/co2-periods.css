@@ -79,3 +79,21 @@ svg [stroke="#82499a"]{stroke:var(--note)}svg [fill="#82499a"]{fill:var(--note)}
 #recordPlan polygon:hover{stroke-width:.35}
 #recordPlan .rpNow{font:600 13px/1.5 system-ui;min-height:3em;font-variant-numeric:tabular-nums}
 #recordPlan :focus-visible{outline:2px solid currentColor;outline-offset:1px}
+
+#sensorWindow{font:13px/1.45 system-ui;font-variant-numeric:tabular-nums;color:var(--night-ink,#17364b);margin-bottom:10px}
+#sensorWindow .swNav,#sensorWindow .swTime{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:4px 0}
+#sensorWindow button{font:inherit;padding:3px 6px;min-height:44px;min-width:44px}
+#sensorWindow .swNav button{flex:1}
+.swGrid{display:grid;grid-template-columns:auto 1fr 1.15fr;gap:6px;align-items:center;text-align:center}
+.swGrid span{position:relative;padding-bottom:4px}
+.swGrid span:nth-of-type(odd):after{content:'';position:absolute;left:0;bottom:0;height:3px;background:var(--night-accent,#087469);width:var(--bar)}
+#sensorWindow small,#sensorWindow code{font-size:12px}
+.swPM{white-space:pre-line;margin-top:6px;color:var(--night-hint,#54697a)}
+#sensorWindow details{padding:0 6px}
+#sensorWindow a{color:inherit}
+@media(max-width:370px){#sensorWindow{font-size:12px}.swGrid{gap:4px}#sensorWindow button{padding:2px}}
+#sensorWindow .swProof{white-space:pre-line;font-size:12px;line-height:1.7;margin:8px 0}
+#sensorWindow .swTime button{font-weight:700}
+#sensorWindow button[aria-current=true]{border-color:var(--night-accent,#087469);box-shadow:inset 0 -3px var(--night-accent,#087469);font-weight:700}
+
+#sensorWindow .swClassroom{display:inline-flex;align-items:center;min-height:40px;color:var(--night-accent);font-weight:650;text-decoration:underline;text-underline-offset:3px}

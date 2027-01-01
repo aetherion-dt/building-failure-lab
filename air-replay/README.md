@@ -2,6 +2,18 @@
 
 [Browser demo](https://labs.atrn.ai/demo/building-failure-lab/air-replay/) · [Model](air.js) · [Checks](test.js)
 
+### Follow a reading through the room
+
+Open [the classroom viewer](https://labs.atrn.ai/demo/building-failure-lab/air-replay/classroom/?lang=en) and select classroom C. Compare zones 2 and 5 at 10:43 and 10:53. Switch between the interactive room and the plan without changing the sample. Only the selected sensors are measurements. The room shape and the field between sensors are schematic.
+
+![Different CO₂ histories over the same ten minutes](../docs/record-classroom.jpg)
+
+In the separate [weekly replay](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?record=2025-03-22&slot=36&metric=0&lang=en#week), choose 22 March and compare 08:00 to 09:00. One device rose by 945 ppm while the others rose by 66 and 24 ppm. These are three distinct instruments at a different site. Their exact room assignments are unknown.
+
+![Three device trends aligned to a common clock](../docs/record-sensors.jpg)
+
+See [data attribution](SOURCES.md) for the two independent sources.
+
 ### Where do the particles go?
 
 [Trace the two air paths](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en#flow). Move between minutes 14 and 15 in the kitchen scenario. The source emits 18 mg/min from minute 10 up to minute 35. With a five-minute delay the hood starts at minute 15 and captures 13.5 mg/min. The remaining 4.5 mg/min enters the room.
@@ -86,7 +98,7 @@ Run `node test.js` for closed-form and replay checks. Run `node browser-test.js`
 
 When API responses overlap, each observation hour counts once. The newest valid provider update takes precedence, even if an older response arrives last. Identical repeats collapse into one reading. If the newest updates disagree, **! Conflict** marks the hour and both readings are withheld. This breaks the indoor series and resets restart confirmation. A newer unambiguous revision can resolve the conflict on the next fetch.
 
-Open [outdoor.html](outdoor.html) from this folder. It uses [air.js](air.js), [outdoor.js](outdoor.js) and [outdoor.css](outdoor.css) with the shared [pages.js](../pages.js) and [pages.css](../pages.css). The saved day works offline. **Fetch latest** requests the latest Central Singapore reading and public date queries on demand. No key or location input is needed. A failed request leaves the previous series visible.
+Open [outdoor.html](https://labs.atrn.ai/demo/building-failure-lab/air-replay/outdoor.html?lang=en) from this folder. It uses [air.js](air.js), [outdoor.js](outdoor.js) and [outdoor.css](outdoor.css) with the shared [pages.js](../pages.js) and [pages.css](../pages.css). The saved day works offline. **Fetch latest** requests the latest Central Singapore reading and public date queries on demand. No key or location input is needed. A failed request leaves the previous series visible.
 
 1. The page opens on **Intermittent loss**, which removes the 08:00, 10:00 and 12:00 slots and simulates a 90-minute update delay at 16:00 on 20 December 2026. These interruptions are synthetic.
 2. Compare all three rules through 23:00 Singapore time. One confirmation gives eight switches. Two and three confirmations both give four switches, with four and six total normal hours held back. The longest uninterrupted waits are one and two hours respectively.
@@ -219,3 +231,11 @@ With saved observations, combined faults, two confirmations and an 8 µg/m³ tar
 In the 2D or 3D kitchen, select **Total captured** or **Total to room** to isolate that path. Select it again to restore both. The same choice follows the clock across views. With a five-minute delay, the 15-minute mark has 90 mg released into the room and none captured. Advance to minute 16 to see 94.5 mg enter the room in total and 13.5 mg captured.
 
 The totals integrate completed cooking minutes. The rate display describes the next minute. Room entry is cumulative before air exchange and settling, whereas the concentration dots show the current mixed concentration. Highlighting changes only the illustration. The paths do not predict individual trajectories or personal exposure.
+
+### Compare simultaneous observations
+
+[Open the recorded week](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en#week). **Largest rise** and **Largest fall** jump to the end of the reference sensor's strongest one-hour CO₂ changes across the seven days. Only five consecutive quarter-hour means on one day qualify. The other rows show simultaneous measurements, without assigning sensors to rooms. The bars use a common 0–2,000 ppm scale. Use **−15** and **+15** to step in minutes. A dash before 01:00 means the comparison would cross midnight.
+
+On 22 March, the rise ends at 09:00 (+945 ppm) and the fall ends at 13:45 (−484 ppm). During the latter hour both other sensors rose. **PM gap** selects 08:00 on the separate particle sensor. Step forward once to see a recorded zero at 08:15. Expand **How to read the records** for all five values per series. The comparison follows the existing clock without changing floor-plan annotations or simulation inputs.
+
+See [data and reproduction notes](SOURCES.md#matched-sensor-windows). Run `node sensor-window.test.cjs` with Playwright and Chrome installed. All observations are bundled, so replay needs no data service.

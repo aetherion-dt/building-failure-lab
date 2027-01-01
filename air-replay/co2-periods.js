@@ -74,7 +74,9 @@
   const caption=document.createElement('small')
   caption.textContent=t('Minutes at or above the level, by day','날짜별 기준 이상 시간(분)','日別の基準以上の時間（分）')
   week.setAttribute('aria-label',caption.textContent)
-  find('.cpNow').before(caption,week)
+  const daySummary=document.createElement('small')
+  daySummary.className='daySummary'
+  find('.cpNow').before(caption,week,daySummary)
   const buttons=Object.keys(window.taltechWeek).map(day=>{
     const button=document.createElement('button')
     button.type='button'
@@ -93,7 +95,7 @@
     const stats=weekly(window.taltechWeek,valid?n:Number.MAX_VALUE)
     const max=Math.max(1,...stats.map(d=>d.minutes))
     const current=stats.find(d=>d.date===date.value)
-    summary.textContent=current.date+' · '+t('Intervals ','구간 ','区間 ')+(valid&&current.valid?current.intervals:'—')+' · '+t('Missing ','결측 ','欠測 ')+current.missing
+    daySummary.textContent=current.date+' · '+t('Intervals ','구간 수 ','区間数 ')+(valid&&current.valid?current.intervals:'—')
     stats.forEach((d,i)=>{
       const b=buttons[i]
       const value=valid&&d.valid?d.minutes:'—'

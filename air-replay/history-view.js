@@ -36,7 +36,7 @@
  date.value='2025-03-22'
  const query=new URL(location.href).searchParams
  const linkSlot=query.get('slot')
- const linked=canSeed&&days.includes(query.get('record'))&&/^(?:[0-9]|[1-8][0-9]|9[0-5])$/.test(linkSlot)
+ const linked=days.includes(query.get('record'))&&/^(?:[0-9]|[1-8][0-9]|9[0-5])$/.test(linkSlot)
  if(linked){
   date.value=query.get('record');slot=Number(linkSlot)
   metric=['0','1','2','3'].includes(query.get('metric'))?Number(query.get('metric')):0
