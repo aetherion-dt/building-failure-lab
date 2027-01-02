@@ -32,3 +32,7 @@ Universitat Politècnica de Catalunya, [Study of sensor positioning and ventilat
 The viewer selects three periods on 10 March 2022. Each has three simultaneous channels. The extract contains 597 sensor and minute pairs, including occupancy and the original ventilation code where available. Drawn boundaries and a continuous colour field illustrate the discrete readings. The device layout does not identify TalTech rooms and does not calibrate the extraction hood.
 
 Run `python3 classroom/prepare.py ieq-dataset.csv > /tmp/classroom-data.js` from the air-replay directory and compare the result with [classroom-data.js](classroom/classroom-data.js).
+
+## Simultaneous spread
+
+The comparison reuses the three archived CO₂ series above. Each quarter-hour spread is the highest minus the lowest of three valid device means. The largest increase compares endpoints one hour apart only when all five slots are complete within the day. A separate search counts consecutive missing PM₂.₅ bins within each day. Ties use the earliest occurrence. On 17 March 2025, 17:30 and 18:30 both read zero around three missing bins from 17:45 to 18:30 (end excluded). These are gaps in archived values, with no inference about sensor failure. Device differences cannot establish room differences or a ventilation response.

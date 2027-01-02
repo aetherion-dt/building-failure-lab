@@ -1,5 +1,7 @@
 # Building Failure Lab
 
+[Compare three recorded CO₂ series](https://labs.atrn.ai/demo/building-failure-lab/air-replay/?lang=en#week). Move between the widest spread, its fastest increase and a gap in the separate PM₂.₅ record. See [the replay notes](air-replay/README.md#find-simultaneous-differences-and-gaps) for the timeline controls and limits on interpreting sensor placement.
+
 [Play the ventilation outage](https://labs.atrn.ai/demo/building-failure-lab/?lang=en) and watch the north branch regain air at minute 25. Select a room to see its CO₂ trace, or compare the affected population and cumulative fan energy for both start outcomes. Drag either the chart or the timeline to inspect the same instant across all six rooms.
 
 [Jump to the duct delay](https://labs.atrn.ai/demo/building-failure-lab/?lang=en&t=24). At minute 24 the north branch is halfway through its two-minute travel delay. The arrows and the progress bar show elapsed transit time. Delivered flow remains zero until minute 25. Compare the diagram with the 3D view, then switch the spare fan to a failed start at the same instant. Optional sound cues mark changes in supply.

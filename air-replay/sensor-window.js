@@ -42,6 +42,95 @@
   slider.value=i
   slider.dispatchEvent(new Event('input'))
  }
+ // Compare simultaneous device means. A missing device invalidates the entire range.
+ const ranges={},cases=[null,null,null]
+ const keep=(k,day,i,value)=>{
+  if(value>0&&value>(cases[k]?.value??0))cases[k]={day,i,value}
+ }
+ days.forEach((day,d)=>{
+  const pm=week[day][3]
+  const range=ranges[day]=week[day][0].map((v,i)=>{
+   const values=[v,...Object.values(peers).map(pair=>pair[0][96*d+i])]
+   return values.every(Number.isFinite)?Math.max(...values)-Math.min(...values):null
+  })
+  let gaps=0
+  range.forEach((v,i)=>{
+   if(i>=4&&range.slice(i-4,i+1).every(Number.isFinite))keep(0,day,i,v-range[i-4])
+   keep(1,day,i,v)
+   gaps=Number.isFinite(pm[i])?0:gaps+1
+   keep(2,day,i-gaps+1,gaps)
+  })
+ })
+ const scan=document.createElement('div')
+ scan.id='swScan'
+ const plan=root.querySelector('#recordPlan')
+ const actions=[t('Fastest widening','한 시간 최대 증가','1時間で最大の拡大'),t('Widest gap','최대 격차','最大差'),t('Longest PM gap','최장 PM 누락','最長PM欠測')]
+ scan.innerHTML=`<b></b><div class="swStrip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="95" aria-label="${t('Time of day, 15-minute steps','하루 기록, 15분씩 이동','時刻を15分ずつ移動')}"></div>
+ <small>${t('00–24 h · bars: CO₂ spread · ticks: PM gaps','0~24시 · 막대는 CO₂ 격차, 아래 눈금은 PM 누락','0～24時・棒はCO₂差、下の目盛はPM欠測')}</small>
+ <div class="swActions">${actions.map((label,k)=>`<button data-case="${k}">${label}</button>`).join('')}</div>
+ <div class="swCase"></div><button class="swMap">${t('Inspect on plan','도면에서 점검','平面図で確認')}</button>`
+ box.querySelector('.swPM').after(scan)
+ const actionButtons=scan.querySelectorAll('[data-case]')
+ actionButtons.forEach((button,k)=>{
+  const e=cases[k]
+  button.disabled=!e
+  if(e)button.onclick=()=>seek(e.day,e.i,k===2?3:0)
+ })
+ const strip=scan.querySelector('.swStrip')
+ strip.onclick=e=>{
+  const rect=strip.getBoundingClientRect()
+  seek(date.value,Math.max(0,Math.min(95,Math.floor(96*(e.clientX-rect.left)/rect.width))))
+ }
+ strip.onkeydown=e=>{
+  const i=+slider.value
+  const next={ArrowLeft:i-1,ArrowRight:i+1,ArrowDown:i-1,ArrowUp:i+1,Home:0,End:95,PageUp:i+4,PageDown:i-4}[e.key]
+  if(!Number.isInteger(next))return
+  e.preventDefault()
+  seek(date.value,Math.max(0,Math.min(95,next)))
+ }
+ const summary=scan.querySelector('b'),detail=scan.querySelector('.swCase')
+ const mapButton=scan.querySelector('.swMap')
+ mapButton.hidden=!plan
+ const back=document.createElement('button')
+ back.textContent=t('Back to measurements','실측 비교로 돌아가기','実測比較に戻る')
+ const planEvidence=document.createElement('small')
+ plan?.querySelector('.rpNow').after(planEvidence,back)
+ mapButton.onclick=()=>{
+  root.host.dispatchEvent(new Event('pauseArchive'))
+  plan.open=true
+  const floor=plan.querySelector('select')
+  floor.focus({preventScroll:true})
+  plan.scrollIntoView({block:'start',behavior:'instant'})
+ }
+ back.onclick=()=>{
+  mapButton.focus({preventScroll:true})
+  box.scrollIntoView({block:'start',behavior:'instant'})
+ }
+ function scanDay(day,i,metric){
+  const r=ranges[day],pm=week[day][3]
+  if(strip.dataset.day!==day){
+   strip.dataset.day=day
+   strip.innerHTML=r.map((v,j)=>`<i style="--level:${v===null?0:v/(cases[1]?.value||1)*100}%" class="${Number.isFinite(pm[j])?'':'absent'}"></i>`).join('')
+  }
+  strip.style.setProperty('--cursor',(i+.5)/96*100+'%')
+  const full=i>=4&&r.slice(i-4,i+1).every(Number.isFinite)
+  const diff=full?Number((r[i]-r[i-4]).toFixed(2)):null
+  const delta=full?' ('+(diff>0?'+':'')+diff+')':''
+  summary.textContent=t('CO₂ spread','CO₂ 최고–최저 차이','CO₂ 最大値と最小値の差')+' · '+(full?r[i-4]+' → ':'')+fmt(r[i])+delta+' ppm'
+  actionButtons.forEach((button,k)=>{
+   const e=cases[k]
+   button.setAttribute('aria-current',String(e?.day===day&&e.i===i&&metric===(k===2?3:0)))
+  })
+  let left=i,right=i
+  if(!Number.isFinite(pm[i])){
+   while(left>0&&!Number.isFinite(pm[left-1]))left--
+   while(right<95&&!Number.isFinite(pm[right+1]))right++
+  }
+  detail.textContent=Number.isFinite(pm[i])?'PM₂.₅ · '+pm[i]+' µg/m³':'PM₂.₅ '+missing+' · '+clock(left)+'–'+clock(right+1)+' · '+15*(right-left+1)+t(' min','분','分')
+  strip.setAttribute('aria-valuenow',String(i))
+  strip.setAttribute('aria-valuetext',[day,clock(i),summary.textContent,detail.textContent].join(' · '))
+  planEvidence.textContent=summary.textContent+' · '+detail.textContent+' · '+t('Inspection mark only. No measured room or simulated action.','점검용 표시입니다. 이 방의 실측값이 아니며 모의 조치도 실행하지 않습니다.','点検用の印です。この部屋の実測値ではなく、模擬操作も行いません。')
+ }
  const proof=box.querySelector('.swProof')
  const info=box.querySelector('details')
  info.ontoggle=paint
@@ -60,6 +149,7 @@
   const day=date.value,i=+slider.value,offset=days.indexOf(day)*96
   const data=week[day]
   const metric=[...tabs].findIndex(tab=>tab.getAttribute('aria-pressed')==='true')
+  scanDay(day,i,metric)
   extremes.forEach((e,k)=>buttons[k].setAttribute('aria-current',String(metric===0&&day===e.day&&i===e.i)))
   buttons[2].setAttribute('aria-current',String(metric===3&&day==='2025-03-22'&&i===32))
   buttons[3].disabled=i===0

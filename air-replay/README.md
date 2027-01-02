@@ -239,3 +239,11 @@ The totals integrate completed cooking minutes. The rate display describes the n
 On 22 March, the rise ends at 09:00 (+945 ppm) and the fall ends at 13:45 (−484 ppm). During the latter hour both other sensors rose. **PM gap** selects 08:00 on the separate particle sensor. Step forward once to see a recorded zero at 08:15. Expand **How to read the records** for all five values per series. The comparison follows the existing clock without changing floor-plan annotations or simulation inputs.
 
 See [data and reproduction notes](SOURCES.md#matched-sensor-windows). Run `node sensor-window.test.cjs` with Playwright and Chrome installed. All observations are bundled, so replay needs no data service.
+
+### Find simultaneous differences and gaps
+
+Open [the recorded week](./index.html?lang=en#week). The day strip shows the spread between three CO₂ devices, scaled to the week's largest spread. Ticks underneath mark missing samples on a separate PM₂.₅ device. Tap a bar, use arrow keys for 15 minutes or Page Up/Down for one hour. Home and End stay within the selected day.
+
+On 22 March, **Fastest widening** shows the spread growing from 277 to 1,198 ppm between 08:00 and 09:00. **Widest gap** jumps to 12:45 (1,221 ppm). **Longest PM gap** selects 17 March at 17:45. Use **Inspect on plan** to choose a hypothetical inspection location and save the time. Returning to the comparison keeps the cursor. Recalling a mark restores the readings. No room assignment or control action is implied.
+
+Run `node sensor-window.test.cjs` and `node record-plan.test.cjs` for navigation and bookmark checks. See [source and interpretation](SOURCES.md#simultaneous-spread).
